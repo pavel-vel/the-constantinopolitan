@@ -10,7 +10,8 @@
     "fullName": "Society for the Promotion of Byzantine Studies",
     "url": "https://www.byzantium.ac.uk/",
     "coverage": "Society news from RSS and selected announcements from its public Bluesky feed.",
-    "facebook": "https://www.facebook.com/TheByzantineSociety"
+    "facebook": "https://www.facebook.com/TheByzantineSociety",
+    "bluesky": "https://bsky.app/profile/spbsuk.bsky.social"
   },
   "srsb": {
     "name": "SRSB",
@@ -23,7 +24,8 @@
     "name": "Dumbarton Oaks",
     "fullName": "Dumbarton Oaks Research Library and Collection",
     "url": "https://www.doaks.org/",
-    "coverage": "Journal issues, Byzantine Greek books and selected updates from the institution’s public Bluesky feed."
+    "coverage": "Journal issues, Byzantine Greek books and selected updates from the institution’s public Bluesky feed.",
+    "bluesky": "https://bsky.app/profile/dumbartonoaks.bsky.social"
   },
   "byzantium-and-friends": {
     "name": "Byzantium & Friends",
@@ -31,5 +33,57 @@
     "url": "https://byzantiumandfriends.podbean.com/",
     "coverage": "Episodes from the publisher’s RSS feed.",
     "spotify": "https://open.spotify.com/show/25nnibWgC8gZOi325d1iC2"
+  },
+  "mary-jaharis-center": {
+    "name": "Mary Jaharis Center",
+    "fullName": "Mary Jaharis Center for Byzantine Art and Culture",
+    "url": "https://maryjahariscenter.org/",
+    "coverage": "Blog, event, and news links from the Center’s public Bluesky feed, with editorial additions from its website.",
+    "links": {
+      "Blog": "https://maryjahariscenter.org/blog/",
+      "Events": "https://maryjahariscenter.org/events",
+      "News": "https://maryjahariscenter.org/news",
+      "Bluesky": "https://bsky.app/profile/mjcbac.bsky.social"
+    }
+  },
+  "byzantine-legacy": {
+    "name": "The Byzantine Legacy",
+    "fullName": "The Byzantine Legacy",
+    "url": "https://www.facebook.com/byzants",
+    "coverage": "Original posts from the publisher’s public Bluesky feed, with Facebook as the primary directory link.",
+    "links": {
+      "Constantinople reference guide": "https://www.thebyzantinelegacy.com/constantinople",
+      "Bluesky": "https://bsky.app/profile/thebyzantinelegacy.bsky.social"
+    }
+  },
+  "byzantine-time-traveller": {
+    "name": "Byzantine Time Traveller",
+    "fullName": "Byzantine Time Traveller by Powee Celdran",
+    "url": "https://www.facebook.com/ByzantineTimeTraveller/",
+    "coverage": "Only announcements promoting the creator’s own products are eligible for the Newsfeed. Links are selected by hand.",
+    "links": {
+      "Podcast on Spotify": "https://open.spotify.com/show/55nIMb4CILq6qWk1JZZYq1"
+    }
+  },
+  "byzantine-time-traveller-podcast": {
+    "name": "The Byzantine Time Traveller Podcast",
+    "fullName": "The Byzantine Time Traveller Podcast by Powee Celdran",
+    "url": "https://open.spotify.com/show/55nIMb4CILq6qWk1JZZYq1",
+    "coverage": "Selected episodes can be added to the Newsfeed by hand."
+  },
+  "history-of-byzantium": {
+    "name": "The History of Byzantium",
+    "fullName": "The History of Byzantium",
+    "url": "https://open.spotify.com/show/2APexkhnuepwYbPhbrq3Mm",
+    "coverage": "Honorary mention. Browse past episodes on Spotify."
+  },
+  "byzantine-painting": {
+    "name": "@byzantinepainting",
+    "fullName": "Byzantine Painting on Instagram",
+    "url": "https://www.instagram.com/byzantinepainting/",
+    "coverage": "An account we can draw on for the Magazine’s featured image, by the creator of Contemporary Byzantine Painting.",
+    "links": {
+      "Contemporary Byzantine Painting": "https://www.instagram.com/contemporarybyzantinepainting/"
+    }
   }
 }

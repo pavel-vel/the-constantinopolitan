@@ -1,0 +1,338 @@
+---
+import archive from "../../../../data/archive.json";
+import pushBatches from "../../../../data/push-batches.json";
+import artwork from "../../../../data/artwork.json";
+import sources from "../../../../data/sources.json";
+import { publishedEditions } from "../../magazine-editions.mjs";
+import "../../magazine.css";
+
+export function getStaticPaths() {
+  return [
+    { params: { page: undefined }, props: { section: "home" } },
+    ...["newsfeed", "editions", "sources", "about", "contact", "privacy"].map((section) => ({ params: { page: section }, props: { section } })),
+    ...publishedEditions().map((edition) => ({ params: { page: `issues/${edition.slug}` }, props: { section: "issue", edition } })),
+  ];
+}
+
+const editions = publishedEditions();
+const { section, edition = editions[0] } = Astro.props;
+const followerCount = import.meta.env.NEWSFEED_FOLLOWER_COUNT ?? "";
+const hasFollowerCount = /^\d+$/.test(followerCount);
+const pushAppId = import.meta.env.PUBLIC_ONESIGNAL_APP_ID || "";
+const pushPath = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/push/`;
+const root = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/magazine/`;
+const monthFormat = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
+const currentMonth = new Date().toISOString().slice(0, 7);
+const feedDate = (item) => item.published || item.first_seen;
+const feedItems = archive.items.filter((item) => feedDate(item) >= "2026")
+  .sort((a, b) => feedDate(b).localeCompare(feedDate(a)));
+const archiveMonths = Object.groupBy(feedItems, (item) => feedDate(item).slice(0, 7));
+const issueMonth = edition?.slug;
+const issueMonthLabel = edition?.date;
+const issueYear = issueMonth?.slice(0, 4);
+const earlierIssues = editions.filter((issue) => issue.slug < issueMonth && issue.slug.startsWith(issueYear));
+const topicRules = {
+  Religion: /religion|theolog|hagiograph|eschatolog|monaster|liturg|saint|homilet|christian|apostle|church|nunner|biblic|islam/i,
+  Art: /\bart\b|mosaic|painting|iconograph|manuscript/i,
+};
+const topicsFor = (item) => Object.entries(topicRules)
+  .filter(([, pattern]) => pattern.test(`${item.title} ${item.description || ""}`))
+  .map(([topic]) => topic);
+const tag = { lecture: "Lecture", publication: "Publication", conference: "Conference", call: "Call for papers", podcast: "Podcast", announcement: "Announcement" };
+const categories = [
+  { title: "Universities", ids: [] },
+  { title: "Research institutes", ids: ["doaks", "mary-jaharis-center"] },
+  { title: "Societies", ids: ["aieb", "spbs", "srsb"] },
+  { title: "Podcasts", ids: ["byzantium-and-friends", "byzantine-time-traveller-podcast", "history-of-byzantium"] },
+  { title: "Social media", ids: ["spbs", "doaks", "byzantine-legacy", "byzantine-time-traveller", "byzantine-painting"] },
+];
+const labels = { home: "Home", newsfeed: "Newsfeed", editions: "Magazine", sources: "Sources", about: "About", contact: "Contact Us", privacy: "Privacy Policy" };
+const searchIndex = [
+  ...editions.map((issue) => ({
+    title: issue.title, label: `Monthly edition · ${issue.date}`, href: `${root}issues/${issue.slug}/`, external: false,
+    keywords: [issue.intro, ...issue.stories.flatMap((story) => [story.title, ...story.paragraphs])].join(" "),
+  })),
+  ...Object.entries(labels).map(([page, label]) => ({
+    title: label, label: "Page", href: page === "home" ? root : `${root}${page}/`, external: false, keywords: "",
+  })),
+  ...Object.values(sources).map((source) => ({
+    title: source.name, label: "Source", href: source.url, external: true,
+    keywords: [source.fullName, source.coverage, ...Object.keys(source.links || {})].join(" "),
+  })),
+  ...archive.items.map((item) => ({
+    title: item.title, label: tag[item.category] || item.category, href: item.url, external: true,
+    keywords: [item.description, sources[item.source]?.name, ...topicsFor(item)].join(" "),
+  })),
+];
+const featuredPost = edition && artwork[edition.image];
+const title = section === "issue" ? edition.title : labels[section];
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="A monthly review of the Eastern Roman world." />
+  <script is:inline>
+    try {
+      if (localStorage.getItem("constantinopolitan-theme") === "dark") {
+        document.documentElement.dataset.theme = "dark";
+      }
+    } catch {}
+  </script>
+  <title>{section === "home" ? "The Constantinopolitan" : `${title} | The Constantinopolitan`}</title>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="wordmark" href={root} aria-current={section === "home" ? "page" : undefined}>The Constantinopolitan</a>
+    <nav aria-label="Main navigation">
+      {["editions", "newsfeed", "sources"].map((page) => <a aria-current={section === page ? "page" : section === "issue" && page === "editions" ? "location" : undefined} href={`${root}${page}/`}>{labels[page]}</a>)}
+      <a class="subscribe-link" href={`${root}editions/#subscribe`}>Subscribe</a>
+    </nav>
+    <button class="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false" title="Dark theme">
+      <span class="theme-icon" aria-hidden="true"></span>
+    </button>
+    <div class="header-search" data-site-search data-index={JSON.stringify(searchIndex)}>
+      <button class="search-toggle" type="button" aria-label="Search the site" aria-expanded="false" aria-controls="site-query header-search-results">
+        <span class="search-icon" aria-hidden="true"></span>
+      </button>
+      <div class="search-field" inert>
+        <input id="site-query" type="search" aria-label="Search issues, sources, and topics" placeholder="Search the site" />
+      </div>
+      <div id="header-search-results" class="search-panel" hidden>
+        <p class="search-status" role="status"></p>
+        <ul class="search-results" aria-label="Search results"></ul>
+      </div>
+    </div>
+  </header>
+  <main id="main">
+    {section === "home" && <section class="splash">
+      <div class="splash-content">
+        <h1>The<br />Constantinopolitan</h1>
+        <p>A monthly review of the Eastern Roman world</p>
+        <a class="button" href={`${root}editions/`}>Read the latest</a>
+      </div>
+    </section>}
+    {(section === "editions" || section === "issue") && <div class="wrap">
+      {section === "issue" && <a class="back" href={`${root}editions/`}>Magazine</a>}
+      {edition ? <article class="edition monthly">
+        <header class="edition-cover">
+          <div class="edition-head">
+            <p class="label">Monthly edition · {edition.date}</p>
+            <h1>{edition.title}</h1>
+            <p class="deck">{edition.intro}</p>
+            {section === "editions" && <a href={`${root}issues/${edition.slug}/`}>Permanent issue link</a>}
+          </div>
+          <figure class="instagram" data-instagram>
+            <div class="instagram-frame">
+              <span class="mosaic-loader" role="status" aria-label="Loading featured Instagram post"><i></i><i></i><i></i><i></i></span>
+              <iframe
+                src={new URL("embed/", featuredPost).href}
+                title="This Month’s Image on Instagram"
+              ></iframe>
+            </div>
+            <figcaption>
+              This Month’s Image
+              <a href={featuredPost} target="_blank" rel="noopener noreferrer">Original post and creator credit</a>
+            </figcaption>
+          </figure>
+        </header>
+        <div class="edition-body">
+          {edition.stories.map((story) => <section>
+            <h2>{story.title}</h2>
+            {story.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+          </section>)}
+          <p class="issue-sources"><a href={`${root}newsfeed/#month-${issueMonth}`}>Sources<span class="visually-hidden"> for {issueMonthLabel} in the Newsfeed</span></a></p>
+        </div>
+      </article> : <section class="prose">
+        <h1>Magazine</h1>
+        <p>Our first monthly issue is being prepared.</p>
+        <a href={`${root}newsfeed/`}>Browse the Newsfeed</a>
+      </section>}
+      <section id="subscribe" class="subscribe">
+        <h2>Get the next edition</h2>
+        <p>Get one email a month with the latest Magazine issue.</p>
+        <p class="demo-note">Mailing list sign-ups aren’t open in this demo.</p>
+      </section>
+      {edition && <section class="editions" aria-labelledby="earlier-issues">
+        <h2 id="earlier-issues">Earlier issues in {issueYear}</h2>
+        {earlierIssues.length ? earlierIssues.map((issue) => (
+          <a href={`${root}issues/${issue.slug}/`}><span class="label">{issue.date}</span><strong>{issue.title}</strong></a>
+        )) : <p>{edition.date} is the earliest published issue for {issueYear}. The <a href={`${root}newsfeed/`}>Newsfeed</a> has links from earlier months.</p>}
+      </section>}
+
+    </div>}
+    {section === "newsfeed" && <div class="wrap prose newsfeed">
+      <h1>Newsfeed</h1>
+      <div class="follow-newsfeed" data-push-app-id={pushAppId} data-push-path={pushPath}>
+        <button type="button" class="follow-button" aria-describedby="follow-conditions" disabled>Follow the Newsfeed</button>
+        <p id="follow-conditions">Browser alerts only when new links are added, up to two per day. Turn them off here anytime.</p>
+        <p class="follow-status" role="status">{pushAppId ? "" : "Browser alerts aren’t enabled in this preview."}</p>
+      </div>
+      <div data-newsfeed-updates={JSON.stringify(Object.fromEntries(pushBatches.map((batch) => [batch.id, batch.items])))}>
+        <p data-update-view hidden>Links from this alert. <a href={`${root}newsfeed/`}>Show all Newsfeed links</a></p>
+      {Object.entries(archiveMonths).map(([month, items], index) => <details class="month" id={`month-${month}`} open={index === 0}>
+        <summary>{month.length === 4 ? month : monthFormat.format(new Date(`${month}-01T00:00:00Z`))} <span class="month-count">{items.length}</span></summary>
+        <ul>
+          {items.map((item) => <li data-feed-id={item.id}>
+            <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
+            <span class="label">{sources[item.source]?.name || item.source}</span>
+          </li>)}
+        </ul>
+      </details>)}
+      </div>
+    </div>}
+    {section === "sources" && <div class="wrap prose">
+      <h1>Sources</h1><p>The organizations, publications, and accounts behind our coverage.</p>
+      {categories.map(({ title, ids }) => <section><h2>{title}</h2>
+        {ids.length ? <ul>{ids.map((id) => {
+          const source = sources[id];
+          const url = title === "Social media" ? source.bluesky || source.url : source.url;
+          return <li>
+            <a href={url} target="_blank" rel="noopener noreferrer">{source.name}</a>
+            <p>{source.coverage}</p>
+            {source.links && <ul aria-label={`More from ${source.name}`}>
+              {Object.entries(source.links).map(([label, link]) => <li><a href={link} target="_blank" rel="noopener noreferrer">{label}</a></li>)}
+            </ul>}
+          </li>;
+        })}</ul> : <p>Sources to be added.</p>}
+      </section>)}
+      <a class="button" href={`${root}contact/`}>Suggest a source</a>
+    </div>}
+    {section === "about" && <div class="wrap prose">
+      <h1>About</h1>
+      <p>The Constantinopolitan follows research, discoveries, and cultural coverage about the Eastern Roman Empire and its legacy.</p>
+      <p>This is an independent, non-commercial project. The site runs without ads and gives everyone who cares about the Eastern Roman world one place to follow the field, with credit and links to the people behind the work.</p>
+      <p>The <a href={`${root}newsfeed/`}>Newsfeed</a> collects links from across the field. The <a href={`${root}editions/`}>Magazine</a> brings a month’s developments together in an edited article.</p>
+      <section>
+        <h2>Site statistics</h2>
+        <dl class="site-stats">
+          <div><dt>Monthly newsletter subscribers</dt><dd>Newsletter sign-ups haven’t launched</dd></div>
+          <div><dt>Newsfeed followers</dt><dd class:list={{ "stat-count": hasFollowerCount }}>{hasFollowerCount ? Number(followerCount).toLocaleString("en") : pushAppId ? "Count unavailable" : "Browser alerts haven’t launched"}</dd></div>
+          <div><dt>Daily visits</dt><dd>Analytics haven’t launched</dd></div>
+          <div><dt>Newsfeed items in {monthFormat.format(new Date())}</dt><dd class="stat-count">{archiveMonths[currentMonth]?.length ?? 0}</dd></div>
+        </dl>
+      </section>
+    </div>}
+    {section === "contact" && <div class="wrap prose"><h1>Contact Us</h1><h2>Suggest a source</h2><p>Do you publish updates for a university, institute, society, blog, or podcast? Send us your website or feed URL and a short description of what you publish.</p><p>The project email will be added before launch.</p></div>}
+    {section === "privacy" && <div class="wrap prose"><h1>Privacy Policy</h1><p>This demo does not accept email sign-ups or include site analytics. When you visit an edition, your browser connects to Instagram to load its featured post.</p><p>This page will describe mailing list and analytics data when those services are connected.</p>{pushAppId && <p>The Newsfeed uses OneSignal for browser alerts. You can turn alerts off on the Newsfeed or in your browser settings.</p>}</div>}
+  </main>
+  <footer>
+    <nav aria-label="Footer navigation">{["about", "contact", "privacy"].map((page) => <a href={`${root}${page}/`}>{labels[page]}</a>)}</nav>
+    <span class="footer-ornament" aria-hidden="true"></span>
+  </footer>
+  <script>
+    import { setupNewsfeedPush } from "../../newsfeed-push";
+    setupNewsfeedPush();
+
+    const themeToggle = document.querySelector<HTMLButtonElement>(".theme-toggle");
+    const page = document.documentElement;
+    themeToggle?.setAttribute("aria-pressed", String(page.dataset.theme === "dark"));
+    themeToggle?.addEventListener("click", () => {
+      const dark = page.dataset.theme !== "dark";
+      page.dataset.theme = dark ? "dark" : "light";
+      themeToggle.setAttribute("aria-pressed", String(dark));
+      try {
+        localStorage.setItem("constantinopolitan-theme", page.dataset.theme);
+      } catch {}
+    });
+
+    function openLinkedMonth() {
+      const id = window.location.hash.slice(1);
+      const month = document.getElementById(id);
+      if (month instanceof HTMLDetailsElement) month.open = true;
+    }
+    const feed = document.querySelector<HTMLElement>("[data-newsfeed-updates]");
+    const updateId = new URLSearchParams(location.search).get("update");
+    if (feed && updateId) {
+      const updates = JSON.parse(feed.dataset.newsfeedUpdates || "{}");
+      const ids = new Set<string>(Object.hasOwn(updates, updateId) ? updates[updateId] : []);
+      const items = [...feed.querySelectorAll<HTMLElement>("[data-feed-id]")];
+      if (items.some((item) => ids.has(item.dataset.feedId || ""))) {
+        for (const item of items) item.hidden = !ids.has(item.dataset.feedId || "");
+        for (const month of feed.querySelectorAll<HTMLDetailsElement>(".month")) {
+          month.hidden = !month.querySelector("[data-feed-id]:not([hidden])");
+          month.open = !month.hidden;
+        }
+        feed.querySelector<HTMLElement>("[data-update-view]")?.removeAttribute("hidden");
+      }
+    }
+    openLinkedMonth();
+    window.addEventListener("hashchange", openLinkedMonth);
+
+    function normalizeSearch(value: string) {
+      return value.toLowerCase().replace(/eastern roman(?: empire| world)?|byzantine|byzantium/g, "byzantium");
+    }
+    type SearchEntry = { title: string; label: string; href: string; external: boolean; keywords: string };
+    const siteSearch = document.querySelector<HTMLElement>("[data-site-search]");
+    const toggle = siteSearch?.querySelector<HTMLButtonElement>(".search-toggle");
+    const panel = siteSearch?.querySelector<HTMLElement>(".search-panel");
+    const field = siteSearch?.querySelector<HTMLElement>(".search-field");
+    const queryField = field?.querySelector<HTMLInputElement>("input");
+    const results = siteSearch?.querySelector(".search-results");
+    const status = siteSearch?.querySelector(".search-status");
+    if (siteSearch && toggle && panel && field && queryField && results && status) {
+      const index: SearchEntry[] = JSON.parse(siteSearch.dataset.index || "[]");
+      const showSearch = (open: boolean) => {
+        field.inert = !open;
+        siteSearch.toggleAttribute("data-expanded", open);
+        panel.hidden = !open || !queryField.value.trim();
+        toggle.setAttribute("aria-expanded", String(open));
+        (open ? queryField : toggle).focus();
+      };
+      toggle.addEventListener("click", () => showSearch(field.inert));
+      siteSearch.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && !field.inert) {
+          event.preventDefault();
+          showSearch(false);
+        }
+      });
+      queryField.addEventListener("input", () => {
+        const query = normalizeSearch(queryField.value.trim());
+        results.replaceChildren();
+        panel.hidden = !query;
+        if (!query) {
+          status.textContent = "";
+          return;
+        }
+
+        const words = query.split(/\s+/);
+        const matches = index.filter((entry) => {
+          const text = normalizeSearch(`${entry.title} ${entry.label} ${entry.keywords}`);
+          return words.every((word) => text.includes(word));
+        }).sort((a, b) => Number(normalizeSearch(b.title).includes(query)) - Number(normalizeSearch(a.title).includes(query)));
+        const shown = matches.slice(0, 12);
+        status.textContent = matches.length > shown.length ? `Showing ${shown.length} of ${matches.length} results` :
+          `${matches.length} ${matches.length === 1 ? "result" : "results"}`;
+        for (const entry of shown) {
+          const row = document.createElement("li");
+          const link = document.createElement("a");
+          const label = document.createElement("small");
+          link.href = entry.href;
+          link.textContent = entry.title;
+          label.textContent = entry.label;
+          if (entry.external) {
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+          }
+          link.append(label);
+          row.append(link);
+          results.append(row);
+        }
+      });
+    }
+    document.querySelectorAll("[data-instagram]").forEach((feature) => {
+      const frame = feature.querySelector("iframe");
+      const loader = feature.querySelector(".mosaic-loader");
+      if (!frame || !loader) return;
+
+      const timeout = window.setTimeout(() => loader.remove(), 10000);
+      frame.addEventListener("load", () => {
+        window.clearTimeout(timeout);
+        loader.remove();
+      }, { once: true });
+    });
+  </script>
+</body>
+</html>

@@ -236,7 +236,7 @@ def bluesky(body, actor, source):
             official = urlsplit(external_url).hostname in {"www.byzantium.ac.uk", "byzantium.ac.uk"}
             yield Entry(source, subject, category, external_url if official else post_url,
                         f"{display_type(category)} shared by SPBS on Bluesky.", published)
-        else:
+        elif source == "doaks":
             prize = re.search(r"Nominations are open for the (.+?Byzantine Studies Book Prize)[.!]", content, re.I)
             if prize:
                 yield Entry(source, f"Nominations for the {prize[1]}", "announcement",
@@ -247,10 +247,31 @@ def bluesky(body, actor, source):
                     yield Entry(source, external["title"], category_for(subject), external_url,
                                 "Byzantine Studies event shared by Dumbarton Oaks on Bluesky.", published)
 
+        elif source == "mary-jaharis-center":
+            parts = urlsplit(external_url)
+            if (parts.scheme != "https"
+                    or parts.hostname not in {"maryjahariscenter.org", "www.maryjahariscenter.org"}
+                    or not parts.path.startswith(("/blog/", "/events/", "/news/"))):
+                continue
+            title = plain(external.get("title", "").split(" | Mary Jaharis Center")[0]) or subject
+            category = category_for(title, subject)
+            if subject.lower().startswith(("call for contributors:", "call for participants:")):
+                category = "call"
+            yield Entry(source, title, category, external_url,
+                        "Update shared by the Mary Jaharis Center.", published)
+        elif source == "byzantine-legacy":
+            headline = re.split(r"(?<!\bSt\.)(?<!\br\.)(?<=[.!?])\s+", subject, maxsplit=1)[0].strip()
+            if len(headline) > 125:
+                headline = headline[:122].rsplit(" ", 1)[0] + "…"
+            yield Entry(source, headline, "announcement", post_url,
+                        "Original post by The Byzantine Legacy on Bluesky.", published)
+
 
 def routes(today):
     spbs_actor = "spbsuk.bsky.social"
     doaks_actor = "dumbartonoaks.bsky.social"
+    mjc_actor = "mjcbac.bsky.social"
+    legacy_actor = "thebyzantinelegacy.bsky.social"
     return (
         ("aieb", "Congress announcements", AIEB, aieb_home),
         ("spbs", "News RSS", SPBS, spbs_rss),
@@ -266,6 +287,10 @@ def routes(today):
         ("doaks", "Byzantine Greek catalog", DO_BOOKS, do_books),
         ("doaks", "Public Bluesky", bluesky_url(doaks_actor),
          lambda body: bluesky(body, doaks_actor, "doaks")),
+        ("mary-jaharis-center", "Public Bluesky", bluesky_url(mjc_actor),
+         lambda body: bluesky(body, mjc_actor, "mary-jaharis-center")),
+        ("byzantine-legacy", "Public Bluesky", bluesky_url(legacy_actor),
+         lambda body: bluesky(body, legacy_actor, "byzantine-legacy")),
         ("byzantium-and-friends", "Podcast RSS", PODCAST_RSS,
          lambda body: islice(podcast_rss(body), 12)),
     )

@@ -1,1 +1,164 @@
-[]
+[
+  {
+    "source": "mary-jaharis-center",
+    "title": "Mary Jaharis Center 2027–2028 Grant Competition",
+    "category": "announcement",
+    "url": "https://maryjahariscenter.org/news/mary-jaharis-center-20272028-grant-competition",
+    "description": "The Center is accepting applications for four grant programmes through February 1, 2027.",
+    "published": "2026-11-01"
+  },
+  {
+    "source": "mary-jaharis-center",
+    "title": "Revealing the Hidden: Byzantine Icons from Thessaloniki and Patmos",
+    "category": "announcement",
+    "url": "https://www.maryjahariscenter.org/blog/revealing-the-hidden-byzantine-icons-from-thessaloniki-and-patmos",
+    "description": "Exhibition at the Museum of the Bible in Washington, DC, through February 28, 2027.",
+    "published": "2026-11-16",
+    "event": "2026-11-07"
+  },
+  {
+    "source": "mary-jaharis-center",
+    "title": "Exploring the Monastic Landscape of Byzantine Thrace",
+    "category": "lecture",
+    "url": "https://maryjahariscenter.org/blog/exploring-the-monastic-landscape-of-byzantine-thrace-a-new-reading",
+    "description": "Georgios Makris speaks at Princeton Athens Center and online on December 14.",
+    "published": "2026-12-07",
+    "event": "2026-12-14"
+  },
+  {
+    "source": "byzantine-time-traveller",
+    "title": "A Time Traveller’s Guide to Byzantium",
+    "category": "publication",
+    "url": "https://archivo1984.com/products/a-time-traveller-s-guide-to-byzantium",
+    "description": "Powee Celdran’s illustrated guide, published by Byzantine Time Traveller. The book launch was announced in March 2026.",
+    "published": "2026-03"
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "category": "podcast",
+    "title": "Episode 34- My List of the 12 Best Byzantine Books for Your Holiday Reading List",
+    "url": "https://open.spotify.com/episode/6RUHrBGZRc5RVDskySwXas",
+    "published": "2026-12-11",
+    "description": "Powee Celdran shares twelve reading recommendations for the holidays."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "category": "podcast",
+    "title": "Episode 33- The Untold Story of Byzantine Healthcare and the Creation of the First Public General Hospitals",
+    "url": "https://open.spotify.com/episode/4mhEskstCISQlNvkFatWC4",
+    "published": "2026-11-25",
+    "description": "Powee Celdran discusses medicine and hospitals in the Eastern Roman Empire."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "category": "podcast",
+    "title": "Episode 32- Why the World Today Needs to Know More About the Byzantines",
+    "url": "https://open.spotify.com/episode/6yfrUeEPDRla1tJFvy1PAR",
+    "published": "2026-10-27",
+    "description": "Powee Celdran makes the case for bringing Eastern Roman history to a wider audience."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "category": "podcast",
+    "title": "Episode 31- How 6 Emigree Byzantine Scholars Helped Shape Renaissance Italy",
+    "url": "https://open.spotify.com/episode/5p2YwsZoO2YXel0iItEyDp",
+    "published": "2026-10-15",
+    "description": "Powee Celdran profiles six scholars who moved to Italy."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "category": "podcast",
+    "title": "Episode 30- Byzantium and Spain, A Story of Friendship and Rivalry",
+    "url": "https://open.spotify.com/episode/49niqFoYbehC3MxGbgbGnI",
+    "published": "2026-09-25",
+    "description": "Powee Celdran explores connections between the Eastern Roman Empire and Spain."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "title": "Episode 30- Byzantium and Spain, A Story of Friendship and Rivalry",
+    "category": "podcast",
+    "url": "https://open.spotify.com/episode/49niqFoYbehC3MxBbgbGnI",
+    "published": "2026-09-25",
+    "description": "Episode of The Byzantine Time Traveller Podcast, hosted by Powee Celdran."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "title": "Episode 29- Byzantium and France, The Medieval Cold War",
+    "category": "podcast",
+    "url": "https://open.spotify.com/episode/6eI6LgKwN5a2i59bDSjIeP",
+    "published": "2026-08-30",
+    "description": "Episode of The Byzantine Time Traveller Podcast, hosted by Powee Celdran."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "title": "Episode 28- The Long-Distance Relationship of Byzantium and Britain",
+    "category": "podcast",
+    "url": "https://open.spotify.com/episode/7t7gtDu2S2DcZmV3BRTP0J",
+    "published": "2026-08-13",
+    "description": "Episode of The Byzantine Time Traveller Podcast, hosted by Powee Celdran."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "title": "Episode 27- The German-Byzantine Love-Hate Relationship",
+    "category": "podcast",
+    "url": "https://open.spotify.com/episode/59zHHa7V0QAaZXQDsmejxC",
+    "published": "2026-07-24",
+    "description": "Episode of The Byzantine Time Traveller Podcast, hosted by Powee Celdran."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "title": "Episode 26- The Russian-Byzantine Connection; Is Russia Really Byzantium's Successor?",
+    "category": "podcast",
+    "url": "https://open.spotify.com/episode/5RPoBBbqYdIRzTIalSONev",
+    "published": "2026-06-29",
+    "description": "Episode of The Byzantine Time Traveller Podcast, hosted by Powee Celdran."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "title": "Episode 25- The Surprising Ancient Roman and Byzantine Origins of Some Popular Food We Eat Today",
+    "category": "podcast",
+    "url": "https://open.spotify.com/episode/0lcLJtZuvwwWx3VghDLPPj",
+    "published": "2026-06-15",
+    "description": "Episode of The Byzantine Time Traveller Podcast, hosted by Powee Celdran."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "title": "Episode 24- The Story and Substance of Greek Fire and How it Saved the Byzantine Empire",
+    "category": "podcast",
+    "url": "https://open.spotify.com/episode/2kRFMJWQdK3TAtGJGOElFJ",
+    "published": "2026-03-12",
+    "description": "Episode of The Byzantine Time Traveller Podcast, hosted by Powee Celdran."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "title": "Episode 23- New Byzantine Book Out! And Other New Products!",
+    "category": "podcast",
+    "url": "https://open.spotify.com/episode/3qSVYWxWbzjNk9CX4ktiTx",
+    "published": "2026-02-27",
+    "description": "Episode of The Byzantine Time Traveller Podcast, hosted by Powee Celdran."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "title": "Episode 22- The Surprising Ethnic Origins of Byzantine Imperial Dynasties",
+    "category": "podcast",
+    "url": "https://open.spotify.com/episode/2lPPXOxqbpvrTaWggfoDwo",
+    "published": "2026-02-12",
+    "description": "Episode of The Byzantine Time Traveller Podcast, hosted by Powee Celdran."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "title": "Episode 21- Foreign Mercenaries of the Byzantine Empire",
+    "category": "podcast",
+    "url": "https://open.spotify.com/episode/7FgYxuWuiFnOPZuxHdz05M",
+    "published": "2026-01-29",
+    "description": "Episode of The Byzantine Time Traveller Podcast, hosted by Powee Celdran."
+  },
+  {
+    "source": "byzantine-time-traveller-podcast",
+    "title": "Episode 20- Who did it Best? Achievement Awards for 10 Byzantine Emperors",
+    "category": "podcast",
+    "url": "https://open.spotify.com/episode/78pT5eS066rFIdisvaB42u",
+    "published": "2026-01-17",
+    "description": "Episode of The Byzantine Time Traveller Podcast, hosted by Powee Celdran."
+  }
+]

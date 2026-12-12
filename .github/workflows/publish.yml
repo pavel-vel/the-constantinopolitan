@@ -18,6 +18,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      archive_sha: ${{ steps.archive.outputs.sha }}
     permissions:
       contents: write
     steps:
@@ -32,28 +34,46 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - name: Collect source updates
         run: python -m collector
+      - name: Reserve browser notification
+        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
+        run: python -m collector.push reserve
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: site/package-lock.json
+      - name: Read Newsfeed follower count
+        id: followers
+        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
+        env:
+          PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
+          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+        run: |
+          if count=$(python -m collector.push count); then
+            echo "count=$count" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Newsfeed follower count unavailable"
+          fi
       - name: Build Astro site
         working-directory: site
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
+          NEWSFEED_FOLLOWER_COUNT: ${{ steps.followers.outputs.count }}
+          PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
         run: |
           npm ci
           npm run build
       - name: Persist the archive
+        id: archive
         run: |
-          if git diff --quiet -- data/archive.json; then
-            exit 0
+          if ! git diff --quiet -- data/archive.json data/push-batches.json; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/archive.json data/push-batches.json
+            git commit -m "Update the Eastern Roman Byzness archive"
+            git push origin HEAD:main
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/archive.json
-          git commit -m "Update the Eastern Roman Byzness archive"
-          git push origin HEAD:main
+          git rev-parse HEAD | sed 's/^/sha=/' >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
         with:
           path: site/dist
@@ -63,6 +83,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
@@ -72,3 +93,15 @@ jobs:
       - name: Publish to GitHub Pages
         id: publication
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
+        with:
+          ref: ${{ needs.build.outputs.archive_sha }}
+          persist-credentials: false
+      - name: Send browser notification
+        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
+        env:
+          PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
+          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+          PUBLISHED_SITE_URL: ${{ steps.publication.outputs.page_url }}
+        run: python -m collector.push send

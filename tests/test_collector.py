@@ -55,6 +55,29 @@ class AdapterTests(unittest.TestCase):
                          ("lecture", "https://www.byzantium.ac.uk/lecture/"))
 
 
+    def test_jaharis_collects_center_links_and_skips_unrelated_domains(self):
+        actor = "mjcbac.bsky.social"
+        def post(url):
+            return {"post": {"author": {"handle": actor}, "uri": "at://did:plc:test/app.bsky.feed.post/a",
+                             "record": {"text": "Call for contributors: Medieval essays",
+                                        "createdAt": "2026-12-10T12:00:00Z",
+                                        "embed": {"external": {"uri": url, "title": "Medieval essays | Mary Jaharis Center"}}}}}
+        official = "https://maryjahariscenter.org/blog/medieval-essays"
+        body = json.dumps({"feed": [post("https://example.com/blog/medieval-essays"), post(official)]})
+        item, = bluesky(body, actor, "mary-jaharis-center")
+        self.assertEqual((item.title, item.category, item.url), ("Medieval essays", "call", official))
+
+    def test_legacy_collects_original_posts_with_their_own_permalink(self):
+        actor = "thebyzantinelegacy.bsky.social"
+        post = {"author": {"handle": actor}, "uri": "at://did:plc:test/app.bsky.feed.post/a",
+                "record": {"text": "The Golden Gate in Constantinople. Further context.",
+                           "createdAt": "2026-12-11T12:00:00Z"}}
+        body = json.dumps({"feed": [{"post": post, "reason": {"$type": "repost"}}, {"post": post}]})
+        item, = bluesky(body, actor, "byzantine-legacy")
+        self.assertEqual(item.title, "The Golden Gate in Constantinople.")
+        self.assertEqual(item.url, f"https://bsky.app/profile/{actor}/post/a")
+
+
 class ArchiveTests(unittest.TestCase):
     def test_duplicate_urls_across_channels_use_first_record_and_preserve_archive(self):
         social = Entry("spbs", "BYZANTINE MANUSCRIPTS!", "lecture",
