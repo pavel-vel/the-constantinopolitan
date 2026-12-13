@@ -29,7 +29,7 @@ jobs:
               raise SystemExit("SLACK_BOT_TOKEN must contain a bot token.")
           if not re.fullmatch(r"[UW][A-Z0-9]+", editor):
               raise SystemExit("SLACK_EDITOR_USER_ID must contain a Slack member ID.")
-          query = urlencode({"channel": channel, "limit": 1})
+          query = urlencode({"channel": channel, "limit": 30})
           request = Request(f"https://slack.com/api/conversations.history?{query}", headers={"Authorization": f"Bearer {token}"})
           with urlopen(request, timeout=10) as response:
               result = json.load(response)
@@ -41,37 +41,43 @@ jobs:
           if scopes and (missing := needed - scopes):
               raise SystemExit(f"Missing bot scopes: {', '.join(sorted(missing))}")
           print("Slack bot can read the editorial channel. No channel content was logged.")
-          sample = b"""<!doctype html>
-          <html lang="en"><meta charset="utf-8"><title>Editorial delivery test</title>
-          <article><h1>Editorial delivery test</h1>
-          <p>This sample tests the editable HTML attachment for The Constantinopolitan.</p>
-          <section><h2>Sample section</h2><p>Replace this paragraph to try editing the file.</p></section>
-          </article></html>
-          """
-
-          def api(method, fields, form=False):
-              body = urlencode(fields) if form else json.dumps(fields)
-              content_type = "application/x-www-form-urlencoded" if form else "application/json"
-              request = Request(f"https://slack.com/api/{method}", data=body.encode(), headers={
-                  "Authorization": f"Bearer {token}", "Content-Type": content_type,
-              })
+          def slack(method, **arguments):
+              request = Request("https://slack.com/api/" + method,
+                  data=json.dumps(arguments).encode(),
+                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
               with urlopen(request, timeout=15) as response:
                   result = json.load(response)
               if not result.get("ok"):
                   raise SystemExit(f"{method} failed: {result.get('error', 'unknown')}")
               return result
 
-          upload = api("files.getUploadURLExternal", {
-              "filename": "editorial-delivery-test.html", "length": len(sample),
-          }, form=True)
-          with urlopen(Request(upload["upload_url"], data=sample, headers={
-              "Content-Type": "application/octet-stream",
-          }), timeout=15):
-              pass
-          api("files.completeUploadExternal", {
-              "files": [{"id": upload["file_id"], "title": "editorial-delivery-test.html"}],
-              "channel_id": channel,
-              "initial_comment": "*Editorial delivery test*\nThis is a sample from The Constantinopolitan. The attached HTML is editable in VS Code. This test will not publish an issue.",
-          })
-          print("Slack accepted the test attachment and accompanying text.")
+          root = next((message for message in result.get("messages", [])
+                       if message.get("bot_id") and "Editorial delivery test" in message.get("text", "")), None)
+          if not root:
+              raise SystemExit("The bot’s editorial test message could not be found.")
+          thread = slack("conversations.replies", channel=channel, ts=root["ts"], limit=100)["messages"]
+          candidates = [(message, file) for message in thread
+                        if message["ts"] == root["ts"] or message.get("user") == editor
+                        for file in message.get("files", []) if file.get("name", "").lower().endswith(".html")]
+          if not candidates:
+              raise SystemExit("No HTML attachment was found in the test thread.")
+          approve = {"white_check_mark", "heavy_check_mark"}
+          reject = {"x", "negative_squared_cross_mark", "cross_mark"}
+          found = False
+          for message, file in candidates:
+              status = slack("reactions.get", channel=channel, timestamp=message["ts"], full=True)
+              names = {reaction["name"] for reaction in status.get("message", {}).get("reactions", [])
+                       if editor in reaction.get("users", [])}
+              yes, no = bool(names & approve), bool(names & reject)
+              if not (yes or no):
+                  continue
+              found = True
+              state = "Conflict (both reactions)" if yes and no else "Approved" if yes else "Rejected"
+              filename = file["name"].replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+              receipt = f"Editorial dry run · {state}: {filename} (upload {message['ts']}). No issue was published."
+              if not any(reply.get("bot_id") and receipt == reply.get("text") for reply in thread):
+                  slack("chat.postMessage", channel=channel, thread_ts=root["ts"], text=receipt)
+              print(f"Editor reaction registered: {state}")
+          if not found:
+              print("No approval or rejection from the configured editor was found on an HTML upload.")
           CHECK
