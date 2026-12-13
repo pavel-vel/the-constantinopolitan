@@ -49,9 +49,11 @@ jobs:
           </article></html>
           """
 
-          def api(method, fields):
-              request = Request(f"https://slack.com/api/{method}", data=json.dumps(fields).encode(), headers={
-                  "Authorization": f"Bearer {token}", "Content-Type": "application/json",
+          def api(method, fields, form=False):
+              body = urlencode(fields) if form else json.dumps(fields)
+              content_type = "application/x-www-form-urlencoded" if form else "application/json"
+              request = Request(f"https://slack.com/api/{method}", data=body.encode(), headers={
+                  "Authorization": f"Bearer {token}", "Content-Type": content_type,
               })
               with urlopen(request, timeout=15) as response:
                   result = json.load(response)
@@ -61,7 +63,7 @@ jobs:
 
           upload = api("files.getUploadURLExternal", {
               "filename": "editorial-delivery-test.html", "length": len(sample),
-          })
+          }, form=True)
           with urlopen(Request(upload["upload_url"], data=sample, headers={
               "Content-Type": "application/octet-stream",
           }), timeout=15):
