@@ -84,7 +84,8 @@ button, summary { cursor: pointer; }
 .prose { max-width: 50rem; min-height: 55vh; }
 .prose .button { margin-top: 1rem; }
 .instagram { margin: 0; padding: 1.25rem clamp(1rem, 3vw, 2rem) 1.25rem 0; }
-.instagram-frame { position: relative; background: #fffaf0; }
+.artwork-frame { border: 1px solid var(--rule); background: color-mix(in srgb, var(--rule) 35%, transparent); }
+.instagram-frame { position: relative; }
 .instagram iframe { width: 100%; height: clamp(24rem, 43vw, 35rem); display: block; border: 0; }
 .instagram figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; margin-top: .5rem; font-size: .85rem; }
 .mosaic-loader { position: absolute; z-index: 1; pointer-events: none; top: 50%; left: 50%; transform: translate(-50%, -50%); display: grid; grid-template-columns: repeat(2, .7rem); gap: .16rem; padding: .5rem; background: #fffaf0; }
@@ -177,3 +178,36 @@ footer nav { justify-content: center; }
 .follow-button:disabled { cursor: default; opacity: .7; }
 .follow-newsfeed p { margin: .4rem 0; font-size: .88rem; }
 .follow-status:empty { display: none; }
+
+.issue-covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: 1.25rem; }
+.issue-cover-card { display: grid; align-content: start; gap: .55rem; padding: 1rem; border: 1px solid #a87b66; background: #482536; color: #fff2df; text-decoration: none; }
+.issue-cover-card:hover, .issue-cover-card:focus-visible { color: #fff2df; border-color: currentColor; }
+.issue-cover-card .label { color: #ead4bf; }
+.cover-masthead { font-family: Georgia, serif; font-size: 1.2rem; }
+.cover-art { display: block; position: relative; overflow: hidden; aspect-ratio: 1; background: #482536; pointer-events: none; }
+.cover-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cover-art iframe { position: absolute; top: -3.4rem; left: 0; width: 100%; height: calc(100% + 3.4rem); border: 0; }
+
+.issue-gallery, .issue-list, .issue-share { padding-top: 1rem; margin-top: 2rem; border-top: 1px solid var(--rule); }
+.gallery-carousel { --gallery-gutter: clamp(2.4rem, 8cqw, 3.5rem); --gallery-height: min(65cqw, 30rem); position: relative; container-type: inline-size; }
+.gallery-carousel:has(.gallery-controls:not([hidden])) .gallery-track { margin-inline: var(--gallery-gutter); }
+.gallery-track { display: flex; position: relative; overflow-x: auto; gap: 1rem; align-items: flex-start; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.gallery-track figure { flex: 0 0 100%; min-width: 0; margin: 0 0 .75rem; scroll-snap-align: start; }
+.gallery-image { height: var(--gallery-height); }
+.gallery-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.gallery-track figcaption { max-width: 34rem; margin-top: .75rem; font-size: .9rem; }
+.gallery-track figcaption a { display: block; }
+.share-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: .75rem; align-items: center; }
+.gallery-controls[hidden], .share-actions [hidden], .on-this-day[hidden] { display: none; }
+.share-actions button { padding: .35rem .7rem; font: inherit; color: inherit; background: transparent; border: 1px solid var(--rule); cursor: pointer; }
+.gallery-controls { position: absolute; inset: 0 0 auto; height: var(--gallery-height); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
+.gallery-controls button { display: grid; place-items: center; width: calc(var(--gallery-gutter) - .35rem); height: 2.75rem; border: 0; border-radius: 50%; background: transparent; color: var(--accent); pointer-events: auto; cursor: pointer; transition: background-color .18s ease, opacity .18s ease; }
+.gallery-controls button[aria-disabled="false"]:hover, .gallery-controls button:focus-visible { background: color-mix(in srgb, var(--rule) 35%, transparent); }
+.gallery-controls button[aria-disabled="true"] { opacity: .38; cursor: default; }
+.issue-list time { display: block; font-size: .85rem; }
+.issue-list li + li { margin-top: .5rem; }
+.on-this-day { border-left: 2px solid var(--rule); padding: .25rem 0 .25rem 1rem; margin-bottom: 1.75rem; font-size: .95rem; }
+.on-this-day h2 { margin: 0 0 .35rem; font-size: 1.3rem; }
+.on-this-day ul { list-style: none; padding: 0; margin: 0; }
+.on-this-day p { margin: .15rem 0 .35rem; }
+.on-this-day > a { display: inline-block; margin-top: .45rem; }

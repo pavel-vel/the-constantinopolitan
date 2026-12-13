@@ -1,0 +1,108 @@
+---
+import ornament from "../footer-ornament.svg?url";
+const { edition, url } = Astro.props;
+const subject = `${edition.title} | The Constantinopolitan`;
+const emailLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(url)}`;
+---
+<section class="issue-share" aria-labelledby="share-title" data-issue-share data-url={url} data-title={edition.title} data-date={edition.date} data-slug={edition.slug} data-ornament={ornament}>
+  <h2 id="share-title">Share this issue</h2>
+  <div class="share-actions">
+    <button type="button" data-native-share hidden>Share</button>
+    <button type="button" data-copy-link hidden>Copy link</button>
+    <a href={emailLink}>Email</a>
+    <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">Facebook</a>
+    <a href={`https://bsky.app/intent/compose?text=${encodeURIComponent(`${subject}\n${url}`)}`} target="_blank" rel="noopener noreferrer">Bluesky</a>
+    <button type="button" data-card="1080" hidden>Download post card</button>
+    <button type="button" data-card="1920" hidden>Download story card</button>
+  </div>
+  <p data-share-status role="status" hidden></p>
+</section>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-issue-share]").forEach((panel) => {
+    const { url, title, date, slug, ornament } = panel.dataset;
+    const status = panel.querySelector<HTMLElement>("[data-share-status]");
+    if (!status || !url || !title || !date || !slug || !ornament) return;
+    const report = (message: string) => {
+      status.hidden = !message;
+      status.textContent = message;
+    };
+    const copy = panel.querySelector<HTMLButtonElement>("[data-copy-link]");
+    if (copy && navigator.clipboard) {
+      copy.hidden = false;
+      copy.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(url);
+          report("Issue link copied.");
+        } catch {
+          report(url);
+        }
+      });
+    }
+    const share = panel.querySelector<HTMLButtonElement>("[data-native-share]");
+    if (share && navigator.canShare?.({ title, url })) {
+      share.hidden = false;
+      share.addEventListener("click", async () => {
+        try {
+          await navigator.share({ title, url });
+          report("");
+        } catch (error) {
+          if (!(error instanceof DOMException && error.name === "AbortError")) report(url);
+        }
+      });
+    }
+    panel.querySelectorAll<HTMLButtonElement>("[data-card]").forEach((button) => {
+      button.hidden = false;
+      button.addEventListener("click", async () => {
+        const height = Number(button.dataset.card);
+        const canvas = document.createElement("canvas");
+        canvas.width = 1080;
+        canvas.height = height;
+        const ink = canvas.getContext("2d");
+        if (!ink) return;
+        try {
+          const image = new Image();
+          image.src = ornament;
+          await image.decode();
+          ink.fillStyle = "#482536";
+          ink.fillRect(0, 0, 1080, height);
+          ink.strokeStyle = "#c8a479";
+          ink.lineWidth = 3;
+          ink.strokeRect(54, 54, 972, height - 108);
+          ink.fillStyle = "#fff2df";
+          ink.textAlign = "center";
+          ink.font = "38px Georgia";
+          ink.fillText("THE CONSTANTINOPOLITAN", 540, height * .21, 850);
+          const ornamentWidth = 300;
+          const ornamentHeight = ornamentWidth * image.naturalHeight / image.naturalWidth;
+          ink.filter = "invert(87%) sepia(22%) saturate(651%) hue-rotate(339deg)";
+          ink.drawImage(image, 390, height * .33 - ornamentHeight / 2, ornamentWidth, ornamentHeight);
+          ink.filter = "none";
+          ink.font = "76px Georgia";
+          const lines = [""];
+          for (const word of title.split(" ")) {
+            const line = lines.at(-1);
+            const next = line ? `${line} ${word}` : word;
+            if (line && ink.measureText(next).width > 800) lines.push(word);
+            else lines[lines.length - 1] = next;
+          }
+          lines.forEach((line, index) => ink.fillText(line, 540, height * .53 + (index - (lines.length - 1) / 2) * 87, 830));
+          ink.font = "36px Georgia";
+          ink.fillText(date, 540, height * .78);
+          ink.font = "26px sans-serif";
+          ink.fillText(new URL(url).hostname === "pavel-vel.github.io" ? "The Constantinopolitan · Magazine" : new URL(url).hostname, 540, height * .86, 830);
+          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+          if (!blob) throw new Error("Empty card");
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(blob);
+          link.download = `the-constantinopolitan-${slug}-${height === 1080 ? "post" : "story"}.png`;
+          link.click();
+          window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+          report("");
+        } catch {
+          report("The card couldn’t be downloaded. Try again or copy the issue link.");
+        }
+      });
+    });
+  });
+</script>

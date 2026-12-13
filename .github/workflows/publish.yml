@@ -4,7 +4,9 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "19 4,16 * * *"
+    - cron: "0 6 * * *" # 09:00 Sofia during daylight saving time
+    - cron: "0 8 * * *" # 10:00 Sofia during standard time
+    - cron: "19 16 * * *"
   workflow_dispatch:
     inputs:
       test_slack_delivery:
@@ -20,6 +22,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check-collection-schedule:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    outputs:
+      collect: ${{ steps.season.outputs.collect }}
+    steps:
+      - name: Select Sofia morning run
+        id: season
+        env:
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          case "$SCHEDULE:$(TZ=Europe/Sofia date +%z)" in
+            "0 6 * * *:+0300"|"0 8 * * *:+0200"|"19 16 * * *:"*)
+              echo "collect=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "collect=false" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+
   test-slack:
     if: github.event_name == 'workflow_dispatch' && inputs.test_slack_delivery
     runs-on: ubuntu-latest
@@ -34,7 +56,12 @@ jobs:
         run: python3 -m collector.slack --test
 
   build:
-    if: github.event_name != 'workflow_dispatch' || !inputs.test_slack_delivery
+    needs: check-collection-schedule
+    if: >-
+      ${{ !cancelled() &&
+          ((github.event_name == 'schedule' && needs.check-collection-schedule.outputs.collect == 'true') ||
+           github.event_name == 'push' ||
+           (github.event_name == 'workflow_dispatch' && !inputs.test_slack_delivery)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -79,6 +106,8 @@ jobs:
           ASTRO_TELEMETRY_DISABLED: "1"
           NEWSFEED_FOLLOWER_COUNT: ${{ steps.followers.outputs.count }}
           PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
+          ON_THIS_DAY_CALENDAR_ID: ${{ vars.ON_THIS_DAY_CALENDAR_ID }}
+          GOOGLE_CALENDAR_API_KEY: ${{ secrets.GOOGLE_CALENDAR_API_KEY }}
         run: |
           npm ci
           npm run build

@@ -1,0 +1,84 @@
+---
+const { edition, items, sources } = Astro.props;
+const visualEntries: Record<string, [string, string, string][]> = {
+  "2026-10": [
+    ["c0459b0afb0781150608", "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:bdasdzocayjgqdm7yv7zcfsy/bafkreifujqzrkdv2edmvhzebrhruto3rvgidptbkjkki7n5ubj3qk54yuy", "The surviving fortress tower at Brysis, now Pınarhisar in Eastern Thrace."],
+    ["d32b1972595e92c65373", "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:bdasdzocayjgqdm7yv7zcfsy/bafkreiayxnnzledrddks6rme6ixj24akz64xtif54j5rzefzxqpvidrwcu", "The dome and apse mosaics of Hagia Sophia in Thessaloniki belong to different phases of decoration."],
+  ],
+  "2026-11": [
+    ["6ce9b0b6139f2a16bc48", "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:bdasdzocayjgqdm7yv7zcfsy/bafkreielspwtdsufc4cjulmy4cm5e6iwml4d2r43prpsnkjpglqmdfkchq", "John V Palaiologos, a seraph, John the Baptist and the Virgin Mary in the eastern arch of Hagia Sophia."],
+    ["316476f60a8d10e2d376", "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:bdasdzocayjgqdm7yv7zcfsy/bafkreieb7mtidizsprei2dryom6hf3x72i6hkhl2zkbkpxeux4sba744fy", "An architrave fragment and a capital carved with saints’ busts from the Pammakaristos Monastery."],
+    ["75f6fdf78452b8d46f65", "https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:bdasdzocayjgqdm7yv7zcfsy/bafkreifxnbpzd277q3g2swvd7kqv76umfqj5yquabnlvzuyhnitrzfihmu", "A youthful Christ in the apse of Hosios David, in Thessaloniki’s Upper Town."],
+  ],
+};
+const gallery = (visualEntries[edition.slug] ?? []).flatMap(([id, image, caption]) => {
+  const item = items.find((entry: Entry) => entry.id === id);
+  return item ? [{ item, image, caption }] : [];
+});
+type Entry = { id: string; url: string; title: string; source: string; category: string; event?: string | null };
+const sections: [string, (item: Entry) => boolean][] = [
+  ["Calls for Papers", (item) => item.category === "call"],
+  ["Dates for the Diary", (item) => ["lecture", "conference"].includes(item.category)],
+  ["On the Desk", (item) => item.category === "publication"],
+  ["On the Listening List", (item) => item.category === "podcast"],
+  ["From the Field", (item) => item.category === "announcement" && /\b(excavations?|discoveries|archaeological findings|fieldwork)\b/i.test(item.title)],
+];
+const dateLabel = (date: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "long", timeZone: "UTC" }).format(new Date(date));
+---
+{gallery.length > 0 && <section class="issue-gallery" aria-labelledby="gallery-title">
+  <h2 id="gallery-title">Gallery</h2>
+  <div class="gallery-carousel">
+    <div class="gallery-track" id="gallery-slides" tabindex="0" role="region" aria-label="Gallery slides">
+      {gallery.map(({ item, image, caption }) => <figure>
+        <div class="gallery-image artwork-frame">
+          <img src={image} alt={item.title} loading="lazy" decoding="async" draggable="false" referrerpolicy="no-referrer" />
+        </div>
+        <figcaption>{caption} <a href={item.url} target="_blank" rel="noopener noreferrer">{sources[item.source]?.name} · Original post</a></figcaption>
+      </figure>)}
+    </div>
+    <div class="gallery-controls" hidden>
+      <button type="button" data-step="-1" aria-controls="gallery-slides" aria-label="Previous image"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m10 3-5 5 5 5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+      <button type="button" data-step="1" aria-controls="gallery-slides" aria-label="Next image"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+    </div>
+  </div>
+</section>}
+{sections.map(([title, matches]) => {
+  const entries = items.filter(matches).slice(0, 4);
+  return entries.length > 0 && <section class="issue-list">
+    <h2>{title}</h2>
+    <ul>{entries.map((item) => <li>
+      <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
+      {/^\d{4}-\d{2}-\d{2}$/.test(item.event ?? "") && <time datetime={item.event}>{dateLabel(item.event)}</time>}
+    </li>)}</ul>
+  </section>;
+})}
+<script>
+  document.querySelectorAll<HTMLElement>(".issue-gallery").forEach((gallery) => {
+    const track = gallery.querySelector<HTMLElement>(".gallery-track");
+    const controls = gallery.querySelector<HTMLElement>(".gallery-controls");
+    const slides = Array.from(gallery.querySelectorAll("figure"));
+    if (!track || !controls || slides.length < 2) return;
+    controls.hidden = false;
+    const buttons = Array.from(controls.querySelectorAll("button"));
+    const currentSlide = () => slides.reduce((nearest, slide, index) =>
+      Math.abs(slide.offsetLeft - track.scrollLeft) < Math.abs(slides[nearest].offsetLeft - track.scrollLeft) ? index : nearest, 0);
+    const updateButtons = () => {
+      const current = currentSlide();
+      buttons[0].setAttribute("aria-disabled", String(current === 0));
+      buttons[1].setAttribute("aria-disabled", String(current === slides.length - 1));
+    };
+    const move = (step: number) => {
+      const target = slides[currentSlide() + step];
+      if (target) track.scrollTo({ left: target.offsetLeft, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    };
+    buttons.forEach((button) => button.addEventListener("click", () => move(Number(button.dataset.step))));
+    gallery.addEventListener("keydown", (event) => {
+      const onNavigation = event.target === track || buttons.some((button) => event.target === button);
+      if (!onNavigation || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
+      event.preventDefault();
+      move(event.key === "ArrowLeft" ? -1 : 1);
+    });
+    track.addEventListener("scroll", updateButtons, { passive: true });
+    updateButtons();
+  });
+</script>

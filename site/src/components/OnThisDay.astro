@@ -1,0 +1,64 @@
+---
+const timezone = "Europe/Sofia";
+const dayFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: timezone, dateStyle: "short" });
+const now = new Date();
+const today = dayFormat.format(now);
+const calendarId = import.meta.env.ON_THIS_DAY_CALENDAR_ID;
+const apiKey = import.meta.env.GOOGLE_CALENDAR_API_KEY;
+const sample = import.meta.env.DEV && import.meta.env.ON_THIS_DAY_SAMPLE === "1";
+const events: { day: string; title: string; description?: string }[] = [];
+if (sample) {
+  events.push({ day: today, title: "Sample anniversary", description: "A preview of how a historical anniversary will appear." });
+} else if (calendarId && apiKey) {
+  const endpoint = new URL(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`);
+  const params = new URLSearchParams({
+    key: apiKey, singleEvents: "true", timeZone: timezone, orderBy: "startTime",
+    timeMin: new Date(now.getTime() - 2 * 86400000).toISOString(),
+    timeMax: new Date(now.getTime() + 8 * 86400000).toISOString(),
+    fields: "nextPageToken,items(status,visibility,start,summary,description)",
+  });
+  const calendarEvents: typeof events = [];
+  try {
+    do {
+      endpoint.search = params.toString();
+      const response = await fetch(endpoint, { signal: AbortSignal.timeout(8000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const result = await response.json();
+      for (const event of result.items ?? []) {
+        if (event.status === "cancelled" || ["private", "confidential"].includes(event.visibility) || !event.summary) continue;
+        const day = event.start?.date ?? (event.start?.dateTime && dayFormat.format(new Date(event.start.dateTime)));
+        if (day >= today) calendarEvents.push({ day, title: event.summary, description: event.description?.replace(/<[^>]*>/g, " ") });
+      }
+      if (!result.nextPageToken) break;
+      params.set("pageToken", result.nextPageToken);
+    } while (true);
+    events.push(...calendarEvents);
+  } catch {
+    console.warn("On this day calendar could not be refreshed.");
+  }
+}
+const days = Object.groupBy(events, (event) => event.day);
+const subscribe = calendarId && !sample
+  ? `https://calendar.google.com/calendar/u/0?cid=${encodeURIComponent(Buffer.from(calendarId).toString("base64"))}`
+  : undefined;
+---
+{events.length > 0 && <aside class="on-this-day" data-on-this-day={timezone} aria-labelledby="anniversary-title" hidden={!days[today]}>
+  <h2 id="anniversary-title">On this day</h2>
+  {Object.entries(days).map(([day, entries]) => <div data-anniversary-day={day} hidden={day !== today}>
+    <ul>{entries!.map((event) => <li><strong>{event.title}</strong>{event.description && <p>{event.description}</p>}</li>)}</ul>
+  </div>)}
+  {subscribe && <a href={subscribe} target="_blank" rel="noopener noreferrer">Add to Google Calendar</a>}
+</aside>}
+<script>
+  document.querySelectorAll<HTMLElement>("[data-on-this-day]").forEach((section) => {
+    const format = new Intl.DateTimeFormat("sv-SE", { timeZone: section.dataset.onThisDay, dateStyle: "short" });
+    const dates = section.querySelectorAll<HTMLElement>("[data-anniversary-day]");
+    const update = () => {
+      const current = format.format(new Date());
+      dates.forEach((day) => { day.hidden = day.dataset.anniversaryDay !== current; });
+      section.hidden = !Array.from(dates).some((day) => !day.hidden);
+    };
+    update();
+    window.setInterval(update, 60000);
+  });
+</script>

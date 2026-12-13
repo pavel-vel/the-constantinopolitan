@@ -79,3 +79,9 @@ The cover uses a detail from [*Mosaic with a Peacock and Flowers*](https://www.m
 Configure a dedicated OneSignal Web Push app using Custom Code and the GitHub Pages origin. Set the repository Actions variable `PUBLIC_ONESIGNAL_APP_ID` and the Actions secret `ONESIGNAL_REST_API_KEY`. The app ID is public. Keep the REST key in Actions secrets. Deploy once to serve the worker at `/the-constantinopolitan/push/OneSignalSDKWorker.js`, then opt in from News on the deployed site. The preview shows the opt-in copy without requesting a browser permission when the app ID is absent.
 
 GitHub Actions reserves at most two alert batches per UTC day. Each run compares archive IDs before and after collection, so unchanged records and empty runs produce no alert. Alerts are sent only after Pages publishes the matching archive. If an alert request fails, rerun the workflow that day to reuse its OneSignal idempotency key.
+
+## On this day
+
+Create a dedicated Google Calendar under the project account. Make that calendar public with event details and use all-day events for historical anniversaries. Set anniversaries to repeat yearly as needed. Put the calendar ID in the GitHub Actions variable `ON_THIS_DAY_CALENDAR_ID` and a Google Calendar API key in the Actions secret `GOOGLE_CALENDAR_API_KEY`. Restrict the key to Google Calendar API. The build reads the calendar and News displays events for the current date in Europe/Sofia. The section includes a link for readers to add the calendar while an anniversary is visible.
+
+Run `ON_THIS_DAY_SAMPLE=1 npm --prefix site run dev` to see a sample on the News page without connecting Google Calendar. The sample flag works only on the dev server.

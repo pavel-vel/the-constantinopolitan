@@ -4,6 +4,9 @@ import pushBatches from "../../../../data/push-batches.json";
 import artwork from "../../../../data/artwork.json";
 import sources from "../../../../data/sources.json";
 import { publishedEditions } from "../../magazine-editions.mjs";
+import IssueExtras from "../../components/IssueExtras.astro";
+import IssueShare from "../../components/IssueShare.astro";
+import OnThisDay from "../../components/OnThisDay.astro";
 import "../../magazine.css";
 
 export function getStaticPaths() {
@@ -66,6 +69,10 @@ const searchIndex = [
   })),
 ];
 const featuredPost = edition && artwork[edition.image];
+const featuredCreator = sources["byzantine-painting"].links["Contemporary Byzantine Painting"];
+const showIssue = edition && ["editions", "issue"].includes(section);
+const issueUrl = showIssue ? new URL(`${root}issues/${edition.slug}/`, Astro.site).href : "";
+const coverImage = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/images/mosaic.jpg`;
 const title = section === "issue" ? edition.title : labels[section];
 ---
 <!doctype html>
@@ -73,7 +80,15 @@ const title = section === "issue" ? edition.title : labels[section];
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="A monthly review of the Eastern Roman world." />
+  <meta name="description" content={showIssue ? edition.intro : "A monthly review of the Eastern Roman world."} />
+  {showIssue && <>
+    {section === "issue" && <link rel="canonical" href={issueUrl} />}
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content={`${edition.title} | The Constantinopolitan`} />
+    <meta property="og:description" content={edition.intro} />
+    <meta property="og:url" content={issueUrl} />
+    <meta property="og:image" content={new URL(coverImage, Astro.site).href} />
+  </>}
   <script is:inline>
     try {
       if (localStorage.getItem("constantinopolitan-theme") === "dark") {
@@ -126,8 +141,8 @@ const title = section === "issue" ? edition.title : labels[section];
             <p class="deck">{edition.intro}</p>
             {section === "editions" && <a href={`${root}issues/${edition.slug}/`}>Permanent issue link</a>}
           </div>
-          <figure class="instagram" data-instagram>
-            <div class="instagram-frame">
+          {featuredPost && <figure class="instagram" data-instagram>
+            <div class="instagram-frame artwork-frame">
               <span class="mosaic-loader" role="status" aria-label="Loading featured Instagram post"><i></i><i></i><i></i><i></i></span>
               <iframe
                 src={new URL("embed/", featuredPost).href}
@@ -135,17 +150,19 @@ const title = section === "issue" ? edition.title : labels[section];
               ></iframe>
             </div>
             <figcaption>
-              This Month’s Image
-              <a href={featuredPost} target="_blank" rel="noopener noreferrer">Original post and creator credit</a>
+              <span>Artwork by <a href={featuredCreator} target="_blank" rel="noopener noreferrer">@contemporarybyzantinepainting</a></span>
+              <a href={featuredPost} target="_blank" rel="noopener noreferrer">Original post</a>
             </figcaption>
-          </figure>
+          </figure>}
         </header>
         <div class="edition-body">
           {edition.stories.map((story) => <section>
             <h2>{story.title}</h2>
             {story.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
           </section>)}
+          <IssueExtras edition={edition} items={archiveMonths[issueMonth] ?? []} sources={sources} />
           <p class="issue-sources"><a href={`${root}news/#month-${issueMonth}`}>Sources<span class="visually-hidden"> for {issueMonthLabel} in News</span></a></p>
+          <IssueShare edition={edition} url={issueUrl} />
         </div>
       </article> : <section class="prose">
         <h1>Magazine</h1>
@@ -159,14 +176,23 @@ const title = section === "issue" ? edition.title : labels[section];
       </section>
       {edition && <section class="editions" aria-labelledby="earlier-issues">
         <h2 id="earlier-issues">Earlier issues in {issueYear}</h2>
-        {earlierIssues.length ? earlierIssues.map((issue) => (
-          <a href={`${root}issues/${issue.slug}/`}><span class="label">{issue.date}</span><strong>{issue.title}</strong></a>
-        )) : <p>{edition.date} is the earliest published issue for {issueYear}. <a href={`${root}news/`}>News</a> has links from earlier months.</p>}
+        {earlierIssues.length ? <div class="issue-covers">{earlierIssues.map((issue) => (
+          <a class="issue-cover-card" href={`${root}issues/${issue.slug}/`}>
+            <span class="cover-masthead">The Constantinopolitan</span>
+            <span class="cover-art" aria-hidden="true" inert>
+              <img src={coverImage} alt="" loading="lazy" />
+              {artwork[issue.image] && <iframe src={new URL("embed/", artwork[issue.image]).href} title={`Featured Instagram post for ${issue.date}`} loading="lazy" tabindex="-1"></iframe>}
+            </span>
+            <span class="label">{issue.date}</span>
+            <strong>{issue.title}</strong>
+          </a>
+        ))}</div> : <p>{edition.date} is the earliest published issue for {issueYear}. <a href={`${root}news/`}>News</a> has links from earlier months.</p>}
       </section>}
 
     </div>}
     {section === "news" && <div class="wrap prose newsfeed">
       <h1>News</h1>
+      <OnThisDay />
       <div class="follow-newsfeed" data-push-app-id={pushAppId} data-push-path={pushPath}>
         <button type="button" class="follow-button" aria-describedby="follow-conditions" disabled>Follow News</button>
         <p id="follow-conditions">Browser alerts only when new links are added, up to two per day. Turn them off here anytime.</p>
@@ -218,7 +244,7 @@ const title = section === "issue" ? edition.title : labels[section];
       </section>
     </div>}
     {section === "contact" && <div class="wrap prose"><h1>Contact Us</h1><p>Email <a href="mailto:theconstantinopolitan@gmail.com">theconstantinopolitan@gmail.com</a>.</p><h2>Suggest a source</h2><p>Do you publish updates for a university, institute, society, blog, or podcast? Send us your website or feed URL and a short description of what you publish.</p></div>}
-    {section === "privacy" && <div class="wrap prose"><h1>Privacy Policy</h1><p>This demo does not accept email sign-ups or include site analytics. When you visit an edition, your browser connects to Instagram to load its featured post.</p><p>This page will describe mailing list and analytics data when those services are connected.</p>{pushAppId && <p>News uses OneSignal for browser alerts. You can turn alerts off on the News page or in your browser settings.</p>}</div>}
+    {section === "privacy" && <div class="wrap prose"><h1>Privacy Policy</h1><p>This demo does not accept email sign-ups or include site analytics. When you visit an edition, your browser connects to Instagram for featured posts and to Bluesky for Gallery images.</p><p>This page will describe mailing list and analytics data when those services are connected.</p>{pushAppId && <p>News uses OneSignal for browser alerts. You can turn alerts off on the News page or in your browser settings.</p>}</div>}
   </main>
   <footer>
     <nav aria-label="Footer navigation">{["about", "contact", "privacy"].map((page) => <a href={`${root}${page}/`}>{labels[page]}</a>)}</nav>

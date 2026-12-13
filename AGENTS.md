@@ -1,3 +1,4 @@
 # Project preferences
 
-Use Brave by default when opening project sites, demos, previews, or other links for this project. Follow an explicit request to use a different browser.
+- Open this project’s demos and previews only in Brave. Use Brave by default for other project links.
+- Use the GitHub account `pavel-vel` for operations on this project. Verify the active account before pushing or changing repository settings. This account preference is scoped to this project.

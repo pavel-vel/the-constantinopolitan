@@ -16,8 +16,8 @@ export const editions = [
       {
         title: "Look Up, Then Down",
         paragraphs: [
-          "The month’s posts sent the eye from the mosaics high in Hagia Sophia’s eastern arch down to the columns of the Gülhane Park Cistern. Between those two scales sit a carved fragment and capital from the Pammakaristos Monastery, the inhabited scroll in the Great Palace mosaics, and the remains of the Palace of Damatrys across the Bosphorus. The portraits of Andronikos III and Anna of Savoy add faces to a month in which the capital often appeared as stonework.",
-          "The view widened through Jules Laurens’s drawings of Istanbul, Trabzon, Sinop, and Nesebar. At Nesebar, the Church of St John the Baptist got a closer look of its own. So did St John at Kaneo in Ohrid, Svetitskhoveli Cathedral in Mtskheta, and the palace chapel of Hagia Sophia at Mystras. Two posts brought us to Thessaloniki at very different scales: the youthful Christ in the apse at Hosios David and the city walls in photographs taken in 1915.",
+          "November’s views of the city reached from the Gülhane Park Cistern to the Palace of Damatrys across the Bosphorus. The inhabited scroll in the Great Palace mosaics offers a palace interior at an entirely different scale, with figures set among the curling vines. The portraits of Andronikos III and Anna of Savoy add faces to a month in which the capital often appeared as stonework.",
+          "The view widened through Jules Laurens’s drawings of Istanbul, Trabzon, Sinop, and Nesebar. At Nesebar, the Church of St John the Baptist got a closer look of its own. So did St John at Kaneo in Ohrid, Svetitskhoveli Cathedral in Mtskheta, and the palace chapel of Hagia Sophia at Mystras. Photographs taken in 1915 showed what the walls of Thessaloniki looked like a century ago.",
         ],
         ids: ["6ce9b0b6139f2a16bc48", "1fd073e403b3e83a626e", "316476f60a8d10e2d376", "f713b53c940a085c4030", "6236162b7600ccd23b04", "fdd40b153c29965fc5ba", "d35e0ca0de61558db2e7", "5dccbccbcc6b46c577d0", "027c8ec0e6e386cc7864", "c939cd491ca773e299c2", "54cb3cccac76e680b3b3", "75f6fdf78452b8d46f65", "09f5d42536d77063b1e5"],
       },
@@ -36,7 +36,7 @@ export const editions = [
         ids: ["9a70a6b8c59665c7d7ed", "7316b41b39805b1880bf", "fbf6052ff2f1de85fe71"],
       },
       {
-        title: "On the Desk",
+        title: "Winter Opportunities",
         paragraphs: [
           "The Mary Jaharis Center opened its 2027–28 grant competition, with applications due 1 February. The Center also circulated a call on Slavonic adaptations of Byzantine compilations, a dissertation and teaching fellowship at Kenyon College, and the programme for Past Human Geographies of Anatolia. The last of these makes a fitting companion to a month spent moving between old maps, modern photographs, and the places they both try to describe.",
         ],
@@ -52,10 +52,9 @@ export const editions = [
     intro: "A fortress tower in Eastern Thrace, the mosaics of Hagia Sophia in Thessaloniki, and an Ottoman aqueduct offered three ways into the built past. On the listening list, four episodes put devotional poetry, imperial authority, and Greek scholarship in the foreground.",
     stories: [
       {
-        title: "Two Kinds of Infrastructure",
+        title: "A Tower and a Water Supply",
         paragraphs: [
           "The Byzantine Legacy ended October with a tower and an aqueduct. The tower is at Brysis, now Pınarhisar in Turkey’s Kırklareli Province. The bridge is Güzelce Kemer, part of the Ottoman Kırkçeşme water supply for Constantinople. The publisher notes that the Ottoman system may have reused an older network built under Hadrian and expanded in the Eastern Roman period. The bridge itself is Ottoman. It is the route of the water that may reach further back.",
-          "Between those two posts came a look inside Hagia Sophia in Thessaloniki. There are two places to look up: Christ’s Ascension fills the dome, while the Virgin and Child sit above the sanctuary. The two mosaics belong to different phases of decoration, a change in the church you can see simply by turning from the dome to the apse.",
         ],
         ids: ["c0459b0afb0781150608", "ca06a9850c2d1705604e", "d32b1972595e92c65373"],
       },
