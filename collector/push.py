@@ -35,14 +35,14 @@ def reserve(batches, old_items, new_items, day, run_id):
 def send(batch, app_id, api_key, site_url):
     count = len(batch["items"])
     label = "link" if count == 1 else "links"
-    url = urljoin(site_url.rstrip("/") + "/", "magazine/newsfeed/")
+    url = urljoin(site_url.rstrip("/") + "/", "magazine/news/")
     payload = {
         "app_id": app_id,
         "included_segments": ["Subscribed Users"],
         "target_channel": "push",
         "isAnyWeb": True,
         "headings": {"en": "The Constantinopolitan"},
-        "contents": {"en": f"{count} new {label} in the Newsfeed"},
+        "contents": {"en": f"{count} new {label} in News"},
         "url": f"{url}?{urlencode({'update': batch['id']})}",
         "idempotency_key": batch["id"],
     }

@@ -34,8 +34,8 @@ class PushTests(unittest.TestCase):
             open_url.return_value.__enter__.return_value.read.return_value = '{"id":"sent"}'
             send(batch, "app-id", "test-key", "https://example.com/byznews/")
         payload = json.loads(open_url.call_args.args[0].data)
-        self.assertEqual(payload["contents"]["en"], "2 new links in the Newsfeed")
-        self.assertEqual(payload["url"], f"https://example.com/byznews/magazine/newsfeed/?update={batch['id']}")
+        self.assertEqual(payload["contents"]["en"], "2 new links in News")
+        self.assertEqual(payload["url"], f"https://example.com/byznews/magazine/news/?update={batch['id']}")
         self.assertEqual(payload["idempotency_key"], batch["id"])
 
     def test_follower_count_reads_active_subscriptions(self):

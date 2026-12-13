@@ -51,9 +51,9 @@ export function setupNewsfeedPush() {
       const subscription = sdk.User.PushSubscription;
       const sync = () => {
         const denied = Notification.permission === "denied";
-        button.textContent = subscription.optedIn ? "Unfollow the Newsfeed" : "Follow the Newsfeed";
+        button.textContent = subscription.optedIn ? "Unfollow News" : "Follow News";
         button.disabled = denied && !subscription.optedIn;
-        status.textContent = denied ? "Allow notifications in your browser settings to follow the Newsfeed." : "";
+        status.textContent = denied ? "Allow notifications in your browser settings to follow News." : "";
       };
       subscription.addEventListener("change", sync);
       sdk.Notifications.addEventListener("permissionChange", sync);

@@ -44,7 +44,7 @@ Edit `data/artwork.json` to change the Instagram selection. The preview chooses 
 | Mary Jaharis Center | Links to its blog, events and news via the Center’s public Bluesky feed. Selected posts on its website can also be added by hand. |
 | The Byzantine Legacy | Original Bluesky posts, with Facebook as the preferred directory link. Facebook-only posts can be added by hand. |
 | Byzantine Time Traveller | Editorial records for the creator’s own product announcements and verified Spotify episode links. The History of Byzantium remains a directory recommendation. |
-| Byzantine Painting | Curate original Instagram post links for the Newsfeed or the Magazine when a post can be verified. |
+| Byzantine Painting | Curate original Instagram post links for News or the Magazine when a post can be verified. |
 
 For an announcement shared exclusively on Facebook or in a newsletter, add an editorial record to `data/manual.json`. Use the organizing institution’s public URL when available, or link directly to the public announcement. Use a short description in your own words. Here is an example of a record shape.
 
@@ -74,8 +74,8 @@ The source keys live in `data/sources.json`. Use `lecture`, `conference`, `publi
 
 The cover uses a detail from [*Mosaic with a Peacock and Flowers*](https://www.metmuseum.org/art/collection/search/466653), an Open Access public-domain image from The Metropolitan Museum of Art.
 
-## Newsfeed browser alerts
+## News browser alerts
 
-Configure a dedicated OneSignal Web Push app using Custom Code and the GitHub Pages origin. Set the repository Actions variable `PUBLIC_ONESIGNAL_APP_ID` and the Actions secret `ONESIGNAL_REST_API_KEY`. The app ID is public. Keep the REST key in Actions secrets. Deploy once to serve the worker at `/byznews/push/OneSignalSDKWorker.js`, then opt in from the Newsfeed on the deployed site. The preview shows the opt-in copy without requesting a browser permission when the app ID is absent.
+Configure a dedicated OneSignal Web Push app using Custom Code and the GitHub Pages origin. Set the repository Actions variable `PUBLIC_ONESIGNAL_APP_ID` and the Actions secret `ONESIGNAL_REST_API_KEY`. The app ID is public. Keep the REST key in Actions secrets. Deploy once to serve the worker at `/byznews/push/OneSignalSDKWorker.js`, then opt in from News on the deployed site. The preview shows the opt-in copy without requesting a browser permission when the app ID is absent.
 
 GitHub Actions reserves at most two alert batches per UTC day. Each run compares archive IDs before and after collection, so unchanged records and empty runs produce no alert. Alerts are sent only after Pages publishes the matching archive. If an alert request fails, rerun the workflow that day to reuse its OneSignal idempotency key.

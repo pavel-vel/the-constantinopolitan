@@ -9,7 +9,8 @@ import "../../magazine.css";
 export function getStaticPaths() {
   return [
     { params: { page: undefined }, props: { section: "home" } },
-    ...["newsfeed", "editions", "sources", "about", "contact", "privacy"].map((section) => ({ params: { page: section }, props: { section } })),
+    ...["news", "editions", "sources", "about", "contact", "privacy"].map((section) => ({ params: { page: section }, props: { section } })),
+    { params: { page: "newsfeed" }, props: { section: "news" } },
     ...publishedEditions().map((edition) => ({ params: { page: `issues/${edition.slug}` }, props: { section: "issue", edition } })),
   ];
 }
@@ -46,7 +47,7 @@ const categories = [
   { title: "Podcasts", ids: ["byzantium-and-friends", "byzantine-time-traveller-podcast", "history-of-byzantium"] },
   { title: "Social media", ids: ["spbs", "doaks", "byzantine-legacy", "byzantine-time-traveller", "byzantine-painting"] },
 ];
-const labels = { home: "Home", newsfeed: "Newsfeed", editions: "Magazine", sources: "Sources", about: "About", contact: "Contact Us", privacy: "Privacy Policy" };
+const labels = { home: "Home", news: "News", editions: "Magazine", sources: "Sources", about: "About", contact: "Contact Us", privacy: "Privacy Policy" };
 const searchIndex = [
   ...editions.map((issue) => ({
     title: issue.title, label: `Monthly edition · ${issue.date}`, href: `${root}issues/${issue.slug}/`, external: false,
@@ -80,6 +81,7 @@ const title = section === "issue" ? edition.title : labels[section];
       }
     } catch {}
   </script>
+  {section === "news" && <link rel="canonical" href={new URL(`${root}news/`, Astro.site)} />}
   <title>{section === "home" ? "The Constantinopolitan" : `${title} | The Constantinopolitan`}</title>
 </head>
 <body>
@@ -87,7 +89,7 @@ const title = section === "issue" ? edition.title : labels[section];
   <header class="top">
     <a class="wordmark" href={root} aria-current={section === "home" ? "page" : undefined}>The Constantinopolitan</a>
     <nav aria-label="Main navigation">
-      {["editions", "newsfeed", "sources"].map((page) => <a aria-current={section === page ? "page" : section === "issue" && page === "editions" ? "location" : undefined} href={`${root}${page}/`}>{labels[page]}</a>)}
+      {["editions", "news", "sources"].map((page) => <a aria-current={section === page ? "page" : section === "issue" && page === "editions" ? "location" : undefined} href={`${root}${page}/`}>{labels[page]}</a>)}
       <a class="subscribe-link" href={`${root}editions/#subscribe`}>Subscribe</a>
     </nav>
     <button class="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false" title="Dark theme">
@@ -143,12 +145,12 @@ const title = section === "issue" ? edition.title : labels[section];
             <h2>{story.title}</h2>
             {story.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
           </section>)}
-          <p class="issue-sources"><a href={`${root}newsfeed/#month-${issueMonth}`}>Sources<span class="visually-hidden"> for {issueMonthLabel} in the Newsfeed</span></a></p>
+          <p class="issue-sources"><a href={`${root}news/#month-${issueMonth}`}>Sources<span class="visually-hidden"> for {issueMonthLabel} in News</span></a></p>
         </div>
       </article> : <section class="prose">
         <h1>Magazine</h1>
         <p>Our first monthly issue is being prepared.</p>
-        <a href={`${root}newsfeed/`}>Browse the Newsfeed</a>
+        <a href={`${root}news/`}>Browse News</a>
       </section>}
       <section id="subscribe" class="subscribe">
         <h2>Get the next edition</h2>
@@ -159,19 +161,19 @@ const title = section === "issue" ? edition.title : labels[section];
         <h2 id="earlier-issues">Earlier issues in {issueYear}</h2>
         {earlierIssues.length ? earlierIssues.map((issue) => (
           <a href={`${root}issues/${issue.slug}/`}><span class="label">{issue.date}</span><strong>{issue.title}</strong></a>
-        )) : <p>{edition.date} is the earliest published issue for {issueYear}. The <a href={`${root}newsfeed/`}>Newsfeed</a> has links from earlier months.</p>}
+        )) : <p>{edition.date} is the earliest published issue for {issueYear}. <a href={`${root}news/`}>News</a> has links from earlier months.</p>}
       </section>}
 
     </div>}
-    {section === "newsfeed" && <div class="wrap prose newsfeed">
-      <h1>Newsfeed</h1>
+    {section === "news" && <div class="wrap prose newsfeed">
+      <h1>News</h1>
       <div class="follow-newsfeed" data-push-app-id={pushAppId} data-push-path={pushPath}>
-        <button type="button" class="follow-button" aria-describedby="follow-conditions" disabled>Follow the Newsfeed</button>
+        <button type="button" class="follow-button" aria-describedby="follow-conditions" disabled>Follow News</button>
         <p id="follow-conditions">Browser alerts only when new links are added, up to two per day. Turn them off here anytime.</p>
         <p class="follow-status" role="status">{pushAppId ? "" : "Browser alerts aren’t enabled in this preview."}</p>
       </div>
       <div data-newsfeed-updates={JSON.stringify(Object.fromEntries(pushBatches.map((batch) => [batch.id, batch.items])))}>
-        <p data-update-view hidden>Links from this alert. <a href={`${root}newsfeed/`}>Show all Newsfeed links</a></p>
+        <p data-update-view hidden>Links from this alert. <a href={`${root}news/`}>Show all news links</a></p>
       {Object.entries(archiveMonths).map(([month, items], index) => <details class="month" id={`month-${month}`} open={index === 0}>
         <summary>{month.length === 4 ? month : monthFormat.format(new Date(`${month}-01T00:00:00Z`))} <span class="month-count">{items.length}</span></summary>
         <ul>
@@ -204,19 +206,19 @@ const title = section === "issue" ? edition.title : labels[section];
       <h1>About</h1>
       <p>The Constantinopolitan follows research, discoveries, and cultural coverage about the Eastern Roman Empire and its legacy.</p>
       <p>This is an independent, non-commercial project. The site runs without ads and gives everyone who cares about the Eastern Roman world one place to follow the field, with credit and links to the people behind the work.</p>
-      <p>The <a href={`${root}newsfeed/`}>Newsfeed</a> collects links from across the field. The <a href={`${root}editions/`}>Magazine</a> brings a month’s developments together in an edited article.</p>
+      <p><a href={`${root}news/`}>News</a> collects links from across the field. The <a href={`${root}editions/`}>Magazine</a> brings a month’s developments together in an edited article.</p>
       <section>
         <h2>Site statistics</h2>
         <dl class="site-stats">
           <div><dt>Monthly newsletter subscribers</dt><dd>Newsletter sign-ups haven’t launched</dd></div>
-          <div><dt>Newsfeed followers</dt><dd class:list={{ "stat-count": hasFollowerCount }}>{hasFollowerCount ? Number(followerCount).toLocaleString("en") : pushAppId ? "Count unavailable" : "Browser alerts haven’t launched"}</dd></div>
+          <div><dt>News followers</dt><dd class:list={{ "stat-count": hasFollowerCount }}>{hasFollowerCount ? Number(followerCount).toLocaleString("en") : pushAppId ? "Count unavailable" : "Browser alerts haven’t launched"}</dd></div>
           <div><dt>Daily visits</dt><dd>Analytics haven’t launched</dd></div>
-          <div><dt>Newsfeed items in {monthFormat.format(new Date())}</dt><dd class="stat-count">{archiveMonths[currentMonth]?.length ?? 0}</dd></div>
+          <div><dt>News items in {monthFormat.format(new Date())}</dt><dd class="stat-count">{archiveMonths[currentMonth]?.length ?? 0}</dd></div>
         </dl>
       </section>
     </div>}
-    {section === "contact" && <div class="wrap prose"><h1>Contact Us</h1><h2>Suggest a source</h2><p>Do you publish updates for a university, institute, society, blog, or podcast? Send us your website or feed URL and a short description of what you publish.</p><p>The project email will be added before launch.</p></div>}
-    {section === "privacy" && <div class="wrap prose"><h1>Privacy Policy</h1><p>This demo does not accept email sign-ups or include site analytics. When you visit an edition, your browser connects to Instagram to load its featured post.</p><p>This page will describe mailing list and analytics data when those services are connected.</p>{pushAppId && <p>The Newsfeed uses OneSignal for browser alerts. You can turn alerts off on the Newsfeed or in your browser settings.</p>}</div>}
+    {section === "contact" && <div class="wrap prose"><h1>Contact Us</h1><p>Email <a href="mailto:theconstantinopolitan@gmail.com">theconstantinopolitan@gmail.com</a>.</p><h2>Suggest a source</h2><p>Do you publish updates for a university, institute, society, blog, or podcast? Send us your website or feed URL and a short description of what you publish.</p></div>}
+    {section === "privacy" && <div class="wrap prose"><h1>Privacy Policy</h1><p>This demo does not accept email sign-ups or include site analytics. When you visit an edition, your browser connects to Instagram to load its featured post.</p><p>This page will describe mailing list and analytics data when those services are connected.</p>{pushAppId && <p>News uses OneSignal for browser alerts. You can turn alerts off on the News page or in your browser settings.</p>}</div>}
   </main>
   <footer>
     <nav aria-label="Footer navigation">{["about", "contact", "privacy"].map((page) => <a href={`${root}${page}/`}>{labels[page]}</a>)}</nav>
