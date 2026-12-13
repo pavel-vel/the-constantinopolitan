@@ -42,9 +42,13 @@ jobs:
               raise SystemExit(f"Missing bot scopes: {', '.join(sorted(missing))}")
           print("Slack bot can read the editorial channel. No channel content was logged.")
           def slack(method, **arguments):
-              request = Request("https://slack.com/api/" + method,
-                  data=json.dumps(arguments).encode(),
-                  headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"})
+              endpoint = "https://slack.com/api/" + method
+              headers = {"Authorization": f"Bearer {token}"}
+              if method == "chat.postMessage":
+                  headers["Content-Type"] = "application/json"
+                  request = Request(endpoint, data=json.dumps(arguments).encode(), headers=headers)
+              else:
+                  request = Request(endpoint + "?" + urlencode(arguments), headers=headers)
               with urlopen(request, timeout=15) as response:
                   result = json.load(response)
               if not result.get("ok"):
@@ -65,7 +69,7 @@ jobs:
           reject = {"x", "negative_squared_cross_mark", "cross_mark"}
           found = False
           for message, file in candidates:
-              status = slack("reactions.get", channel=channel, timestamp=message["ts"], full=True)
+              status = slack("reactions.get", channel=channel, timestamp=message["ts"], full="true")
               names = {reaction["name"] for reaction in status.get("message", {}).get("reactions", [])
                        if editor in reaction.get("users", [])}
               yes, no = bool(names & approve), bool(names & reject)
