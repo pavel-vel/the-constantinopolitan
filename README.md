@@ -1,8 +1,8 @@
-# Eastern Roman Byzness
+# The Constantinopolitan
 
 *All things Byzantine, in one place.*
 
-Eastern Roman Byzness brings together lectures, conferences, calls for papers, publications, and other announcements in Byzantine Studies. The static Astro site is hosted on GitHub Pages at [pavel-vel.github.io/byznews](https://pavel-vel.github.io/byznews/).
+The Constantinopolitan brings together lectures, conferences, calls for papers, publications, and other announcements in Byzantine Studies. The static Astro magazine demo is hosted on [GitHub Pages](https://pavel-vel.github.io/the-constantinopolitan/magazine/).
 
 ## Run locally
 
@@ -25,11 +25,11 @@ npm run dev
 npm run build
 ```
 
-Astro serves the project under `/byznews/` locally and on GitHub Pages.
+Astro serves the project under `/the-constantinopolitan/` locally and on GitHub Pages.
 
 ## Dark preview
 
-The [dark preview](https://pavel-vel.github.io/byznews/preview/) adds a Podcasts filter and features *Byzantium & Friends*. The collector reads its [Podbean RSS feed](https://feed.podbean.com/byzantiumandfriends/feed.xml) on the normal schedule. Episode links open the publisher’s episode pages. The official Spotify show player loads when opened in the preview.
+The [dark preview](https://pavel-vel.github.io/the-constantinopolitan/preview/) adds a Podcasts filter and features *Byzantium & Friends*. The collector reads its [Podbean RSS feed](https://feed.podbean.com/byzantiumandfriends/feed.xml) on the normal schedule. Episode links open the publisher’s episode pages. The official Spotify show player loads when opened in the preview.
 
 Edit `data/artwork.json` to change the Instagram selection. The preview chooses one public post each UTC day and loads Instagram’s own embed as it comes into view. Test new post links with Instagram oEmbed before adding them.
 
@@ -76,6 +76,6 @@ The cover uses a detail from [*Mosaic with a Peacock and Flowers*](https://www.m
 
 ## News browser alerts
 
-Configure a dedicated OneSignal Web Push app using Custom Code and the GitHub Pages origin. Set the repository Actions variable `PUBLIC_ONESIGNAL_APP_ID` and the Actions secret `ONESIGNAL_REST_API_KEY`. The app ID is public. Keep the REST key in Actions secrets. Deploy once to serve the worker at `/byznews/push/OneSignalSDKWorker.js`, then opt in from News on the deployed site. The preview shows the opt-in copy without requesting a browser permission when the app ID is absent.
+Configure a dedicated OneSignal Web Push app using Custom Code and the GitHub Pages origin. Set the repository Actions variable `PUBLIC_ONESIGNAL_APP_ID` and the Actions secret `ONESIGNAL_REST_API_KEY`. The app ID is public. Keep the REST key in Actions secrets. Deploy once to serve the worker at `/the-constantinopolitan/push/OneSignalSDKWorker.js`, then opt in from News on the deployed site. The preview shows the opt-in copy without requesting a browser permission when the app ID is absent.
 
 GitHub Actions reserves at most two alert batches per UTC day. Each run compares archive IDs before and after collection, so unchanged records and empty runs produce no alert. Alerts are sent only after Pages publishes the matching archive. If an alert request fails, rerun the workflow that day to reuse its OneSignal idempotency key.

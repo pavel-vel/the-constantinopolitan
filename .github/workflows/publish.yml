@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: byznews-publish
+  group: the-constantinopolitan-publish
   cancel-in-progress: false
 
 jobs:
@@ -70,7 +70,7 @@ jobs:
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add data/archive.json data/push-batches.json
-            git commit -m "Update the Eastern Roman Byzness archive"
+            git commit -m "Update The Constantinopolitan archive"
             git push origin HEAD:main
           fi
           git rev-parse HEAD | sed 's/^/sha=/' >> "$GITHUB_OUTPUT"

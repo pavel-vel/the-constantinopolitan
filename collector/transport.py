@@ -51,7 +51,7 @@ class Fetcher:
             time.sleep(max(0, delay - (time.monotonic() - self.last_request.get(origin, 0))))
 
         request = Request(url, headers={
-            "User-Agent": f"{USER_AGENT}/1.0 (+https://github.com/pavel-vel/byznews)",
+            "User-Agent": f"{USER_AGENT}/1.0 (+https://github.com/pavel-vel/the-constantinopolitan)",
             "Accept": "application/json, application/rss+xml, text/html, text/plain, */*;q=0.1",
         })
         self.last_request[origin] = time.monotonic()

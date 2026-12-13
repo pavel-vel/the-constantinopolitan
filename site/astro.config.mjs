@@ -2,7 +2,7 @@ import { defineConfig } from "astro/config";
 
 export default defineConfig({
   site: "https://pavel-vel.github.io",
-  base: "/byznews",
+  base: "/the-constantinopolitan",
   trailingSlash: "always",
   output: "static",
 });

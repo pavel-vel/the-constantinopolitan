@@ -9,7 +9,7 @@ from .transport import CollectionError, Fetcher
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Refresh the Eastern Roman Byzness archive.")
+    parser = argparse.ArgumentParser(description="Refresh The Constantinopolitan archive.")
     parser.add_argument("--dry-run", action="store_true", help="Check all channels without writing the archive.")
     parser.add_argument("--strict", action="store_true", help="Exit with an error if any channel failed.")
     args = parser.parse_args()
