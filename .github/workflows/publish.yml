@@ -6,6 +6,11 @@ on:
   schedule:
     - cron: "19 4,16 * * *"
   workflow_dispatch:
+    inputs:
+      test_slack_delivery:
+        description: Test Slack delivery only
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,7 +20,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test-slack:
+    if: github.event_name == 'workflow_dispatch' && inputs.test_slack_delivery
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Send Slack test message
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: python3 -m collector.slack --test
+
   build:
+    if: github.event_name != 'workflow_dispatch' || !inputs.test_slack_delivery
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
@@ -63,6 +82,12 @@ jobs:
         run: |
           npm ci
           npm run build
+      - name: Send new links to Slack
+        if: github.event_name == 'schedule'
+        continue-on-error: true
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+        run: python -m collector.slack
       - name: Persist the archive
         id: archive
         run: |
