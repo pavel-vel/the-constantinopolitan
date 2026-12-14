@@ -42,7 +42,8 @@ nav { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.35rem; f
 nav a { text-decoration: none; }
 nav a[aria-current] { text-decoration: underline; }
 .subscribe-link { border: 1px solid var(--accent); color: var(--accent); padding: .35rem .7rem; }
-.splash { min-height: min(45rem, 82svh); display: grid; align-content: center; justify-items: start; padding: clamp(2.5rem, 12vw, 9rem) clamp(1rem, 7vw, 7rem); color: #fff7e8; background: var(--porphyry); }
+.splash { position: relative; min-height: min(45rem, 82svh); display: grid; align-content: center; justify-items: start; padding: clamp(2.5rem, 12vw, 9rem) clamp(1rem, 7vw, 7rem); color: #fff7e8; background: var(--porphyry); transition: background-color .3s ease; }
+:root[data-theme="dark"] .splash { background: #261b26; }
 .splash h1 { font-size: clamp(2.3rem, 8.9vw, 8.8rem); margin: 0; line-height: .96; letter-spacing: -.055em; }
 .splash p { font-size: clamp(1.05rem, 2.4vw, 1.6rem); }
 .button { display: inline-flex; align-items: center; padding: .65rem 1rem; background: var(--gold); color: #261b14; text-decoration: none; font: 700 .88rem/1.5 system-ui, sans-serif; }
@@ -114,9 +115,7 @@ footer nav { justify-content: center; }
   transition: width var(--search-ease), opacity 180ms ease;
 }
 .header-search[data-expanded] .search-field { width: var(--expanded-search-width); opacity: 1; }
-.theme-toggle, .search-toggle { display: grid; place-items: center; width: 2rem; height: 2rem; flex: 0 0 2rem; padding: 0; border: 0; border-radius: 50%; background: transparent; }
-.theme-icon { width: .86rem; height: .86rem; border-radius: 50%; box-shadow: -.23rem .12rem 0 0 currentColor; transform: translate(.12rem, -.06rem); }
-.theme-toggle[aria-pressed="true"] .theme-icon { border: 1.5px solid currentColor; box-shadow: none; transform: none; background: radial-gradient(circle, currentColor 22%, transparent 25%); }
+.search-toggle { display: grid; place-items: center; width: 2rem; height: 2rem; flex: 0 0 2rem; padding: 0; border: 0; border-radius: 50%; background: transparent; }
 .search-icon { width: .8rem; height: .8rem; border: 1.5px solid currentColor; border-radius: 50%; position: relative; margin: -.15rem .15rem 0 0; }
 .search-icon::after { content: ""; position: absolute; width: .42rem; height: 1.5px; background: currentColor; left: 90%; top: 90%; transform-origin: left center; transform: rotate(45deg); }
 .search-panel {
@@ -164,7 +163,7 @@ footer nav { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mosaic-loader i { animation: none; }
-  .search-field { transition: none; }
+  .search-field, .splash { transition: none; }
 }
 
 .follow-newsfeed { margin: 1.25rem 0 1.5rem; }
