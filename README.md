@@ -70,7 +70,7 @@ The source keys live in `data/sources.json`. Use `lecture`, `conference`, `publi
 - GitHub Actions runs at **04:19 and 16:19 UTC**, on pushes to `main`, and on manual runs. The job tests collection, refreshes the archive, builds Astro, and publishes to Pages. It commits the archive only when its content changes. The workflow uses GitHub’s automatically issued credentials.
 - In GitHub, look under **Actions → Collect and publish** for per-channel item counts and warnings. An empty parse for a normally populated website is reported as a channel failure. A Bluesky feed with accessible posts can legitimately yield no relevant announcements. Use `python -m collector --dry-run --strict` for a live check, and run the workflow manually to recover a delayed or skipped collection.
 
-Google Cloud Scheduler triggers collection at 12:42 Europe/Sofia and 16:19 UTC. In Cloud Scheduler, check the last attempt for the midday or evening job. In GitHub Actions, a scheduled dispatch runs Collect and publish with **Send the real collection result to Slack** enabled. The Slack receipt includes the result even when zero links were found.
+Google Cloud Scheduler triggers collection at 12:42 and 18:19 in Europe/Sofia. In Cloud Scheduler, check the last attempt for the midday or evening job. In GitHub Actions, a scheduled dispatch runs Collect and publish with **Send the real collection result to Slack** enabled. The Slack receipt includes the result even when zero links were found.
 
 ## Artwork
 
