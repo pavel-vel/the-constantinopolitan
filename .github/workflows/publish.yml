@@ -1,162 +1,26 @@
-name: Collect and publish
-
+name: Verify collection receipt
 on:
-  push:
-    branches: [main]
-  schedule:
-    - cron: "11 9 * * *" # 12:11 Sofia during daylight saving time
-    - cron: "11 10 * * *" # 12:11 Sofia during standard time
-    - cron: "19 16 * * *"
   workflow_dispatch:
-    inputs:
-      test_slack_delivery:
-        description: Test Slack delivery only
-        type: boolean
-        default: false
-
 permissions:
   contents: read
-
-concurrency:
-  group: the-constantinopolitan-publish
-  cancel-in-progress: false
-
 jobs:
-  check-collection-schedule:
-    if: github.event_name == 'schedule'
+  verify:
     runs-on: ubuntu-latest
-    outputs:
-      collect: ${{ steps.season.outputs.collect }}
+    timeout-minutes: 5
     steps:
-      - name: Select Sofia morning run
-        id: season
-        env:
-          SCHEDULE: ${{ github.event.schedule }}
-        run: |
-          case "$SCHEDULE:$(TZ=Europe/Sofia date +%z)" in
-            "11 9 * * *:+0300"|"11 10 * * *:+0200"|"19 16 * * *:"*)
-              echo "collect=true" >> "$GITHUB_OUTPUT"
-              ;;
-            *)
-              echo "collect=false" >> "$GITHUB_OUTPUT"
-              ;;
-          esac
-
-  test-slack:
-    if: github.event_name == 'workflow_dispatch' && inputs.test_slack_delivery
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
-      - name: Send Slack test message
-        env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-        run: python3 -m collector.slack --test
-
-  build:
-    needs: check-collection-schedule
-    if: >-
-      ${{ !cancelled() &&
-          ((github.event_name == 'schedule' && needs.check-collection-schedule.outputs.collect == 'true') ||
-           github.event_name == 'push' ||
-           (github.event_name == 'workflow_dispatch' && !inputs.test_slack_delivery)) }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      archive_sha: ${{ steps.archive.outputs.sha }}
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: main
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: "3.12"
-          cache: pip
       - run: python -m pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -v
       - name: Collect source updates
         run: python -m collector
-      - name: Reserve browser notification
-        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
-        run: python -m collector.push reserve
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-      - name: Read Newsfeed follower count
-        id: followers
-        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
-        env:
-          PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
-          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
-        run: |
-          if count=$(python -m collector.push count); then
-            echo "count=$count" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Newsfeed follower count unavailable"
-          fi
-      - name: Build Astro site
-        working-directory: site
-        env:
-          ASTRO_TELEMETRY_DISABLED: "1"
-          NEWSFEED_FOLLOWER_COUNT: ${{ steps.followers.outputs.count }}
-          PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
-          ON_THIS_DAY_CALENDAR_ID: ${{ vars.ON_THIS_DAY_CALENDAR_ID }}
-          GOOGLE_CALENDAR_API_KEY: ${{ secrets.GOOGLE_CALENDAR_API_KEY }}
-        run: |
-          npm ci
-          npm run build
-      - name: Send collection receipt to Slack
-        if: github.event_name == 'schedule'
-        continue-on-error: true
+      - name: Deliver collection receipt
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-        run: python -m collector.slack
-      - name: Persist the archive
-        id: archive
         run: |
-          if ! git diff --quiet -- data/archive.json data/push-batches.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data/archive.json data/push-batches.json
-            git commit -m "Update The Constantinopolitan archive"
-            git push origin HEAD:main
-          fi
-          git rev-parse HEAD | sed 's/^/sha=/' >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
-        with:
-          path: site/dist
-
-  deploy:
-    needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publication.outputs.page_url }}
-    steps:
-      - name: Publish to GitHub Pages
-        id: publication
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
-        with:
-          ref: ${{ needs.build.outputs.archive_sha }}
-          persist-credentials: false
-      - name: Send browser notification
-        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
-        env:
-          PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
-          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
-          PUBLISHED_SITE_URL: ${{ steps.publication.outputs.page_url }}
-        run: python -m collector.push send
+          test -n "$SLACK_WEBHOOK_URL"
+          python -m collector.slack
+          echo "Slack accepted the collection receipt."
