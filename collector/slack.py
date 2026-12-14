@@ -53,7 +53,8 @@ def main():
         return 0 if send(webhook, {"text": "Slack delivery test from The Constantinopolitan’s Collect and publish workflow."}) else 1
     links = new_links()
     if not links:
-        return 0
+        payload = {"text": "The Constantinopolitan collection check completed. 0 new links were found."}
+        return 0 if send(webhook, payload) else 1
     for start in range(0, len(links), 40):
         batch = links[start:start + 40]
         payload = {
