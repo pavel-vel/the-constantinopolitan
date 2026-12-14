@@ -11,10 +11,9 @@
       "id": "5a0c2f246766a7b991d4",
       "first_seen": "2026-12-15"
     },
-    "state": "approved",
+    "state": "removed",
     "thread": "1797287123.511209",
     "message": "1797287123.511209",
-    "submitted": true,
-    "receipt_sent": true
+    "submitted": true
   }
 }
