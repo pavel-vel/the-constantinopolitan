@@ -6,6 +6,7 @@ import sources from "../../../../data/sources.json";
 import { publishedEditions } from "../../magazine-editions.mjs";
 import AutomataOrnament from "../../components/AutomataOrnament.astro";
 import ThemeToggle from "../../components/ThemeToggle.astro";
+import MosaicLoader from "../../components/MosaicLoader.astro";
 import IssueExtras from "../../components/IssueExtras.astro";
 import IssueShare from "../../components/IssueShare.astro";
 import OnThisDay from "../../components/OnThisDay.astro";
@@ -156,9 +157,9 @@ const title = section === "issue" ? edition.title : labels[section];
             <h1>{edition.title}</h1>
             <p class="deck">{edition.intro}</p>
           </div>
-          {featuredPost && <figure class="instagram" data-instagram>
+          {featuredPost && <figure class="instagram" data-mosaic-frame>
             <div class:list={["instagram-frame", "artwork-frame", { "instagram-artwork-only": edition.imageAspect }]} style={edition.imageAspect ? `--featured-image-aspect: ${edition.imageAspect}` : undefined}>
-              <span class="mosaic-loader" role="status" aria-label="Loading featured Instagram post"><i></i><i></i><i></i><i></i></span>
+              <MosaicLoader label="Loading featured artwork" />
               <iframe
                 src={new URL("embed/", featuredPost).href}
                 title="This Month’s Image on Instagram"
@@ -196,9 +197,11 @@ const title = section === "issue" ? edition.title : labels[section];
         {earlierIssues.length ? <div class="issue-covers">{earlierIssues.map((issue) => (
           <a class="issue-cover-card" href={`${root}issues/${issue.slug}/`}>
             <span class="cover-masthead">The Constantinopolitan</span>
-            <span class="cover-art" aria-hidden="true" inert>
-              <img src={coverImage} alt="" loading="lazy" />
-              {artwork[issue.image] && <iframe src={new URL("embed/", artwork[issue.image]).href} title={`Featured Instagram post for ${issue.date}`} loading="lazy" tabindex="-1"></iframe>}
+            <span class="cover-art" aria-hidden="true" inert data-mosaic-frame>
+              {artwork[issue.image] && <>
+                <MosaicLoader label="Loading issue artwork" />
+                <iframe src={new URL("embed/", artwork[issue.image]).href} title={`Featured Instagram post for ${issue.date}`} loading="lazy" tabindex="-1"></iframe>
+              </>}
             </span>
             <span class="label">{issue.date}</span>
             <strong>{issue.title}</strong>
@@ -255,11 +258,14 @@ const title = section === "issue" ? edition.title : labels[section];
         <div class="reader-support-panel">
           <p>Optional tips help cover hosting and editorial work. Every issue is free to read.</p>
           <template>
-            <iframe
-              src="https://ko-fi.com/theconstantinopolitan/?hidefeed=true&amp;widget=true&amp;embed=true"
-              title="Support The Constantinopolitan on Ko-fi"
-              height="576"
-            ></iframe>
+            <div class="support-frame" data-mosaic-frame>
+              <MosaicLoader label="Loading Ko-fi" />
+              <iframe
+                src="https://ko-fi.com/theconstantinopolitan/?hidefeed=true&amp;widget=true&amp;embed=true"
+                title="Support The Constantinopolitan on Ko-fi"
+                height="576"
+              ></iframe>
+            </div>
           </template>
           <p><a href="https://ko-fi.com/theconstantinopolitan/" target="_blank" rel="noopener noreferrer">Open The Constantinopolitan on Ko-fi</a></p>
         </div>
@@ -484,27 +490,37 @@ const title = section === "issue" ? edition.title : labels[section];
       });
     }
 
+    function watchMosaicFrame(container: Element, timeout?: number) {
+      const frame = container.querySelector("iframe");
+      const loader = container.querySelector(".mosaic-loader");
+      if (!frame || !loader) return;
+
+      const reveal = () => {
+        if (timer !== undefined) window.clearTimeout(timer);
+        container.removeAttribute("data-loading");
+        loader.remove();
+      };
+      const timer = timeout === undefined ? undefined : window.setTimeout(reveal, timeout);
+      container.setAttribute("data-loading", "");
+      frame.addEventListener("load", reveal, { once: true });
+    }
+
+    document.querySelectorAll("[data-mosaic-frame]").forEach((feature) => {
+      watchMosaicFrame(feature, feature.classList.contains("instagram") ? 10000 : undefined);
+    });
+
     const support = document.querySelector<HTMLDetailsElement>("[data-reader-support]");
-    const supportFrame = support?.querySelector("template");
-    if (support && supportFrame) {
+    const supportTemplate = support?.querySelector("template");
+    if (support && supportTemplate) {
       const loadSupport = () => {
-        if (support.open && supportFrame.isConnected) supportFrame.replaceWith(supportFrame.content);
+        if (!support.open || !supportTemplate.isConnected) return;
+        const frame = supportTemplate.content.querySelector("[data-mosaic-frame]");
+        if (frame) watchMosaicFrame(frame, 15000);
+        supportTemplate.replaceWith(supportTemplate.content);
       };
       support.addEventListener("toggle", loadSupport);
       loadSupport();
     }
-
-    document.querySelectorAll("[data-instagram]").forEach((feature) => {
-      const frame = feature.querySelector("iframe");
-      const loader = feature.querySelector(".mosaic-loader");
-      if (!frame || !loader) return;
-
-      const timeout = window.setTimeout(() => loader.remove(), 10000);
-      frame.addEventListener("load", () => {
-        window.clearTimeout(timeout);
-        loader.remove();
-      }, { once: true });
-    });
   </script>
   {analyticsBeacon && <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: analyticsBeacon })}></script>}
 </body>

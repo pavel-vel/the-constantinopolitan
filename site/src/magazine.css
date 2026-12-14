@@ -179,7 +179,6 @@ footer nav { justify-content: center; }
 .issue-cover-card .label { color: #ead4bf; }
 .cover-masthead { font-family: Georgia, serif; font-size: 1.2rem; }
 .cover-art { display: block; position: relative; overflow: hidden; aspect-ratio: 1; background: #482536; pointer-events: none; }
-.cover-art img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cover-art iframe { position: absolute; top: -3.4rem; left: 0; width: 100%; height: calc(100% + 3.4rem); border: 0; }
 
 .issue-gallery, .issue-list, .issue-share { padding-top: 1rem; margin-top: 2rem; border-top: 1px solid var(--rule); }
@@ -315,6 +314,8 @@ footer nav { justify-content: center; }
 .reader-support summary::-webkit-details-marker { display: none; }
 .reader-support summary::after { content: ""; width: .4rem; height: .4rem; border: solid currentColor; border-width: 0 1px 1px 0; transform: translateY(-.1rem) rotate(45deg); }
 .reader-support[open] summary::after { transform: translateY(.1rem) rotate(225deg); }
+.support-frame { position: relative; }
+[data-mosaic-frame][data-loading] iframe { visibility: hidden; }
 .reader-support iframe { display: block; width: min(100%, 26.5rem); margin-inline: auto; border: 0; border-radius: .6rem; }
 
 @media (prefers-reduced-motion: reduce) {
