@@ -35,11 +35,13 @@ const root = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/magazine/`;
 const latestIssuePath = editions[0] ? `${root}issues/${editions[0].slug}/` : `${root}editions/`;
 const redirectToLatest = section === "editions" && editions.length > 0;
 const monthFormat = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
-const currentMonth = new Date().toISOString().slice(0, 7);
-const feedDate = (item) => item.published || item.first_seen;
+const currentMonth = new Intl.DateTimeFormat("sv-SE", { month: "2-digit", year: "numeric", timeZone: "Europe/Sofia" }).format(new Date());
+const feedDate = (item) => item.published?.length >= 7 ? item.published : item.first_seen;
 const feedItems = archive.items.filter((item) => feedDate(item) >= "2026")
   .sort((a, b) => feedDate(b).localeCompare(feedDate(a)));
 const archiveMonths = Object.groupBy(feedItems, (item) => feedDate(item).slice(0, 7));
+archiveMonths[currentMonth] ??= [];
+const newsMonths = Object.entries(archiveMonths).sort(([a], [b]) => b.localeCompare(a));
 const issueMonth = edition?.slug;
 const issueMonthLabel = edition?.date;
 const issueYear = issueMonth?.slice(0, 4);
@@ -222,14 +224,14 @@ const title = section === "issue" ? edition.title : labels[section];
       </div>
       <div data-newsfeed-updates={JSON.stringify(Object.fromEntries(pushBatches.map((batch) => [batch.id, batch.items])))}>
         <p data-update-view hidden>Links from this alert. <a href={`${root}news/`}>Show all news links</a></p>
-      {Object.entries(archiveMonths).map(([month, items], index) => <details class="month" id={`month-${month}`} open={index === 0}>
-        <summary>{month.length === 4 ? month : monthFormat.format(new Date(`${month}-01T00:00:00Z`))} <span class="month-count">{items.length}</span></summary>
-        <ul>
+      {newsMonths.map(([month, items]) => <details class="month" id={`month-${month}`} open={month === currentMonth}>
+        <summary>{monthFormat.format(new Date(`${month}-01T00:00:00Z`))} <span class="month-count">{items.length}</span></summary>
+        {items.length ? <ul>
           {items.map((item) => <li data-feed-id={item.id}>
             <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
             <span class="label">{sources[item.source]?.name || item.source}</span>
           </li>)}
-        </ul>
+        </ul> : <p>No links have been added this month yet.</p>}
       </details>)}
       </div>
     </div>}
