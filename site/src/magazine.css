@@ -159,7 +159,7 @@ footer nav { justify-content: center; }
 }
 @media (max-width: 34rem) {
   .top .wordmark { flex-basis: 100%; }
-  .top .theme-toggle { margin-left: auto; }
+  .top .header-search { margin-inline-start: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mosaic-loader i { animation: none; }

@@ -125,7 +125,6 @@ const title = section === "issue" ? edition.title : labels[section];
       {["editions", "news", "sources"].map((page) => <a aria-current={section === page ? "page" : section === "issue" && page === "editions" ? "location" : undefined} href={page === "editions" ? latestIssuePath : `${root}${page}/`}>{labels[page]}</a>)}
       <a class="subscribe-link" href={`${latestIssuePath}#subscribe`}>Subscribe</a>
     </nav>
-    {section !== "home" && <ThemeToggle />}
     <div class="header-search" data-site-search data-index={JSON.stringify(searchIndex)}>
       <button class="search-toggle" type="button" aria-label="Search the site" aria-expanded="false" aria-controls="site-query header-search-results">
         <span class="search-icon" aria-hidden="true"></span>
@@ -314,6 +313,7 @@ const title = section === "issue" ? edition.title : labels[section];
     </div>}
     {section === "privacy" && <div class="wrap prose"><h1>Privacy Policy</h1><p>Newsletter sign-ups are currently closed. When you visit an edition, your browser connects to Instagram for featured posts and to Bluesky for Gallery images.</p><p>Opening the support panel on About connects your browser to Ko-fi, which handles tips.</p><p>The contact form uses Formspree to deliver your message and reply address to the project inbox.</p>{analyticsBeacon && <p>Cloudflare Web Analytics measures visits and page views. About displays the total number of visits over the past 30 days.</p>}{pushAppId && <p>News uses OneSignal for browser alerts. You can turn alerts off on the News page or in your browser settings.</p>}</div>}
   </main>
+  {section !== "home" && <ThemeToggle />}
   <footer>
     <nav aria-label="Footer navigation">{["about", "contact", "privacy"].map((page) => <a href={page === "editions" ? latestIssuePath : `${root}${page}/`}>{labels[page]}</a>)}</nav>
     <AutomataOrnament />
