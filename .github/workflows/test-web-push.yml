@@ -1,0 +1,51 @@
+name: Test browser alert
+
+on:
+  workflow_dispatch:
+    inputs:
+      subscription_id:
+        description: OneSignal web push subscription ID for the test browser
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      SUBSCRIPTION_ID: ${{ inputs.subscription_id }}
+      PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
+      ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+    steps:
+      - name: Send to the specified browser
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+          from uuid import UUID
+
+          subscription_id = str(UUID(os.environ["SUBSCRIPTION_ID"]))
+          payload = {
+              "app_id": os.environ["PUBLIC_ONESIGNAL_APP_ID"],
+              "include_subscription_ids": [subscription_id],
+              "target_channel": "push",
+              "headings": {"en": "The Constantinopolitan"},
+              "contents": {"en": "Test alert. You’re following News."},
+              "url": "https://pavel-vel.github.io/the-constantinopolitan/magazine/news/",
+          }
+          request = Request("https://api.onesignal.com/notifications", data=json.dumps(payload).encode(),
+                            headers={"Authorization": f"Key {os.environ['ONESIGNAL_REST_API_KEY']}",
+                                     "Content-Type": "application/json"})
+          try:
+              with urlopen(request, timeout=30) as response:
+                  result = json.load(response)
+          except HTTPError as error:
+              raise SystemExit(f"OneSignal rejected the test alert (HTTP {error.code}).") from None
+          if not result.get("id"):
+              raise SystemExit("OneSignal did not accept the alert. Check that the subscription is active.")
+          print("OneSignal accepted the test alert for the specified subscription.")
+          PY

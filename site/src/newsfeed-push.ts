@@ -18,9 +18,10 @@ export function setupNewsfeedPush() {
   const follow = document.querySelector<HTMLElement>("[data-push-app-id]");
   const button = follow?.querySelector<HTMLButtonElement>(".follow-button");
   const status = follow?.querySelector<HTMLElement>(".follow-status");
+  const help = follow?.querySelector<HTMLElement>(".follow-help");
   const appId = follow?.dataset.pushAppId;
   const path = follow?.dataset.pushPath;
-  if (!button || !status || !appId || !path) return;
+  if (!button || !status || !help || !appId || !path) return;
 
   const app = window as Window & { OneSignalDeferred?: ((sdk: OneSignalSDK) => Promise<void>)[] };
   const loader = document.createElement("script");
@@ -30,7 +31,8 @@ export function setupNewsfeedPush() {
   const timeout = window.setTimeout(unavailable, 10000);
   loader.addEventListener("error", () => {
     window.clearTimeout(timeout);
-    unavailable();
+    status.textContent = "The notification service couldn’t load.";
+    help.hidden = false;
   }, { once: true });
   app.OneSignalDeferred ??= [];
   app.OneSignalDeferred.push(async (sdk) => {

@@ -221,6 +221,11 @@ const title = section === "issue" ? edition.title : labels[section];
         <button type="button" class="follow-button" aria-describedby="follow-conditions" disabled>Follow News</button>
         <p id="follow-conditions">Browser alerts only when new links are added, up to two per day. Turn them off here anytime.</p>
         <p class="follow-status" role="status">{pushAppId ? "" : "Browser alerts aren’t enabled in this preview."}</p>
+        <details class="follow-help" hidden>
+          <summary>Help with browser alerts</summary>
+          <p>Privacy tools such as Brave Shields can block the notification service. To try alerts, allow the service for this site and reload. You can keep your current settings and read News here anytime.</p>
+          <a href="https://support.brave.app/hc/en-us/articles/360023646212-How-do-I-configure-global-and-site-specific-Shields-settings" target="_blank" rel="noopener noreferrer">Change Shields for this site in Brave</a>
+        </details>
       </div>
       <div data-newsfeed-updates={JSON.stringify(Object.fromEntries(pushBatches.map((batch) => [batch.id, batch.items])))}>
         <p data-update-view hidden>Links from this alert. <a href={`${root}news/`}>Show all news links</a></p>
