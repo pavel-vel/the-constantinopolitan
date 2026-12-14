@@ -7,7 +7,7 @@ import "../preview.css";
 import archive from "../../../data/archive.json";
 import catalog from "../../../data/sources.json";
 import PreviewMedia from "./PreviewMedia.astro";
-import AutomataOrnament from "./AutomataOrnament.astro";
+import SiteFooter from "./SiteFooter.astro";
 
 const { preview = false } = Astro.props;
 const analyticsBeacon = import.meta.env.PROD ? import.meta.env.CLOUDFLARE_WEB_ANALYTICS_BEACON : undefined;
@@ -170,14 +170,13 @@ const latestEpisode = preview ? items.find((item) => item.category === "podcast"
       </div>
     </main>
 
-    <footer>
+    <SiteFooter root={`${base}/magazine/`}>
       <div class="wrap footer-inner">
         <span class="footer-brand">{name}</span>
-        <AutomataOrnament />
         <a href={artwork}>Mosaic courtesy of The Met, public domain</a>
         <a href={repository}>Project on GitHub <span aria-hidden="true">↗</span></a>
       </div>
-    </footer>
+    </SiteFooter>
 
     <script>
       const filters = document.querySelector<HTMLElement>("#filters");

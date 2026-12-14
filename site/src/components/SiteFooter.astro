@@ -1,0 +1,129 @@
+---
+import AutomataOrnament from "./AutomataOrnament.astro";
+
+const { root } = Astro.props;
+const links = [
+  ["about", "About"],
+  ["contact", "Contact Us"],
+  ["privacy", "Privacy Policy"],
+];
+---
+<details class="footer-dock" data-footer-dock>
+  <summary aria-label="Site information" title="Site information">
+    <AutomataOrnament />
+  </summary>
+  <nav aria-label="Quick footer navigation" class="footer-dock-links">
+    {links.map(([path, label]) => <a href={`${root}${path}/`}>{label}</a>)}
+  </nav>
+</details>
+<footer data-site-footer>
+  <nav aria-label="Footer navigation" class="footer-links">
+    {links.map(([path, label]) => <a href={`${root}${path}/`}>{label}</a>)}
+  </nav>
+  <AutomataOrnament />
+  <slot />
+</footer>
+
+<script>
+  const dock = document.querySelector<HTMLDetailsElement>("[data-footer-dock]");
+  const footer = document.querySelector<HTMLElement>("[data-site-footer]");
+  const trigger = dock?.querySelector("summary");
+  if (dock && footer && trigger) {
+    let pinned = false;
+    const close = () => {
+      pinned = false;
+      dock.open = false;
+    };
+
+    trigger.addEventListener("click", (event) => {
+      event.preventDefault();
+      pinned = !pinned;
+      dock.open = pinned;
+    });
+    dock.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "mouse" && !dock.inert) dock.open = true;
+    });
+    dock.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "mouse" && !pinned && !dock.contains(document.activeElement)) close();
+    });
+    dock.addEventListener("focusout", (event) => {
+      if (!pinned && !dock.matches(":hover") && !dock.contains(event.relatedTarget as Node | null)) close();
+    });
+    dock.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && dock.open) {
+        close();
+        trigger.focus();
+      }
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (dock.open && !dock.contains(event.target as Node)) close();
+    });
+
+    const footerLinks = footer.querySelector("nav") ?? footer;
+    new IntersectionObserver(([entry]) => {
+      const visible = entry.isIntersecting && entry.intersectionRatio >= .9;
+      dock.toggleAttribute("data-footer-visible", visible);
+      dock.inert = visible;
+      if (visible) close();
+    }, { threshold: [.9] }).observe(footerLinks);
+  }
+</script>
+
+<style>
+  [data-site-footer] {
+    display: grid;
+    justify-items: center;
+    gap: 1rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--rule, var(--line));
+  }
+  .footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: .6rem 1.35rem; }
+  .footer-dock {
+    position: fixed;
+    inset-inline-end: max(.75rem, env(safe-area-inset-right));
+    inset-block-end: max(.75rem, env(safe-area-inset-bottom));
+    z-index: 4;
+    opacity: 1;
+    transition: opacity .24s ease;
+  }
+  .footer-dock[data-footer-visible] { opacity: 0; pointer-events: none; }
+  .footer-dock summary {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--rule, var(--line));
+    border-radius: 50%;
+    color: var(--accent);
+    background: var(--paper);
+    cursor: pointer;
+    list-style: none;
+  }
+  .footer-dock summary::-webkit-details-marker { display: none; }
+  .footer-dock summary:hover, .footer-dock[open] summary { border-color: currentColor; }
+  .footer-dock summary :global(.automata-ornament) { width: 1.75rem; }
+  .footer-dock::details-content {
+    position: absolute;
+    inset-inline-end: 0;
+    inset-block-end: 100%;
+    padding-block-end: .45rem;
+    opacity: 0;
+    transform: translateY(.3rem);
+    transition: opacity .22s ease, transform .22s ease, content-visibility .22s allow-discrete;
+  }
+  .footer-dock[open]::details-content { opacity: 1; transform: translateY(0); }
+  .footer-dock-links {
+    display: grid;
+    min-width: max-content;
+    gap: 0;
+    padding: .3rem;
+    border: 1px solid var(--rule, var(--line));
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .footer-dock-links a { display: block; padding: .35rem .7rem; }
+  @media (prefers-reduced-motion: reduce) {
+    .footer-dock, .footer-dock::details-content { transition: none; }
+  }
+</style>
