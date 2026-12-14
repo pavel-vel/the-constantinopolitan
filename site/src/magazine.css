@@ -1,3 +1,13 @@
+@property --paper { syntax: "<color>"; inherits: true; initial-value: #f5efe4; }
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #241e19; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #77382c; }
+@property --rule { syntax: "<color>"; inherits: true; initial-value: #cec1ad; }
+@property --issue-body { syntax: "<color>"; inherits: true; initial-value: #f7f0e2; }
+@property --issue-cover { syntax: "<color>"; inherits: true; initial-value: #ead9bd; }
+@property --field { syntax: "<color>"; inherits: true; initial-value: #fffaf0; }
+@property --field-border { syntax: "<color>"; inherits: true; initial-value: #947d69; }
+@property --splash-paper { syntax: "<color>"; inherits: true; initial-value: #432536; }
+
 :root {
   color-scheme: light;
   --paper: #f5efe4;
@@ -6,6 +16,7 @@
   --rule: #cec1ad;
   --gold: #f0bf75;
   --porphyry: #432536;
+  --splash-paper: var(--porphyry);
   --issue-body: #f7f0e2;
   --issue-cover: #ead9bd;
   --field: #fffaf0;
@@ -25,6 +36,14 @@
   --issue-cover: #393038;
   --field: #312930;
   --field-border: #9c7d85;
+  --splash-paper: #261b26;
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root[data-theme-transition] {
+    transition-property: --paper, --ink, --accent, --rule, --issue-body, --issue-cover, --field, --field-border, --splash-paper;
+    transition-duration: 480ms;
+    transition-timing-function: cubic-bezier(.22, 1, .36, 1);
+  }
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -42,8 +61,7 @@ nav { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.35rem; f
 nav a { text-decoration: none; }
 nav a[aria-current] { text-decoration: underline; }
 .subscribe-link { border: 1px solid var(--accent); color: var(--accent); padding: .35rem .7rem; }
-.splash { position: relative; min-height: min(45rem, 82svh); display: grid; align-content: center; justify-items: start; padding: clamp(2.5rem, 12vw, 9rem) clamp(1rem, 7vw, 7rem); color: #fff7e8; background: var(--porphyry); transition: background-color .3s ease; }
-:root[data-theme="dark"] .splash { background: #261b26; }
+.splash { position: relative; min-height: min(45rem, 82svh); display: grid; align-content: center; justify-items: start; padding: clamp(2.5rem, 12vw, 9rem) clamp(1rem, 7vw, 7rem); color: #fff7e8; background: var(--splash-paper); }
 .splash h1 { font-size: clamp(2.3rem, 8.9vw, 8.8rem); margin: 0; line-height: .96; letter-spacing: -.055em; }
 .splash p { font-size: clamp(1.05rem, 2.4vw, 1.6rem); }
 .button { display: inline-flex; align-items: center; padding: .65rem 1rem; background: var(--gold); color: #261b14; text-decoration: none; font: 700 .88rem/1.5 system-ui, sans-serif; }
@@ -163,7 +181,7 @@ footer nav { justify-content: center; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mosaic-loader i { animation: none; }
-  .search-field, .splash { transition: none; }
+  .search-field { transition: none; }
 }
 
 .follow-newsfeed { margin: 1.25rem 0 1.5rem; }

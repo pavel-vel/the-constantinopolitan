@@ -337,6 +337,7 @@ const title = section === "issue" ? edition.title : labels[section];
     themeToggle?.setAttribute("aria-pressed", String(page.dataset.theme === "dark"));
     themeToggle?.addEventListener("click", () => {
       const dark = page.dataset.theme !== "dark";
+      page.setAttribute("data-theme-transition", "");
       page.dataset.theme = dark ? "dark" : "light";
       themeToggle.setAttribute("aria-pressed", String(dark));
       try {
