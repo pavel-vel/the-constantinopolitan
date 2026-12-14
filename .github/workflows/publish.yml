@@ -55,6 +55,12 @@ jobs:
       - run: python -m unittest discover -s tests -v
       - name: Collect source updates
         run: python -m collector
+      - name: Apply individual Slack decisions
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+          SLACK_EDITOR_USER_ID: ${{ vars.SLACK_EDITOR_USER_ID }}
+        run: python -m collector.slack_review review
       - name: Reserve browser notification
         if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
         run: python -m collector.push reserve
@@ -90,19 +96,21 @@ jobs:
         run: |
           npm ci
           npm run build
-      - name: Send collection receipt to Slack
+      - name: Post new links and decisions to Slack
         if: github.event_name == 'workflow_dispatch' && inputs.send_collection_receipt
         continue-on-error: true
         env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-        run: python -m collector.slack
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+          SLACK_EDITOR_USER_ID: ${{ vars.SLACK_EDITOR_USER_ID }}
+        run: python -m collector.slack_review notify --receipt
       - name: Persist the archive
         id: archive
         run: |
-          if ! git diff --quiet -- data/archive.json data/push-batches.json; then
+          if ! git diff --quiet -- data/archive.json data/push-batches.json data/slack-review.json; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data/archive.json data/push-batches.json
+            git add data/archive.json data/push-batches.json data/slack-review.json
             git commit -m "Update The Constantinopolitan archive"
             git push origin HEAD:main
           fi
