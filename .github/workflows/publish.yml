@@ -13,6 +13,10 @@ on:
         description: Test Slack delivery only
         type: boolean
         default: false
+      send_collection_receipt:
+        description: Send the real collection result to Slack
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -87,7 +91,7 @@ jobs:
           npm ci
           npm run build
       - name: Send collection receipt to Slack
-        if: github.event_name == 'schedule'
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.send_collection_receipt)
         continue-on-error: true
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
