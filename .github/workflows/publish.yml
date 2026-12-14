@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 6 * * *" # 09:00 Sofia during daylight saving time
-    - cron: "0 8 * * *" # 10:00 Sofia during standard time
+    - cron: "55 5 * * *" # 08:55 Sofia during daylight saving time
+    - cron: "55 7 * * *" # 09:55 Sofia during standard time
     - cron: "19 16 * * *"
   workflow_dispatch:
     inputs:
@@ -34,7 +34,7 @@ jobs:
           SCHEDULE: ${{ github.event.schedule }}
         run: |
           case "$SCHEDULE:$(TZ=Europe/Sofia date +%z)" in
-            "0 6 * * *:+0300"|"0 8 * * *:+0200"|"19 16 * * *:"*)
+            "55 5 * * *:+0300"|"55 7 * * *:+0200"|"19 16 * * *:"*)
               echo "collect=true" >> "$GITHUB_OUTPUT"
               ;;
             *)
