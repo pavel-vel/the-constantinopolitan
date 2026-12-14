@@ -150,10 +150,10 @@ footer nav { justify-content: center; }
 .search-results small { display: block; }
 .footer-ornament {
   display: block;
-  width: 7rem;
-  aspect-ratio: 124 / 48;
+  width: 3.75rem;
+  aspect-ratio: 1;
   background: var(--accent);
-  mask: url("./footer-ornament.svg") center / contain no-repeat;
+  mask: url("./automata.png") center / contain no-repeat;
 }
 @media (max-width: 56rem) {
   .top { flex-wrap: wrap; }
