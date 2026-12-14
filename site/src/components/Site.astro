@@ -9,6 +9,7 @@ import catalog from "../../../data/sources.json";
 import PreviewMedia from "./PreviewMedia.astro";
 
 const { preview = false } = Astro.props;
+const analyticsBeacon = import.meta.env.PROD ? import.meta.env.CLOUDFLARE_WEB_ANALYTICS_BEACON : undefined;
 const sources = preview ? catalog : Object.fromEntries(
   Object.entries(catalog).filter(([, source]) => !("spotify" in source))
 );
@@ -218,5 +219,6 @@ const latestEpisode = preview ? items.find((item) => item.category === "podcast"
         }
       }
     </script>
-  </body>
+    {analyticsBeacon && <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: analyticsBeacon })}></script>}
+</body>
 </html>

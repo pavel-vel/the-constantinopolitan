@@ -74,7 +74,7 @@ button, summary { cursor: pointer; }
 .month ul { padding-left: 1.35rem; margin-top: 0; }
 .month li { padding: .35rem 0; }
 .month li .label { display: block; margin-top: .12rem; }
-.site-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 1rem; }
+.site-stats { display: grid; grid-template-columns: repeat(4, minmax(9.5rem, 1fr)); gap: .75rem; overflow-x: auto; }
 .site-stats div { padding: .75rem; border: 1px solid var(--rule); }
 .site-stats dt { font-weight: bold; }
 .site-stats dd { margin: .25rem 0 0; }

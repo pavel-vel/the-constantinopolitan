@@ -7,6 +7,7 @@ import { publishedEditions } from "../../magazine-editions.mjs";
 import IssueExtras from "../../components/IssueExtras.astro";
 import IssueShare from "../../components/IssueShare.astro";
 import OnThisDay from "../../components/OnThisDay.astro";
+import { monthlyVisits } from "../../monthly-visits";
 import "../../magazine.css";
 
 export function getStaticPaths() {
@@ -20,6 +21,8 @@ export function getStaticPaths() {
 
 const editions = publishedEditions();
 const { section, edition = editions[0] } = Astro.props;
+const analyticsBeacon = import.meta.env.PROD ? import.meta.env.CLOUDFLARE_WEB_ANALYTICS_BEACON : undefined;
+const monthlyVisitCount = section === "about" && analyticsBeacon ? await monthlyVisits() : undefined;
 const followerCount = import.meta.env.NEWSFEED_FOLLOWER_COUNT ?? "";
 const hasFollowerCount = /^\d+$/.test(followerCount);
 const pushAppId = import.meta.env.PUBLIC_ONESIGNAL_APP_ID || "";
@@ -238,13 +241,15 @@ const title = section === "issue" ? edition.title : labels[section];
         <dl class="site-stats">
           <div><dt>Monthly newsletter subscribers</dt><dd>Newsletter sign-ups haven’t launched</dd></div>
           <div><dt>News followers</dt><dd class:list={{ "stat-count": hasFollowerCount }}>{hasFollowerCount ? Number(followerCount).toLocaleString("en") : pushAppId ? "Count unavailable" : "Browser alerts haven’t launched"}</dd></div>
-          <div><dt>Daily visits</dt><dd>Analytics haven’t launched</dd></div>
+          <div><dt>Monthly visits</dt><dd class:list={{ "stat-count": monthlyVisitCount !== undefined }}>
+            {monthlyVisitCount !== undefined ? monthlyVisitCount.toLocaleString("en") : analyticsBeacon ? "Count unavailable" : "Analytics haven’t launched"}
+          </dd>{monthlyVisitCount !== undefined && <small>Past 30 days</small>}</div>
           <div><dt>News items in {monthFormat.format(new Date())}</dt><dd class="stat-count">{archiveMonths[currentMonth]?.length ?? 0}</dd></div>
         </dl>
       </section>
     </div>}
     {section === "contact" && <div class="wrap prose"><h1>Contact Us</h1><p>Email <a href="mailto:theconstantinopolitan@gmail.com">theconstantinopolitan@gmail.com</a>.</p><h2>Suggest a source</h2><p>Do you publish updates for a university, institute, society, blog, or podcast? Send us your website or feed URL and a short description of what you publish.</p></div>}
-    {section === "privacy" && <div class="wrap prose"><h1>Privacy Policy</h1><p>This demo does not accept email sign-ups or include site analytics. When you visit an edition, your browser connects to Instagram for featured posts and to Bluesky for Gallery images.</p><p>This page will describe mailing list and analytics data when those services are connected.</p>{pushAppId && <p>News uses OneSignal for browser alerts. You can turn alerts off on the News page or in your browser settings.</p>}</div>}
+    {section === "privacy" && <div class="wrap prose"><h1>Privacy Policy</h1><p>Newsletter sign-ups are currently closed. When you visit an edition, your browser connects to Instagram for featured posts and to Bluesky for Gallery images.</p>{analyticsBeacon && <p>Cloudflare Web Analytics measures visits and page views. About displays the total number of visits over the past 30 days when that count is available.</p>}{pushAppId && <p>News uses OneSignal for browser alerts. You can turn alerts off on the News page or in your browser settings.</p>}</div>}
   </main>
   <footer>
     <nav aria-label="Footer navigation">{["about", "contact", "privacy"].map((page) => <a href={`${root}${page}/`}>{labels[page]}</a>)}</nav>
@@ -362,5 +367,6 @@ const title = section === "issue" ? edition.title : labels[section];
       }, { once: true });
     });
   </script>
+  {analyticsBeacon && <script is:inline type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({ token: analyticsBeacon })}></script>}
 </body>
 </html>
