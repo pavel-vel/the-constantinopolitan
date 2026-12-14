@@ -1,149 +1,29 @@
-name: Collect and publish
-
+name: Verify the News review bot
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-    inputs:
-      test_slack_delivery:
-        description: Test Slack delivery only
-        type: boolean
-        default: false
-      send_collection_receipt:
-        description: Send the real collection result to Slack
-        type: boolean
-        default: false
-
-permissions:
-  contents: read
-
-concurrency:
-  group: the-constantinopolitan-publish
-  cancel-in-progress: false
-
+permissions: {}
 jobs:
-  test-slack:
-    if: github.event_name == 'workflow_dispatch' && inputs.test_slack_delivery
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          persist-credentials: false
-      - name: Send Slack test message
+      - name: Check News channel and bot permissions without posting
         env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-        run: python3 -m collector.slack --test
-
-  build:
-    if: github.event_name != 'workflow_dispatch' || !inputs.test_slack_delivery
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      archive_sha: ${{ steps.archive.outputs.sha }}
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        with:
-          ref: main
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: python -m pip install -r requirements.txt
-      - run: python -m unittest discover -s tests -v
-      - name: Collect source updates
-        run: python -m collector
-      - name: Apply individual Slack decisions
-        env:
-          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
-          SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
-          SLACK_EDITOR_USER_ID: ${{ vars.SLACK_EDITOR_USER_ID }}
-        run: python -m collector.slack_review review
-      - name: Reserve browser notification
-        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
-        run: python -m collector.push reserve
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-      - name: Read Newsfeed follower count
-        id: followers
-        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
-        env:
-          PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
-          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+          BOT: ${{ secrets.SLACK_BOT_TOKEN }}
+          CHANNEL: ${{ vars.SLACK_CHANNEL_ID }}
         run: |
-          if count=$(python -m collector.push count); then
-            echo "count=$count" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Newsfeed follower count unavailable"
-          fi
-      - name: Build Astro site
-        working-directory: site
-        env:
-          ASTRO_TELEMETRY_DISABLED: "1"
-          NEWSFEED_FOLLOWER_COUNT: ${{ steps.followers.outputs.count }}
-          PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
-          ON_THIS_DAY_CALENDAR_ID: ${{ vars.ON_THIS_DAY_CALENDAR_ID }}
-          GOOGLE_CALENDAR_API_KEY: ${{ secrets.GOOGLE_CALENDAR_API_KEY }}
-          CLOUDFLARE_WEB_ANALYTICS_BEACON: ${{ vars.CLOUDFLARE_WEB_ANALYTICS_BEACON }}
-          CLOUDFLARE_ANALYTICS_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ANALYTICS_ACCOUNT_ID }}
-          CLOUDFLARE_ANALYTICS_SITE_TAG: ${{ vars.CLOUDFLARE_ANALYTICS_SITE_TAG }}
-          CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
-        run: |
-          npm ci
-          npm run build
-      - name: Post new links and decisions to Slack
-        if: github.event_name == 'workflow_dispatch' && inputs.send_collection_receipt
-        continue-on-error: true
-        env:
-          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
-          SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
-          SLACK_EDITOR_USER_ID: ${{ vars.SLACK_EDITOR_USER_ID }}
-        run: python -m collector.slack_review notify --receipt
-      - name: Persist the archive
-        id: archive
-        run: |
-          if ! git diff --quiet -- data/archive.json data/push-batches.json data/slack-review.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data/archive.json data/push-batches.json data/slack-review.json
-            git commit -m "Update The Constantinopolitan archive"
-            git push origin HEAD:main
-          fi
-          git rev-parse HEAD | sed 's/^/sha=/' >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
-        with:
-          path: site/dist
-
-  deploy:
-    needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publication.outputs.page_url }}
-    steps:
-      - name: Publish to GitHub Pages
-        id: publication
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
-        with:
-          ref: ${{ needs.build.outputs.archive_sha }}
-          persist-credentials: false
-      - name: Send browser notification
-        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
-        env:
-          PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
-          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
-          PUBLISHED_SITE_URL: ${{ steps.publication.outputs.page_url }}
-        run: python -m collector.push send
+          python3 - <<'PY'
+          import json, os
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+          args = urlencode({"channel": os.environ["CHANNEL"], "limit": 1})
+          request = Request(f"https://slack.com/api/conversations.history?{args}",
+                            headers={"Authorization": f"Bearer {os.environ['BOT']}"})
+          with urlopen(request, timeout=10) as response:
+              result = json.load(response)
+              scopes = set(response.headers.get("x-oauth-scopes", "").replace(" ", "").split(","))
+          if not result.get("ok"):
+              raise SystemExit(f"News channel access failed: {result.get('error', 'unknown')}")
+          if missing := {"reactions:read", "chat:write"} - scopes:
+              raise SystemExit(f"Missing bot permissions: {', '.join(sorted(missing))}")
+          print("The bot can access the News channel and has reaction-read and message-write permissions.")
+          PY
