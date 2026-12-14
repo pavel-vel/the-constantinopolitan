@@ -70,3 +70,26 @@ class SlackReviewTests(unittest.TestCase):
         self.assertTrue(item["first_seen"].startswith("2026-12"))
         slack.decision.assert_called_once_with("1797253200.000100")
         self.assertEqual(queue[item["id"]]["thread"], "1797253200.000100")
+
+    def test_published_editor_submission_can_be_removed_and_restored(self):
+        item = {"id": "one", "title": "Article", "url": "https://example.org/article"}
+        record = {"item": item, "state": "approved", "submitted": True,
+                  "thread": "100.0", "message": "100.0", "receipt_sent": True}
+        slack = Mock()
+        slack.editor_posts.return_value = []
+        slack.decision.side_effect = ["conflict", "rejected", "approved"]
+        published = {"one": item}
+        queue = {"one": record}
+        with tempfile.TemporaryDirectory() as directory:
+            data = Path(directory)
+            (data / "sources.json").write_text("{}")
+            with patch.object(slack_review, "DATA", data):
+                slack_review.review_submissions(slack, queue, published)
+                self.assertEqual(published, {"one": item})
+                slack_review.review_submissions(slack, queue, published)
+                self.assertEqual(published, {})
+                self.assertEqual(record["state"], "removed")
+                self.assertNotIn("receipt_sent", record)
+                slack_review.review_submissions(slack, queue, published)
+                self.assertEqual(published, {"one": item})
+                self.assertEqual(record["state"], "approved")

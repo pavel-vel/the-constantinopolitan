@@ -125,9 +125,30 @@ def review_submissions(slack, queue, published):
     """Treat the editor's approved top-level link posts as manual News submissions."""
     known_messages = {record["message"] for record in queue.values() if record.get("submitted")}
     sources = read_json(DATA / "sources.json")
-    published_urls = {url_key(item["url"]) for item in published.values()}
-
     try:
+        for record in queue.values():
+            if not record.get("submitted") or record["state"] not in {"approved", "removed"}:
+                continue
+            try:
+                decision = slack.decision(record["message"])
+            except SlackError as error:
+                if str(error) == "reactions.get: message_not_found":
+                    continue
+                raise
+
+            item = record["item"]
+            if decision == "rejected" and record["state"] == "approved":
+                published.pop(item["id"], None)
+                record["state"] = "removed"
+                record.pop("receipt_sent", None)
+            elif decision == "approved" and record["state"] == "removed":
+                if any(url_key(other["url"]) == url_key(item["url"]) for other in published.values()):
+                    continue
+                published[item["id"]] = item
+                record["state"] = "approved"
+                record.pop("receipt_sent", None)
+
+        published_urls = {url_key(item["url"]) for item in published.values()}
         for message in slack.editor_posts():
             timestamp = message["ts"]
             if timestamp in known_messages:
@@ -249,6 +270,8 @@ def notify(slack, *, receipt):
             state = record["state"]
             if state == "duplicate":
                 text = f"Already in News: {slack_link(record['item'])}."
+            elif state == "removed":
+                text = f"Removed from News: {slack_link(record['item'])}."
             else:
                 explanation = "Queued for News." if state == "approved" else "It will stay out of News."
                 text = f"{state.capitalize()} {slack_link(record['item'])}. {explanation}"
