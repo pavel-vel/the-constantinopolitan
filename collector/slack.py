@@ -54,7 +54,10 @@ def main():
     links = new_links()
     if not links:
         payload = {"text": "The Constantinopolitan collection check completed. 0 new links were found."}
-        return 0 if send(webhook, payload) else 1
+        if not send(webhook, payload):
+            return 1
+        print("Slack accepted the collection receipt (0 new links).")
+        return 0
     for start in range(0, len(links), 40):
         batch = links[start:start + 40]
         payload = {
@@ -74,6 +77,7 @@ def main():
         }
         if not send(webhook, payload):
             return 1
+    print(f"Slack accepted the collection receipt ({len(links)} new links).")
     return 0
 
 
