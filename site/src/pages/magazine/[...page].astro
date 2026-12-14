@@ -4,6 +4,7 @@ import pushBatches from "../../../../data/push-batches.json";
 import artwork from "../../../../data/artwork.json";
 import sources from "../../../../data/sources.json";
 import { publishedEditions } from "../../magazine-editions.mjs";
+import AutomataOrnament from "../../components/AutomataOrnament.astro";
 import IssueExtras from "../../components/IssueExtras.astro";
 import IssueShare from "../../components/IssueShare.astro";
 import OnThisDay from "../../components/OnThisDay.astro";
@@ -315,7 +316,7 @@ const title = section === "issue" ? edition.title : labels[section];
   </main>
   <footer>
     <nav aria-label="Footer navigation">{["about", "contact", "privacy"].map((page) => <a href={page === "editions" ? latestIssuePath : `${root}${page}/`}>{labels[page]}</a>)}</nav>
-    <span class="footer-ornament" aria-hidden="true"></span>
+    <AutomataOrnament />
   </footer>
   <script>
     import { setupNewsfeedPush } from "../../newsfeed-push";

@@ -150,13 +150,6 @@ footer nav { justify-content: center; }
 .search-results a { display: block; padding: .5rem .3rem; text-decoration: none; border-top: 1px solid var(--rule); }
 .search-results a:focus-visible { outline-offset: -2px; }
 .search-results small { display: block; }
-.footer-ornament {
-  display: block;
-  width: 3.75rem;
-  aspect-ratio: 1;
-  background: var(--accent);
-  mask: url("./automata.png") center / contain no-repeat;
-}
 @media (max-width: 56rem) {
   .top { flex-wrap: wrap; }
   .top nav { order: 2; width: 100%; justify-content: flex-end; }
