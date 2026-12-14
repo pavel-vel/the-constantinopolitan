@@ -1,16 +1,20 @@
 """Hold newly fetched News links for per-item review in Slack."""
 
 import argparse
+from datetime import datetime, timedelta, timezone
+from html import unescape
 import json
 import logging
 import os
+import re
 import subprocess
 import time
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
+from urllib.parse import unquote, urlencode, urlsplit
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
 
-from .archive import DATA, canonical, read_json, url_key, write_json
+from .archive import DATA, Entry, canonical, merge, plain, read_json, url_key, write_json
 from .slack import slack_link
 
 QUEUE = DATA / "slack-review.json"
@@ -66,6 +70,19 @@ class Slack:
             fields["thread_ts"] = thread
         return self.request("chat.postMessage", fields, post=True)["ts"]
 
+    def editor_posts(self):
+        oldest = (datetime.now(timezone.utc) - timedelta(days=45)).timestamp()
+        fields = {"channel": self.channel, "oldest": oldest, "limit": 100}
+        while True:
+            result = self.request("conversations.history", fields)
+            for message in result.get("messages", []):
+                if message.get("user") == self.editor and not message.get("subtype") and not message.get("bot_id"):
+                    yield message
+            cursor = result.get("response_metadata", {}).get("next_cursor")
+            if not cursor:
+                return
+            fields["cursor"] = cursor
+
     def decision(self, message):
         result = self.request("reactions.get", {"channel": self.channel, "timestamp": message, "full": "true"})
         votes = {reaction["name"] for reaction in result["message"].get("reactions", [])
@@ -78,6 +95,75 @@ class Slack:
 
 def load_queue():
     return read_json(QUEUE) if QUEUE.exists() else {}
+
+
+def submitted_entry(message):
+    text = message.get("text", "")
+    match = re.search(r"<(https://[^|>]+)(?:\|([^>]+))?>|(https://[^\s<>]+)", text)
+    if not match:
+        return None
+
+    bracket_url, label, plain_url = match.groups()
+    raw_url = bracket_url or plain_url.rstrip(".,;:!?)]")
+    try:
+        url = canonical(unescape(raw_url))
+    except ValueError:
+        return None
+    address = urlsplit(url)
+    label = plain(unescape(label or ""))
+    if label.startswith(("https://", "http://")):
+        label = ""
+    if not label:
+        title = next((attachment.get("title") for attachment in message.get("attachments", [])
+                      if attachment.get("original_url") == raw_url and attachment.get("title")), "")
+        slug = plain(re.sub(r"[-_]+", " ", unquote(address.path.rstrip("/").rsplit("/", 1)[-1])))
+        label = plain(title) or (slug if len(slug) > 5 else address.hostname)
+    return Entry("editorial", label[:400], "announcement", url, f"Source: {address.hostname}")
+
+
+def review_submissions(slack, queue, published):
+    """Treat the editor's approved top-level link posts as manual News submissions."""
+    known_messages = {record["message"] for record in queue.values() if record.get("submitted")}
+    sources = read_json(DATA / "sources.json")
+    published_urls = {url_key(item["url"]) for item in published.values()}
+
+    try:
+        for message in slack.editor_posts():
+            timestamp = message["ts"]
+            if timestamp in known_messages:
+                continue
+            reactions = {reaction["name"] for reaction in message.get("reactions", [])}
+            if not reactions & (APPROVE | REJECT):
+                continue
+            entry = submitted_entry(message)
+            if entry is None:
+                continue
+            decision = slack.decision(timestamp)
+            if not decision:
+                continue
+
+            day = datetime.fromtimestamp(float(timestamp), ZoneInfo("Europe/Sofia")).date().isoformat()
+            item = merge([], [entry], sources, day)[0]
+            key = item["id"]
+            address = url_key(item["url"])
+            state = "pending" if decision == "conflict" else decision
+            if decision == "approved" and address in published_urls:
+                state = "duplicate"
+
+            record = queue.get(key)
+            if record and record["state"] == "approved":
+                queue_key = f"submission:{timestamp}"
+            else:
+                queue_key = key
+            queue[queue_key] = {
+                "item": item, "state": state, "thread": timestamp, "message": timestamp, "submitted": True,
+                **({"conflict": True} if decision == "conflict" else {}),
+            }
+            if state == "approved":
+                published[key] = item
+                published_urls.add(address)
+    except SlackError as error:
+        logging.warning("Slack link submissions deferred: %s", error)
 
 
 def review(slack):
@@ -100,7 +186,8 @@ def review(slack):
             elif record["state"] == "pending":
                 record["item"] = {**item, "first_seen": record["item"]["first_seen"]}
 
-    for key, record in queue.items():
+    for record in queue.values():
+        key = record["item"]["id"]
         if key in published or record["state"] != "pending" or not record.get("message"):
             continue
         try:
@@ -120,11 +207,16 @@ def review(slack):
             if decision:
                 record["state"] = decision
                 if decision == "approved":
-                    published[key] = record["item"]
+                    address = url_key(record["item"]["url"])
+                    if any(url_key(item["url"]) == address for item in published.values()):
+                        record["state"] = "duplicate"
+                    else:
+                        published[key] = record["item"]
 
     # Preserve previously approved entries if an earlier run recorded a review before publishing.
-    published.update({key: record["item"] for key, record in queue.items()
-                      if record["state"] == "approved" and key not in published})
+    published.update({record["item"]["id"]: record["item"] for record in queue.values()
+                      if record["state"] == "approved" and record["item"]["id"] not in published})
+    review_submissions(slack, queue, published)
     write_json(ARCHIVE, {"items": sorted(published.values(), key=lambda item: item["id"])})
     write_json(QUEUE, queue)
     print(f"Slack review staged {new_count} new links.")
@@ -154,8 +246,13 @@ def notify(slack, *, receipt):
             slack.post(f"Both ✅ and ❌ were registered for {slack_link(record['item'])}. Leave one reaction to decide.", record["thread"])
             record["conflict_sent"] = True
         elif record["state"] != "pending" and not record.get("receipt_sent"):
-            explanation = "Queued for News." if record["state"] == "approved" else "It will stay out of News."
-            slack.post(f"{record['state'].capitalize()} {slack_link(record['item'])}. {explanation}", record["thread"])
+            state = record["state"]
+            if state == "duplicate":
+                text = f"Already in News: {slack_link(record['item'])}."
+            else:
+                explanation = "Queued for News." if state == "approved" else "It will stay out of News."
+                text = f"{state.capitalize()} {slack_link(record['item'])}. {explanation}"
+            slack.post(text, record["thread"])
             record["receipt_sent"] = True
         else:
             continue

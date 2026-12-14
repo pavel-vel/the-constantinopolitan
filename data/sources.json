@@ -1,4 +1,10 @@
 {
+  "editorial": {
+    "name": "Editorial picks",
+    "fullName": "The Constantinopolitan editorial picks",
+    "url": "https://pavel-vel.github.io/the-constantinopolitan/magazine/about/",
+    "coverage": "Links selected by the editor from outside the regularly collected sources."
+  },
   "aieb": {
     "name": "AIEB",
     "fullName": "International Association of Byzantine Studies",
