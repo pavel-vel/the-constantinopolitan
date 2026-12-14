@@ -44,6 +44,7 @@ export const editions = [
       },
     ],
     image: 1,
+    imageAspect: "1 / 1.25031",
   },
   {
     slug: "2026-10",
@@ -76,6 +77,7 @@ export const editions = [
       },
     ],
     image: 0,
+    imageAspect: "1 / .95",
   },
 ];
 

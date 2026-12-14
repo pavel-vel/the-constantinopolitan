@@ -7,8 +7,8 @@ import { publishedEditions } from "../../magazine-editions.mjs";
 import IssueExtras from "../../components/IssueExtras.astro";
 import IssueShare from "../../components/IssueShare.astro";
 import OnThisDay from "../../components/OnThisDay.astro";
-import { monthlyVisits } from "../../monthly-visits";
 import automata from "../../automata.png?url";
+import { monthlyVisits } from "../../monthly-visits";
 import "../../magazine.css";
 
 export function getStaticPaths() {
@@ -29,6 +29,8 @@ const hasFollowerCount = /^\d+$/.test(followerCount);
 const pushAppId = import.meta.env.PUBLIC_ONESIGNAL_APP_ID || "";
 const pushPath = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/push/`;
 const root = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/magazine/`;
+const latestIssuePath = editions[0] ? `${root}issues/${editions[0].slug}/` : `${root}editions/`;
+const redirectToLatest = section === "editions" && editions.length > 0;
 const monthFormat = new Intl.DateTimeFormat("en", { month: "long", year: "numeric", timeZone: "UTC" });
 const currentMonth = new Date().toISOString().slice(0, 7);
 const feedDate = (item) => item.published || item.first_seen;
@@ -61,7 +63,7 @@ const searchIndex = [
     keywords: [issue.intro, ...issue.stories.flatMap((story) => [story.title, ...story.paragraphs])].join(" "),
   })),
   ...Object.entries(labels).map(([page, label]) => ({
-    title: label, label: "Page", href: page === "home" ? root : `${root}${page}/`, external: false, keywords: "",
+    title: label, label: "Page", href: page === "home" ? root : page === "editions" ? latestIssuePath : `${root}${page}/`, external: false, keywords: "",
   })),
   ...Object.values(sources).map((source) => ({
     title: source.name, label: "Source", href: source.url, external: true,
@@ -74,9 +76,10 @@ const searchIndex = [
 ];
 const featuredPost = edition && artwork[edition.image];
 const featuredCreator = sources["byzantine-painting"].links["Contemporary Byzantine Painting"];
-const showIssue = edition && ["editions", "issue"].includes(section);
+const showIssue = edition && section === "issue";
 const issueUrl = showIssue ? new URL(`${root}issues/${edition.slug}/`, Astro.site).href : "";
 const coverImage = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/images/mosaic.jpg`;
+const socialImage = coverImage.replace("mosaic.jpg", "magazine-social.jpg");
 const title = section === "issue" ? edition.title : labels[section];
 ---
 <!doctype html>
@@ -86,13 +89,21 @@ const title = section === "issue" ? edition.title : labels[section];
   <link rel="icon" type="image/png" sizes="256x256" href={automata} />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content={showIssue ? edition.intro : "A monthly review of the Eastern Roman world."} />
+  {redirectToLatest && <>
+    <link rel="canonical" href={new URL(latestIssuePath, Astro.site)} />
+    <meta http-equiv="refresh" content={`0;url=${latestIssuePath}`} />
+  </>}
   {showIssue && <>
     {section === "issue" && <link rel="canonical" href={issueUrl} />}
     <meta property="og:type" content="article" />
     <meta property="og:title" content={`${edition.title} | The Constantinopolitan`} />
     <meta property="og:description" content={edition.intro} />
     <meta property="og:url" content={issueUrl} />
-    <meta property="og:image" content={new URL(coverImage, Astro.site).href} />
+    <meta property="og:site_name" content="The Constantinopolitan" />
+    <meta property="og:image" content={new URL(socialImage, Astro.site).href} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Constantinopolitan masthead, mechanical bird emblem, and a mosaic detail" />
   </>}
   <script is:inline>
     try {
@@ -109,8 +120,8 @@ const title = section === "issue" ? edition.title : labels[section];
   <header class="top">
     <a class="wordmark" href={root} aria-current={section === "home" ? "page" : undefined}>The Constantinopolitan</a>
     <nav aria-label="Main navigation">
-      {["editions", "news", "sources"].map((page) => <a aria-current={section === page ? "page" : section === "issue" && page === "editions" ? "location" : undefined} href={`${root}${page}/`}>{labels[page]}</a>)}
-      <a class="subscribe-link" href={`${root}editions/#subscribe`}>Subscribe</a>
+      {["editions", "news", "sources"].map((page) => <a aria-current={section === page ? "page" : section === "issue" && page === "editions" ? "location" : undefined} href={page === "editions" ? latestIssuePath : `${root}${page}/`}>{labels[page]}</a>)}
+      <a class="subscribe-link" href={`${latestIssuePath}#subscribe`}>Subscribe</a>
     </nav>
     <button class="theme-toggle" type="button" aria-label="Dark theme" aria-pressed="false" title="Dark theme">
       <span class="theme-icon" aria-hidden="true"></span>
@@ -133,25 +144,26 @@ const title = section === "issue" ? edition.title : labels[section];
       <div class="splash-content">
         <h1>The<br />Constantinopolitan</h1>
         <p>A monthly review of the Eastern Roman world</p>
-        <a class="button" href={`${root}editions/`}>Read the latest</a>
+        <a class="button" href={latestIssuePath}>Read the latest</a>
       </div>
     </section>}
     {(section === "editions" || section === "issue") && <div class="wrap">
-      {section === "issue" && <a class="back" href={`${root}editions/`}>Magazine</a>}
-      {edition ? <article class="edition monthly">
+      {redirectToLatest ? <p><a href={latestIssuePath}>Read the latest issue</a></p> : showIssue ? <article class="edition monthly">
         <header class="edition-cover">
+          <div class="edition-share-top"><IssueShare edition={edition} url={issueUrl} cover={coverImage} compact /></div>
           <div class="edition-head">
             <p class="label">Monthly edition · {edition.date}</p>
             <h1>{edition.title}</h1>
             <p class="deck">{edition.intro}</p>
-            {section === "editions" && <a href={`${root}issues/${edition.slug}/`}>Permanent issue link</a>}
           </div>
           {featuredPost && <figure class="instagram" data-instagram>
-            <div class="instagram-frame artwork-frame">
+            <div class:list={["instagram-frame", "artwork-frame", { "instagram-artwork-only": edition.imageAspect }]} style={edition.imageAspect ? `--featured-image-aspect: ${edition.imageAspect}` : undefined}>
               <span class="mosaic-loader" role="status" aria-label="Loading featured Instagram post"><i></i><i></i><i></i><i></i></span>
               <iframe
                 src={new URL("embed/", featuredPost).href}
                 title="This Month’s Image on Instagram"
+                scrolling={edition.imageAspect ? "no" : undefined}
+                tabindex={edition.imageAspect ? "-1" : undefined}
               ></iframe>
             </div>
             <figcaption>
@@ -167,19 +179,19 @@ const title = section === "issue" ? edition.title : labels[section];
           </section>)}
           <IssueExtras edition={edition} items={archiveMonths[issueMonth] ?? []} sources={sources} />
           <p class="issue-sources"><a href={`${root}news/#month-${issueMonth}`}>Sources<span class="visually-hidden"> for {issueMonthLabel} in News</span></a></p>
-          <IssueShare edition={edition} url={issueUrl} />
+          <IssueShare edition={edition} url={issueUrl} cover={coverImage} />
         </div>
       </article> : <section class="prose">
         <h1>Magazine</h1>
         <p>Our first monthly issue is being prepared.</p>
         <a href={`${root}news/`}>Browse News</a>
       </section>}
-      <section id="subscribe" class="subscribe">
+      {!redirectToLatest && <section id="subscribe" class="subscribe">
         <h2>Get the next edition</h2>
         <p>Get one email a month with the latest Magazine issue.</p>
         <p class="demo-note">Mailing list sign-ups aren’t open in this demo.</p>
-      </section>
-      {edition && <section class="editions" aria-labelledby="earlier-issues">
+      </section>}
+      {showIssue && <section class="editions" aria-labelledby="earlier-issues">
         <h2 id="earlier-issues">Earlier issues in {issueYear}</h2>
         {earlierIssues.length ? <div class="issue-covers">{earlierIssues.map((issue) => (
           <a class="issue-cover-card" href={`${root}issues/${issue.slug}/`}>
@@ -237,7 +249,21 @@ const title = section === "issue" ? edition.title : labels[section];
       <h1>About</h1>
       <p>The Constantinopolitan follows research, discoveries, and cultural coverage about the Eastern Roman Empire and its legacy.</p>
       <p>This is an independent, non-commercial project. The site runs without ads and gives everyone who cares about the Eastern Roman world one place to follow the field, with credit and links to the people behind the work.</p>
-      <p><a href={`${root}news/`}>News</a> collects links from across the field. The <a href={`${root}editions/`}>Magazine</a> brings a month’s developments together in an edited article.</p>
+      <p><a href={`${root}news/`}>News</a> collects links from across the field. The <a href={latestIssuePath}>Magazine</a> brings a month’s developments together in an edited article.</p>
+      <details id="support" class="reader-support" data-reader-support>
+        <summary>Support the magazine</summary>
+        <div class="reader-support-panel">
+          <p>Optional tips help cover hosting and editorial work. Every issue is free to read.</p>
+          <template>
+            <iframe
+              src="https://ko-fi.com/theconstantinopolitan/?hidefeed=true&amp;widget=true&amp;embed=true"
+              title="Support The Constantinopolitan on Ko-fi"
+              height="576"
+            ></iframe>
+          </template>
+          <p><a href="https://ko-fi.com/theconstantinopolitan/" target="_blank" rel="noopener noreferrer">Open The Constantinopolitan on Ko-fi</a></p>
+        </div>
+      </details>
       <section>
         <h2>Site statistics</h2>
         <dl class="site-stats">
@@ -250,11 +276,45 @@ const title = section === "issue" ? edition.title : labels[section];
         </dl>
       </section>
     </div>}
-    {section === "contact" && <div class="wrap prose"><h1>Contact Us</h1><p>Email <a href="mailto:theconstantinopolitan@gmail.com">theconstantinopolitan@gmail.com</a>.</p><h2>Suggest a source</h2><p>Do you publish updates for a university, institute, society, blog, or podcast? Send us your website or feed URL and a short description of what you publish.</p></div>}
-    {section === "privacy" && <div class="wrap prose"><h1>Privacy Policy</h1><p>Newsletter sign-ups are currently closed. When you visit an edition, your browser connects to Instagram for featured posts and to Bluesky for Gallery images.</p>{analyticsBeacon && <p>Cloudflare Web Analytics measures visits and page views. About displays the total number of visits over the past 30 days when that count is available.</p>}{pushAppId && <p>News uses OneSignal for browser alerts. You can turn alerts off on the News page or in your browser settings.</p>}</div>}
+    {section === "contact" && <div class="wrap prose">
+      <h1>Contact Us</h1>
+      <p>Have a source we should follow, or something else on your mind? We’d like to hear from you.</p>
+      <form class="contact-form" method="POST" action="https://formspree.io/f/xgayyogr">
+        <input type="hidden" name="_subject" value="New message for The Constantinopolitan" />
+        <label for="contact-topic">Topic</label>
+        <select id="contact-topic" name="topic">
+          <option value="General message">General message</option>
+          <option value="Source suggestion">Suggest a source</option>
+        </select>
+        <div class="contact-identity">
+          <label for="contact-name">Name <small>(optional)</small>
+            <input id="contact-name" name="name" autocomplete="name" maxlength="120" />
+          </label>
+          <label for="contact-email">Email
+            <input id="contact-email" type="email" name="email" autocomplete="email" maxlength="254" required />
+          </label>
+        </div>
+        <div class="contact-source" id="contact-source-url" inert>
+          <div class="contact-source-fields">
+            <label for="contact-url">Website or feed URL <small>(optional)</small></label>
+            <input id="contact-url" type="url" name="url" maxlength="2048" disabled />
+          </div>
+        </div>
+        <label for="contact-message">Message</label>
+        <textarea id="contact-message" name="message" rows="6" maxlength="5000" required></textarea>
+        <button type="submit" class="button">Send message</button>
+        <div class="contact-feedback">
+          <p role="status" data-contact-status hidden></p>
+          <p role="alert" data-contact-error hidden></p>
+          <a data-contact-fallback hidden>Email this draft</a>
+        </div>
+      </form>
+      <p class="contact-email-note">You can also email <a href="mailto:theconstantinopolitan@gmail.com">theconstantinopolitan@gmail.com</a></p>
+    </div>}
+    {section === "privacy" && <div class="wrap prose"><h1>Privacy Policy</h1><p>Newsletter sign-ups are currently closed. When you visit an edition, your browser connects to Instagram for featured posts and to Bluesky for Gallery images.</p><p>Opening the support panel on About connects your browser to Ko-fi, which handles tips.</p><p>The contact form uses Formspree to deliver your message and reply address to the project inbox.</p>{analyticsBeacon && <p>Cloudflare Web Analytics measures visits and page views. About displays the total number of visits over the past 30 days.</p>}{pushAppId && <p>News uses OneSignal for browser alerts. You can turn alerts off on the News page or in your browser settings.</p>}</div>}
   </main>
   <footer>
-    <nav aria-label="Footer navigation">{["about", "contact", "privacy"].map((page) => <a href={`${root}${page}/`}>{labels[page]}</a>)}</nav>
+    <nav aria-label="Footer navigation">{["about", "contact", "privacy"].map((page) => <a href={page === "editions" ? latestIssuePath : `${root}${page}/`}>{labels[page]}</a>)}</nav>
     <span class="footer-ornament" aria-hidden="true"></span>
   </footer>
   <script>
@@ -357,6 +417,82 @@ const title = section === "issue" ? edition.title : labels[section];
         }
       });
     }
+    const contactTopic = document.querySelector<HTMLSelectElement>("#contact-topic");
+    const contactSource = document.querySelector<HTMLElement>("#contact-source-url");
+    const contactUrl = document.querySelector<HTMLInputElement>("#contact-url");
+    if (contactTopic && contactSource && contactUrl) {
+      const updateContactFields = () => {
+        const suggestsSource = contactTopic.value === "Source suggestion";
+        contactSource.toggleAttribute("data-expanded", suggestsSource);
+        contactSource.inert = !suggestsSource;
+        contactUrl.disabled = !suggestsSource;
+      };
+      contactTopic.addEventListener("change", updateContactFields);
+      window.addEventListener("pageshow", updateContactFields);
+      updateContactFields();
+    }
+
+    const contactForm = document.querySelector<HTMLFormElement>(".contact-form");
+    const contactButton = contactForm?.querySelector<HTMLButtonElement>("button[type=submit]");
+    const contactStatus = contactForm?.querySelector<HTMLElement>("[data-contact-status]");
+    const contactError = contactForm?.querySelector<HTMLElement>("[data-contact-error]");
+    const contactFallback = contactForm?.querySelector<HTMLAnchorElement>("[data-contact-fallback]");
+    if (contactForm && contactButton && contactStatus && contactError && contactFallback) {
+      const showStatus = (element: HTMLElement, message: string) => {
+        element.textContent = message;
+        element.hidden = !message;
+      };
+      contactForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        if (contactButton.disabled) return;
+        const fields = new FormData(contactForm);
+        contactButton.disabled = true;
+        contactButton.textContent = "Sending…";
+        showStatus(contactStatus, "Sending your message…");
+        showStatus(contactError, "");
+        contactFallback.hidden = true;
+
+        try {
+          const response = await fetch(contactForm.action, {
+            method: "POST",
+            headers: { Accept: "application/json" },
+            body: fields,
+            signal: AbortSignal.timeout(12000),
+          });
+          if (!response.ok) throw new Error("Contact provider unavailable");
+          const result = await response.json();
+          if (result?.ok !== true) throw new Error("Message not accepted");
+          contactForm.reset();
+          contactTopic?.dispatchEvent(new Event("change"));
+          showStatus(contactStatus, "Your message was sent. Thank you for getting in touch.");
+        } catch {
+          showStatus(contactStatus, "");
+          showStatus(contactError, "We couldn’t confirm delivery. Your message is still here. Try again or email your draft.");
+          const body = [
+            fields.get("message"),
+            fields.get("url") && `Website or feed: ${fields.get("url")}`,
+            fields.get("name") && `Name: ${fields.get("name")}`,
+            `Reply to: ${fields.get("email")}`,
+          ].filter(Boolean).join("\n\n");
+          contactFallback.href = `mailto:theconstantinopolitan@gmail.com?subject=${encodeURIComponent(String(fields.get("topic") ?? "Contact The Constantinopolitan"))}&body=${encodeURIComponent(body)}`;
+          contactFallback.hidden = false;
+        } finally {
+          contactButton.disabled = false;
+          contactButton.textContent = "Send message";
+        }
+      });
+    }
+
+    const support = document.querySelector<HTMLDetailsElement>("[data-reader-support]");
+    const supportFrame = support?.querySelector("template");
+    if (support && supportFrame) {
+      const loadSupport = () => {
+        if (support.open && supportFrame.isConnected) supportFrame.replaceWith(supportFrame.content);
+      };
+      support.addEventListener("toggle", loadSupport);
+      loadSupport();
+    }
+
     document.querySelectorAll("[data-instagram]").forEach((feature) => {
       const frame = feature.querySelector("iframe");
       const loader = feature.querySelector(".mosaic-loader");

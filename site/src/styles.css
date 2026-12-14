@@ -128,3 +128,5 @@ footer a:hover { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+:where(.hero-content, .update, .source-list, .panel-content) p, .aside-intro { text-align: justify; hyphens: auto; }

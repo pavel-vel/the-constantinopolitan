@@ -1,106 +1,152 @@
 ---
-import ornament from "../footer-ornament.svg?url";
-const { edition, url } = Astro.props;
+import logo from "../automata.png?url";
+const { edition, url, cover, compact = false } = Astro.props;
 const subject = `${edition.title} | The Constantinopolitan`;
 const emailLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(url)}`;
+const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: subject, url })}`;
 ---
-<section class="issue-share" aria-labelledby="share-title" data-issue-share data-url={url} data-title={edition.title} data-date={edition.date} data-slug={edition.slug} data-ornament={ornament}>
-  <h2 id="share-title">Share this issue</h2>
-  <div class="share-actions">
-    <button type="button" data-native-share hidden>Share</button>
-    <button type="button" data-copy-link hidden>Copy link</button>
-    <a href={emailLink}>Email</a>
-    <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer">Facebook</a>
-    <a href={`https://bsky.app/intent/compose?text=${encodeURIComponent(`${subject}\n${url}`)}`} target="_blank" rel="noopener noreferrer">Bluesky</a>
+<section id={compact ? undefined : "share"} class:list={["issue-share", { "issue-share-compact": compact }]} aria-label="Issue sharing" data-issue-share data-title={edition.title} data-date={edition.date} data-slug={edition.slug} data-logo={logo} data-cover={cover}>
+  <details>
+    <summary aria-label="Share this issue" title={compact ? "Share this issue" : undefined}>
+      {compact ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 15V3m-4 4 4-4 4 4M6 11H4v10h16V11h-2" />
+      </svg> : "Share"}
+    </summary>
+    <div class="share-platforms">
+      <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer" aria-label="Share as a Facebook post" title="Facebook post">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 22v-9h3l.5-3.5H14V7.3c0-1 .3-1.8 1.8-1.8H18V2.4c-.5-.1-1.5-.2-2.7-.2-2.8 0-4.8 1.8-4.8 5v2.3H7.3V13h3.2v9z"/></svg>
+      </a>
+      <button type="button" data-story-share hidden aria-label="Share to an Instagram Story" title="Instagram Story">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
+      </button>
+      <a href={xLink} target="_blank" rel="noopener noreferrer" aria-label="Share on X" title="X">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.3 2.5h3.2l-7 8 8.2 11h-6.4l-5-6.7-5.8 6.7H1.3l7.5-8.6L1 2.5h6.6l4.6 6.1zm-1.1 17h1.8L6.6 4.3H4.7z"/></svg>
+      </a>
+      <a href={emailLink} aria-label="Share by email" title="Email">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="m3 6 9 7 9-7"/></svg>
+      </a>
+    </div>
+  </details>
+  {!compact && <div class="share-actions">
     <button type="button" data-card="1080" hidden>Download post card</button>
     <button type="button" data-card="1920" hidden>Download story card</button>
-  </div>
+  </div>}
   <p data-share-status role="status" hidden></p>
 </section>
 
 <script>
+  async function loadImage(src: string) {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    return image;
+  }
+
   document.querySelectorAll<HTMLElement>("[data-issue-share]").forEach((panel) => {
-    const { url, title, date, slug, ornament } = panel.dataset;
+    const { title, date, slug, logo, cover } = panel.dataset;
     const status = panel.querySelector<HTMLElement>("[data-share-status]");
-    if (!status || !url || !title || !date || !slug || !ornament) return;
+    if (!status || !title || !date || !slug || !logo || !cover) return;
+
     const report = (message: string) => {
       status.hidden = !message;
       status.textContent = message;
     };
-    const copy = panel.querySelector<HTMLButtonElement>("[data-copy-link]");
-    if (copy && navigator.clipboard) {
-      copy.hidden = false;
-      copy.addEventListener("click", async () => {
-        try {
-          await navigator.clipboard.writeText(url);
-          report("Issue link copied.");
-        } catch {
-          report(url);
-        }
-      });
-    }
-    const share = panel.querySelector<HTMLButtonElement>("[data-native-share]");
-    if (share && navigator.canShare?.({ title, url })) {
-      share.hidden = false;
-      share.addEventListener("click", async () => {
-        try {
-          await navigator.share({ title, url });
-          report("");
-        } catch (error) {
-          if (!(error instanceof DOMException && error.name === "AbortError")) report(url);
-        }
-      });
-    }
-    panel.querySelectorAll<HTMLButtonElement>("[data-card]").forEach((button) => {
-      button.hidden = false;
-      button.addEventListener("click", async () => {
-        const height = Number(button.dataset.card);
+
+    const artwork = Promise.all([loadImage(cover), loadImage(logo)]);
+    void artwork.catch(() => {});
+    const cards = new Map<number, Promise<File>>();
+
+    function cardFor(height: number) {
+      const existing = cards.get(height);
+      if (existing) return existing;
+
+      const card = artwork.then(async ([image, mark]) => {
         const canvas = document.createElement("canvas");
         canvas.width = 1080;
         canvas.height = height;
         const ink = canvas.getContext("2d");
-        if (!ink) return;
+        if (!ink) throw new Error("Canvas unavailable");
+
+        ink.fillStyle = "#482536";
+        ink.fillRect(0, 0, 1080, height);
+        ink.strokeStyle = "#c8a479";
+        ink.lineWidth = 3;
+        ink.strokeRect(54, 54, 972, height - 108);
+        ink.fillStyle = "#fff2df";
+        ink.textAlign = "center";
+        const markSize = height === 1080 ? 112 : 174;
+        ink.drawImage(mark, (1080 - markSize) / 2, height * .075, markSize, markSize);
+        ink.font = "36px Georgia";
+        ink.fillText("THE CONSTANTINOPOLITAN", 540, height * .206, 870);
+
+        const artWidth = 840;
+        const artHeight = height * .37;
+        const scale = Math.max(artWidth / image.naturalWidth, artHeight / image.naturalHeight);
+        const sourceWidth = artWidth / scale;
+        const sourceHeight = artHeight / scale;
+        ink.drawImage(image, (image.naturalWidth - sourceWidth) / 2, (image.naturalHeight - sourceHeight) / 2,
+          sourceWidth, sourceHeight, 120, height * .24, artWidth, artHeight);
+
+        ink.font = "60px Georgia";
+        const lines = [""];
+        for (const word of title.split(" ")) {
+          const last = lines.length - 1;
+          const next = lines[last] ? `${lines[last]} ${word}` : word;
+          if (lines[last] && ink.measureText(next).width > 800) lines.push(word);
+          else lines[last] = next;
+        }
+        lines.forEach((line, index) => ink.fillText(line, 540, height * .73 + (index - (lines.length - 1) / 2) * 65, 830));
+        ink.font = "32px Georgia";
+        ink.fillText(date, 540, height * .87);
+
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+        if (!blob) throw new Error("Empty card");
+        return new File([blob], `the-constantinopolitan-${slug}-${height === 1080 ? "post" : "story"}.png`, { type: blob.type });
+      });
+      cards.set(height, card);
+      return card;
+    }
+
+    function download(file: File) {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(file);
+      link.download = file.name;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    }
+
+    const options = panel.querySelector<HTMLDetailsElement>("details");
+    const trigger = options?.querySelector("summary");
+    if (options && trigger) {
+      trigger.addEventListener("click", (event) => {
+        if (options.open) return;
+        event.preventDefault();
+        options.open = true;
+        options.querySelector<HTMLAnchorElement>(".share-platforms a")?.focus({ preventScroll: true });
+        void cardFor(1920).catch(() => {});
+      });
+      window.addEventListener("pageshow", () => { options.open = false; });
+    }
+
+    panel.querySelectorAll<HTMLButtonElement>("[data-card], [data-story-share]").forEach((button) => {
+      button.hidden = false;
+      button.addEventListener("click", async () => {
+        const storyShare = button.hasAttribute("data-story-share");
         try {
-          const image = new Image();
-          image.src = ornament;
-          await image.decode();
-          ink.fillStyle = "#482536";
-          ink.fillRect(0, 0, 1080, height);
-          ink.strokeStyle = "#c8a479";
-          ink.lineWidth = 3;
-          ink.strokeRect(54, 54, 972, height - 108);
-          ink.fillStyle = "#fff2df";
-          ink.textAlign = "center";
-          ink.font = "38px Georgia";
-          ink.fillText("THE CONSTANTINOPOLITAN", 540, height * .21, 850);
-          const ornamentWidth = 300;
-          const ornamentHeight = ornamentWidth * image.naturalHeight / image.naturalWidth;
-          ink.filter = "invert(87%) sepia(22%) saturate(651%) hue-rotate(339deg)";
-          ink.drawImage(image, 390, height * .33 - ornamentHeight / 2, ornamentWidth, ornamentHeight);
-          ink.filter = "none";
-          ink.font = "76px Georgia";
-          const lines = [""];
-          for (const word of title.split(" ")) {
-            const line = lines.at(-1);
-            const next = line ? `${line} ${word}` : word;
-            if (line && ink.measureText(next).width > 800) lines.push(word);
-            else lines[lines.length - 1] = next;
+          const file = await cardFor(storyShare ? 1920 : Number(button.dataset.card));
+          if (storyShare && navigator.canShare?.({ files: [file] })) {
+            try {
+              await navigator.share({ files: [file] });
+              report("");
+              return;
+            } catch (error) {
+              if (error instanceof DOMException && error.name === "AbortError") return;
+            }
           }
-          lines.forEach((line, index) => ink.fillText(line, 540, height * .53 + (index - (lines.length - 1) / 2) * 87, 830));
-          ink.font = "36px Georgia";
-          ink.fillText(date, 540, height * .78);
-          ink.font = "26px sans-serif";
-          ink.fillText(new URL(url).hostname === "pavel-vel.github.io" ? "The Constantinopolitan · Magazine" : new URL(url).hostname, 540, height * .86, 830);
-          const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-          if (!blob) throw new Error("Empty card");
-          const link = document.createElement("a");
-          link.href = URL.createObjectURL(blob);
-          link.download = `the-constantinopolitan-${slug}-${height === 1080 ? "post" : "story"}.png`;
-          link.click();
-          window.setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-          report("");
+          download(file);
+          report(storyShare ? "Story card downloaded. Add it to your Story in Instagram." : "");
         } catch {
-          report("The card couldn’t be downloaded. Try again or copy the issue link.");
+          report("The card couldn’t be prepared. Please reload and try again.");
         }
       });
     });
