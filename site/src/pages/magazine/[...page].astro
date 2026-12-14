@@ -252,7 +252,7 @@ const title = section === "issue" ? edition.title : labels[section];
       </section>)}
       <a class="button" href={`${root}contact/`}>Suggest a source</a>
     </div>}
-    {section === "about" && <div class="wrap prose">
+    {section === "about" && <div class="wrap prose information-page">
       <h1>About</h1>
       <p>The Constantinopolitan follows research, discoveries, and cultural coverage about the Eastern Roman Empire and its legacy.</p>
       <p>This is an independent, non-commercial project. The site runs without ads and gives everyone who cares about the Eastern Roman world one place to follow the field, with credit and links to the people behind the work.</p>
@@ -286,7 +286,7 @@ const title = section === "issue" ? edition.title : labels[section];
         </dl>
       </section>
     </div>}
-    {section === "contact" && <div class="wrap prose">
+    {section === "contact" && <div class="wrap prose information-page">
       <h1>Contact Us</h1>
       <p>Have a source we should follow, or something else on your mind? We’d like to hear from you.</p>
       <form class="contact-form" method="POST" action="https://formspree.io/f/xgayyogr">
@@ -321,7 +321,7 @@ const title = section === "issue" ? edition.title : labels[section];
       </form>
       <p class="contact-email-note">You can also email <a href="mailto:theconstantinopolitan@gmail.com">theconstantinopolitan@gmail.com</a></p>
     </div>}
-    {section === "privacy" && <div class="wrap prose"><h1>Privacy Policy</h1><p>Newsletter sign-ups are currently closed. When you visit an edition, your browser connects to Instagram for featured posts and to Bluesky for Gallery images.</p><p>Opening the support panel on About connects your browser to Ko-fi, which handles tips.</p><p>The contact form uses Formspree to deliver your message and reply address to the project inbox.</p>{analyticsBeacon && <p>Cloudflare Web Analytics measures visits and page views. About displays the total number of visits over the past 30 days.</p>}{pushAppId && <p>News uses OneSignal for browser alerts. You can turn alerts off on the News page or in your browser settings.</p>}</div>}
+    {section === "privacy" && <div class="wrap prose information-page"><h1>Privacy Policy</h1><p>Newsletter sign-ups are currently closed. When you visit an edition, your browser connects to Instagram for featured posts and to Bluesky for Gallery images.</p><p>Opening the support panel on About connects your browser to Ko-fi, which handles tips.</p><p>The contact form uses Formspree to deliver your message and reply address to the project inbox.</p>{analyticsBeacon && <p>Cloudflare Web Analytics measures visits and page views. About displays the total number of visits over the past 30 days.</p>}{pushAppId && <p>News uses OneSignal for browser alerts. You can turn alerts off on the News page or in your browser settings.</p>}</div>}
   </main>
   {section !== "home" && <ThemeToggle />}
   <SiteFooter root={root} />
