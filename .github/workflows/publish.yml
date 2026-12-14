@@ -3,10 +3,6 @@ name: Collect and publish
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: "42 12 * * *"
-      timezone: Europe/Sofia
-    - cron: "19 16 * * *"
   workflow_dispatch:
     inputs:
       test_slack_delivery:
@@ -91,7 +87,7 @@ jobs:
           npm ci
           npm run build
       - name: Send collection receipt to Slack
-        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.send_collection_receipt)
+        if: github.event_name == 'workflow_dispatch' && inputs.send_collection_receipt
         continue-on-error: true
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
