@@ -227,19 +227,20 @@ const title = section === "issue" ? edition.title : labels[section];
       <OnThisDay />
       <div class="follow-newsfeed" data-push-app-id={pushAppId} data-push-path={pushPath}>
         <button type="button" class="follow-button" aria-describedby="follow-conditions" disabled>Follow News</button>
-        <p id="follow-conditions">We’ll send you a browser notification when there are new links to explore in News, up to twice a day. Turn them off here anytime.</p>
-        <details class="follow-info">
-          <summary aria-label="How to enable browser notifications">i</summary>
-          <div class="follow-info-panel">
-            <p>Click Follow News and allow notifications when your browser asks. If alerts don’t appear, check that your browser can send notifications in your device settings.</p>
-            <p>In Brave, you may also need to turn on “Use Google services for push messaging” in Settings and restart Brave. Shields can block the notification service.</p>
-          </div>
-        </details>
+        <div class="follow-copy">
+          <span id="follow-conditions">We’ll send you a browser notification when there are new links to explore in News, up to twice a day. Turn them off here anytime.</span>
+          <details class="follow-info">
+            <summary aria-label="How to enable browser notifications">i</summary>
+            <div class="follow-info-panel">
+              <p>Click Follow News, then allow notifications for this site when your browser asks. If alerts don’t appear, check that notifications are enabled for this site in your browser and for the browser itself in your device settings.</p>
+              <p>If a privacy tool blocks the notification service, check its settings for this site and reload.</p>
+            </div>
+          </details>
+        </div>
         <p class="follow-status" role="status">{pushAppId ? "" : "Browser alerts aren’t enabled in this preview."}</p>
         <details class="follow-help" hidden>
           <summary>Help with browser alerts</summary>
-          <p>Privacy tools such as Brave Shields can block the notification service. To try alerts, allow the service for this site and reload. You can keep your current settings and read News here anytime.</p>
-          <a href="https://support.brave.app/hc/en-us/articles/360023646212-How-do-I-configure-global-and-site-specific-Shields-settings" target="_blank" rel="noopener noreferrer">Change Shields for this site in Brave</a>
+          <p>Privacy tools can block the notification service. To try alerts, check your privacy settings for this site and reload. You can keep your current settings and read News here anytime.</p>
         </details>
       </div>
       <div data-newsfeed-updates={JSON.stringify(Object.fromEntries(pushBatches.map((batch) => [batch.id, batch.items])))}>

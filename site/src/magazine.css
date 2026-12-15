@@ -254,12 +254,14 @@ footer nav { justify-content: center; }
 .follow-button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
 .follow-button:disabled { cursor: default; opacity: .7; }
 .follow-newsfeed p { margin: .4rem 0; font-size: .88rem; }
-.follow-info { display: inline-block; margin-block: .2rem; }
+.follow-copy { position: relative; margin: .4rem 0; font-size: .88rem; }
+.follow-info { display: inline-block; margin-inline-start: .25em; vertical-align: baseline; }
 .follow-info summary {
   display: grid;
   place-items: center;
-  width: 1.65rem;
-  height: 1.65rem;
+  width: 1.2em;
+  height: 1.2em;
+  line-height: 1;
   border: 1px solid var(--rule);
   border-radius: 50%;
   color: var(--accent);
@@ -269,6 +271,9 @@ footer nav { justify-content: center; }
 .follow-info summary::-webkit-details-marker { display: none; }
 .follow-info:not([open]):has(summary:is(:hover, :focus-visible))::details-content { content-visibility: visible; }
 .follow-info-panel {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 0;
   width: min(28rem, calc(100vw - 3rem));
   margin-block-start: .45rem;
   padding: .5rem .85rem;
