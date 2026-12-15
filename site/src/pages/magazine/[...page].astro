@@ -230,7 +230,12 @@ const title = section === "issue" ? edition.title : labels[section];
         <div class="follow-copy">
           <span id="follow-conditions">We’ll send you a browser notification when there are new links to explore in News, up to twice a day. Turn them off here anytime.</span>
           <details class="follow-info">
-            <summary aria-label="How to enable browser notifications">i</summary>
+            <summary aria-label="How to enable browser notifications">
+              <svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor">
+                <circle cx="6" cy="3" r="1" />
+                <rect x="5.25" y="5" width="1.5" height="5" rx=".75" />
+              </svg>
+            </summary>
             <div class="follow-info-panel">
               <p>Click Follow News, then allow notifications for this site when your browser asks. If alerts don’t appear, check that notifications are enabled for this site in your browser and for the browser itself in your device settings.</p>
               <p>If a privacy tool blocks the notification service, check its settings for this site and reload.</p>

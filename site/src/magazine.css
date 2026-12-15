@@ -290,9 +290,9 @@ footer nav { justify-content: center; }
   border: 1px solid var(--rule);
   border-radius: 50%;
   color: var(--accent);
-  font-style: italic;
   list-style: none;
 }
+.follow-info summary svg { width: .8em; height: .8em; }
 .follow-info summary::-webkit-details-marker { display: none; }
 .follow-info:not([open]):has(summary:is(:hover, :focus-visible))::details-content { content-visibility: visible; }
 .follow-info-panel {
