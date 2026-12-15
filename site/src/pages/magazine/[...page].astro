@@ -99,14 +99,26 @@ const topicsFor = (item) => Object.entries(topicRules)
   .filter(([, pattern]) => pattern.test(`${item.title} ${item.description || ""}`))
   .map(([topic]) => topic);
 const tag = { lecture: "Lecture", publication: "Publication", conference: "Conference", call: "Call for papers", podcast: "Podcast", announcement: "Announcement" };
-const categories = [
-  { title: "Universities", icon: "university", ids: ["oxford-byzantine-society", "bogazici-byzantine-studies", "mainz-sciencecampus-byzantium"] },
-  { title: "Research institutes", icon: "institute", ids: ["doaks", "mary-jaharis-center"] },
-  { title: "Societies", icon: "society", ids: ["aieb", "spbs", "srsb"] },
-  { title: "Podcasts", icon: "podcast", ids: ["byzantium-and-friends", "byzantine-time-traveller-podcast", "history-of-byzantium"] },
-  { title: "Social media", icon: "social", ids: ["byzantine-legacy", "byzantine-painting"] },
+const socialProfiles = [
+  { name: "The Byzantine Legacy · Facebook", url: sources["byzantine-legacy"].url },
+  { name: "The Byzantine Legacy · Bluesky", url: sources["byzantine-legacy"].links.Bluesky },
+  { name: "Byzantine Time Traveller · Facebook", url: sources["byzantine-time-traveller"].url },
+  { name: "SPBS · Facebook", url: sources.spbs.facebook },
+  { name: "SPBS · Bluesky", url: sources.spbs.bluesky },
+  { name: "The History of Byzantium listeners · Facebook", url: "https://www.facebook.com/100064404620975/" },
+  { name: "Romanian Society for Byzantine Studies · Facebook", url: sources.srsb.facebook },
+  { name: "Dumbarton Oaks · Bluesky", url: sources.doaks.bluesky },
+  { name: "Mary Jaharis Center · Bluesky", url: sources["mary-jaharis-center"].links.Bluesky },
+  { name: "@byzantinepainting · Instagram", url: sources["byzantine-painting"].url },
+  { name: "@contemporarybyzantinepainting · Instagram", url: sources["byzantine-painting"].links["Contemporary Byzantine Painting"] },
 ];
-const sourceCardUrls = { "byzantine-legacy": "https://www.thebyzantinelegacy.com/" };
+const categories = [
+  { title: "Universities", icon: "university", cards: ["bogazici-byzantine-studies", "mainz-sciencecampus-byzantium"].map((id) => sources[id]) },
+  { title: "Research institutes", icon: "institute", cards: ["doaks", "mary-jaharis-center"].map((id) => sources[id]) },
+  { title: "Societies", icon: "society", cards: ["aieb", "spbs", "srsb", "oxford-byzantine-society"].map((id) => sources[id]) },
+  { title: "Podcasts", icon: "podcast", cards: ["byzantium-and-friends", "history-of-byzantium", "byzantine-time-traveller-podcast"].map((id) => sources[id]) },
+  { title: "Social media", icon: "social", cards: socialProfiles },
+];
 const sourceIcons = {
   university: "M9 29v-8a11 11 0 0 1 22 0v8h-5v-8a6 6 0 0 0-12 0v8H9Zm-2 2h26v2H7v-2ZM19 8h2v3h-2V8Z",
   institute: "M8 11c5-1 9 0 12 3 3-3 7-4 12-3v17c-5-1-9 0-12 3-3-3-7-4-12-3V11Zm11 5c-2-2-5-3-9-3v13c4 0 7 1 9 3V16Zm2 0v13c2-2 5-3 9-3V13c-4 0-7 1-9 3Zm-9 2c2 0 4 1 5 2v2c-1-1-3-2-5-2v-2Zm0 4c2 0 4 1 5 2v2c-1-1-3-2-5-2v-2Zm16-4v2c-2 0-4 1-5 2v-2c1-1 3-2 5-2Zm0 4v2c-2 0-4 1-5 2v-2c1-1 3-2 5-2Z",
@@ -346,11 +358,9 @@ const title = section === "issue" ? edition.title : labels[section];
     </div>}
     {section === "sources" && <div class="wrap prose sources-page">
       <h1>Sources</h1><p>The organizations, publications, and accounts behind our coverage.</p>
-      {categories.map(({ title, icon, ids }) => <section><h2>{title}</h2>
-        {ids.length ? <ul class="source-grid" role="list">{ids.map((id) => {
-          const source = sources[id];
-          return <li>
-            <a class="source-card" href={sourceCardUrls[id] || source.url} target="_blank" rel="noopener noreferrer">
+      {categories.map(({ title, icon, cards }) => <section><h2>{title}</h2>
+        <ul class="source-grid" role="list">{cards.map((source) => <li>
+            <a class="source-card" href={source.url} target="_blank" rel="noopener noreferrer">
               <svg aria-hidden="true" viewBox="0 0 40 40" fill="currentColor">
                 <path d="M12 2h16l10 10v16L28 38H12L2 28V12L12 2Z" fill="none" stroke="currentColor" />
                 <path d="m6 12 2 2-2 2-2-2 2-2Zm28 0 2 2-2 2-2-2 2-2ZM6 24l2 2-2 2-2-2 2-2Zm28 0 2 2-2 2-2-2 2-2ZM18 5l2-2 2 2-2 2-2-2Zm0 30 2-2 2 2-2 2-2-2Z" />
@@ -358,8 +368,7 @@ const title = section === "issue" ? edition.title : labels[section];
               </svg>
               <span>{source.name}</span>
             </a>
-          </li>;
-        })}</ul> : <p>Sources to be added.</p>}
+          </li>)}</ul>
       </section>)}
       <p class="source-invitation">Have another source in mind? <a href={`${root}contact/?topic=source#contact-form`}>Let us know.</a></p>
     </div>}
