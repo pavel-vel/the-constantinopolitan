@@ -55,12 +55,20 @@ const topicsFor = (item) => Object.entries(topicRules)
   .map(([topic]) => topic);
 const tag = { lecture: "Lecture", publication: "Publication", conference: "Conference", call: "Call for papers", podcast: "Podcast", announcement: "Announcement" };
 const categories = [
-  { title: "Universities", ids: [] },
-  { title: "Research institutes", ids: ["doaks", "mary-jaharis-center"] },
-  { title: "Societies", ids: ["aieb", "spbs", "srsb"] },
-  { title: "Podcasts", ids: ["byzantium-and-friends", "byzantine-time-traveller-podcast", "history-of-byzantium"] },
-  { title: "Social media", ids: ["spbs", "doaks", "byzantine-legacy", "byzantine-time-traveller", "byzantine-painting"] },
+  { title: "Universities", icon: "university", ids: [] },
+  { title: "Research institutes", icon: "institute", ids: ["doaks", "mary-jaharis-center"] },
+  { title: "Societies", icon: "society", ids: ["aieb", "spbs", "srsb"] },
+  { title: "Podcasts", icon: "podcast", ids: ["byzantium-and-friends", "byzantine-time-traveller-podcast", "history-of-byzantium"] },
+  { title: "Social media", icon: "social", ids: ["byzantine-legacy", "byzantine-painting"] },
 ];
+const sourceCardUrls = { "byzantine-legacy": "https://www.thebyzantinelegacy.com/" };
+const sourceIcons = {
+  university: "M9 29v-8a11 11 0 0 1 22 0v8h-5v-8a6 6 0 0 0-12 0v8H9Zm-2 2h26v2H7v-2ZM19 8h2v3h-2V8Z",
+  institute: "M8 11c5-1 9 0 12 3 3-3 7-4 12-3v17c-5-1-9 0-12 3-3-3-7-4-12-3V11Zm11 5c-2-2-5-3-9-3v13c4 0 7 1 9 3V16Zm2 0v13c2-2 5-3 9-3V13c-4 0-7 1-9 3Zm-9 2c2 0 4 1 5 2v2c-1-1-3-2-5-2v-2Zm0 4c2 0 4 1 5 2v2c-1-1-3-2-5-2v-2Zm16-4v2c-2 0-4 1-5 2v-2c1-1 3-2 5-2Zm0 4v2c-2 0-4 1-5 2v-2c1-1 3-2 5-2Z",
+  society: "M20 8c3 2 4 5 3 8 3-1 6 0 8 3-2 3-5 4-8 3 1 3 0 6-3 8-3-2-4-5-3-8-3 1-6 0-8-3 2-3 5-4 8-3-1-3 0-6 3-8Zm0 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-8-5 3-1 1 3-3 1-1-3Zm13-1 3 1-1 3-3-1 1-3ZM12 26l1-3 3 1-1 3-3-1Zm12-2 3-1 1 3-3 1-1-3Z",
+  podcast: "M10 10c5 0 4 5 2 7-2 3 0 8 3 10V15h10v12c3-2 5-7 3-10-2-2-3-7 2-7l2 2c-3 0-3 2-1 5 3 6-1 13-7 14h-8c-6-1-10-8-7-14 2-3 2-5-1-5l2-2Zm7 7v11h2V17h-2Zm4 0v11h2V17h-2Z",
+  social: "M7 11h18v12H14l-5 4v-4H7V11Zm4 4v2h10v-2H11Zm0 4v1h7v-1h-7Zm16-2h6v12h-2v4l-6-4h-8v-4h10v-8Z",
+};
 const labels = { home: "Home", news: "News", editions: "Magazine", sources: "Sources", about: "About", contact: "Contact Us", privacy: "Privacy Policy" };
 const searchIndex = [
   ...editions.map((issue) => ({
@@ -219,7 +227,14 @@ const title = section === "issue" ? edition.title : labels[section];
       <OnThisDay />
       <div class="follow-newsfeed" data-push-app-id={pushAppId} data-push-path={pushPath}>
         <button type="button" class="follow-button" aria-describedby="follow-conditions" disabled>Follow News</button>
-        <p id="follow-conditions">Browser alerts only when new links are added, up to two per day. Turn them off here anytime.</p>
+        <p id="follow-conditions">We’ll send you a browser notification when there are new links to explore in News, up to twice a day. Turn them off here anytime.</p>
+        <details class="follow-info">
+          <summary aria-label="How to enable browser notifications">i</summary>
+          <div class="follow-info-panel">
+            <p>Click Follow News and allow notifications when your browser asks. If alerts don’t appear, check that your browser can send notifications in your device settings.</p>
+            <p>In Brave, you may also need to turn on “Use Google services for push messaging” in Settings and restart Brave. Shields can block the notification service.</p>
+          </div>
+        </details>
         <p class="follow-status" role="status">{pushAppId ? "" : "Browser alerts aren’t enabled in this preview."}</p>
         <details class="follow-help" hidden>
           <summary>Help with browser alerts</summary>
@@ -240,22 +255,24 @@ const title = section === "issue" ? edition.title : labels[section];
       </details>)}
       </div>
     </div>}
-    {section === "sources" && <div class="wrap prose">
+    {section === "sources" && <div class="wrap prose sources-page">
       <h1>Sources</h1><p>The organizations, publications, and accounts behind our coverage.</p>
-      {categories.map(({ title, ids }) => <section><h2>{title}</h2>
-        {ids.length ? <ul>{ids.map((id) => {
+      {categories.map(({ title, icon, ids }) => <section><h2>{title}</h2>
+        {ids.length ? <ul class="source-grid" role="list">{ids.map((id) => {
           const source = sources[id];
-          const url = title === "Social media" ? source.bluesky || source.url : source.url;
           return <li>
-            <a href={url} target="_blank" rel="noopener noreferrer">{source.name}</a>
-            <p>{source.coverage}</p>
-            {source.links && <ul aria-label={`More from ${source.name}`}>
-              {Object.entries(source.links).map(([label, link]) => <li><a href={link} target="_blank" rel="noopener noreferrer">{label}</a></li>)}
-            </ul>}
+            <a class="source-card" href={sourceCardUrls[id] || source.url} target="_blank" rel="noopener noreferrer">
+              <svg aria-hidden="true" viewBox="0 0 40 40" fill="currentColor">
+                <path d="M12 2h16l10 10v16L28 38H12L2 28V12L12 2Z" fill="none" stroke="currentColor" />
+                <path d="m6 12 2 2-2 2-2-2 2-2Zm28 0 2 2-2 2-2-2 2-2ZM6 24l2 2-2 2-2-2 2-2Zm28 0 2 2-2 2-2-2 2-2ZM18 5l2-2 2 2-2 2-2-2Zm0 30 2-2 2 2-2 2-2-2Z" />
+                <path transform="translate(2 2) scale(.9)" fill-rule="evenodd" d={sourceIcons[icon]} />
+              </svg>
+              <span>{source.name}</span>
+            </a>
           </li>;
         })}</ul> : <p>Sources to be added.</p>}
       </section>)}
-      <a class="button" href={`${root}contact/`}>Suggest a source</a>
+      <p class="source-invitation">Have another source in mind? <a href={`${root}contact/?topic=source#contact-form`}>Let us know.</a></p>
     </div>}
     {section === "about" && <div class="wrap prose information-page">
       <h1>About</h1>
@@ -293,8 +310,8 @@ const title = section === "issue" ? edition.title : labels[section];
     </div>}
     {section === "contact" && <div class="wrap prose information-page">
       <h1>Contact Us</h1>
-      <p>Have a source we should follow, or something else on your mind? We’d like to hear from you.</p>
-      <form class="contact-form" method="POST" action="https://formspree.io/f/xgayyogr">
+      <p>Have something on your mind? We’d like to hear from you.</p>
+      <form id="contact-form" class="contact-form" method="POST" action="https://formspree.io/f/xgayyogr">
         <input type="hidden" name="_subject" value="New message for The Constantinopolitan" />
         <label for="contact-topic">Topic</label>
         <select id="contact-topic" name="topic">
@@ -435,6 +452,10 @@ const title = section === "issue" ? edition.title : labels[section];
     const contactSource = document.querySelector<HTMLElement>("#contact-source-url");
     const contactUrl = document.querySelector<HTMLInputElement>("#contact-url");
     if (contactTopic && contactSource && contactUrl) {
+      if (new URLSearchParams(location.search).get("topic") === "source") {
+        contactTopic.value = "Source suggestion";
+        contactTopic.selectedOptions[0].defaultSelected = true;
+      }
       const updateContactFields = () => {
         const suggestsSource = contactTopic.value === "Source suggestion";
         contactSource.toggleAttribute("data-expanded", suggestsSource);
