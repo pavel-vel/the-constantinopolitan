@@ -13,7 +13,6 @@ ACCOUNT_ID = "17841467294392058"
 SOURCES = (
     ("byzantine-painting", "byzantinepainting"),
     ("byzantine-painting", "contemporarybyzantinepainting"),
-    ("dai-istanbul", "dai_istanbul"),
 )
 
 
