@@ -1,4 +1,6 @@
 ---
+import AutomataOrnament from "./AutomataOrnament.astro";
+
 const timezone = "Europe/Sofia";
 const dayFormat = new Intl.DateTimeFormat("sv-SE", { timeZone: timezone, dateStyle: "short" });
 const now = new Date();
@@ -43,6 +45,7 @@ const subscribe = calendarId && !sample
   : undefined;
 ---
 {events.length > 0 && <aside class="on-this-day" data-on-this-day={timezone} aria-labelledby="anniversary-title" hidden={!days[today]}>
+  <span class="anniversary-ornament" aria-hidden="true"><AutomataOrnament /></span>
   <h2 id="anniversary-title">On this day</h2>
   {Object.entries(days).map(([day, entries]) => <div data-anniversary-day={day} hidden={day !== today}>
     <ul>{entries!.map((event) => <li><strong>{event.title}</strong>{event.description && <p>{event.description}</p>}</li>)}</ul>
@@ -65,4 +68,13 @@ const subscribe = calendarId && !sample
 
 <style>
   .on-this-day > a { font-size: .82rem; }
+  .anniversary-ornament {
+    position: absolute;
+    inset-inline-end: .75rem;
+    inset-block-end: .55rem;
+    z-index: -1;
+    opacity: .14;
+    pointer-events: none;
+  }
+  .anniversary-ornament :global(.automata-ornament) { width: clamp(3.75rem, 11vw, 6rem); }
 </style>

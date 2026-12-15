@@ -16,7 +16,10 @@ class PushTests(unittest.TestCase):
         old = [self.item("existing")]
         self.assertEqual(reserve([], old, old, self.day, "1"), [])
         batch, = reserve(
-            [], old, [*old, self.item("new"), self.item("before-archive", "2024")], self.day, "1"
+            [], old, [
+                *old, self.item("new"), self.item("before-archive", "2024"),
+                {**self.item("hidden"), "url": "https://bsky.app/profile/example/post/example"},
+            ], self.day, "1"
         )
         self.assertEqual(batch["items"], ["new"])
 

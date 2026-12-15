@@ -1,0 +1,135 @@
+<issue-reader hidden>
+  <button type="button" data-listen>Listen</button>
+  <span class="stop-control" data-stop-control inert>
+    <button type="button" data-stop>Stop</button>
+  </span>
+  <span class="visually-hidden" role="status"></span>
+</issue-reader>
+
+<style>
+  issue-reader:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    margin-bottom: .75rem;
+    font: 600 .8rem/1.35 system-ui, sans-serif;
+  }
+
+  button:is(:hover, :focus-visible) {
+    background: color-mix(in srgb, var(--rule) 25%, transparent);
+  }
+
+  [data-listen] {
+    min-width: 5rem;
+  }
+
+  .stop-control {
+    display: grid;
+    grid-template-columns: 0fr;
+    opacity: 0;
+    margin-inline-start: 0;
+    transition: grid-template-columns .2s ease, opacity .2s ease, margin-inline-start .2s ease;
+  }
+
+  .stop-control:not([inert]) {
+    grid-template-columns: 1fr;
+    opacity: 1;
+    margin-inline-start: .4rem;
+  }
+
+  .stop-control button {
+    min-width: 0;
+    overflow: hidden;
+    transition: padding-inline .2s ease, border-inline-width .2s ease;
+  }
+
+  .stop-control[inert] button {
+    padding-inline: 0;
+    border-inline-width: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stop-control, .stop-control button { transition: none; }
+  }
+</style>
+
+<script>
+  class IssueReader extends HTMLElement {
+    connectedCallback() {
+      if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return;
+
+      const article = this.closest("article");
+      const listen = this.querySelector<HTMLButtonElement>("[data-listen]");
+      const stop = this.querySelector<HTMLButtonElement>("[data-stop]");
+      const stopControl = this.querySelector<HTMLElement>("[data-stop-control]");
+      const status = this.querySelector("[role=status]");
+      if (!article || !listen || !stop || !stopControl || !status) return;
+
+      const chunks = Array.from(article.querySelectorAll("[data-read-aloud]"), (element) =>
+        element.textContent?.trim().match(/.{1,240}(?:\s|$)|.{1,240}/gs) ?? []
+      ).flat();
+      if (!chunks.length) return;
+
+      const speech = window.speechSynthesis;
+      let current: SpeechSynthesisUtterance | undefined;
+      let paused = false;
+
+      const reset = (message: string) => {
+        current = undefined;
+        paused = false;
+        listen.textContent = "Listen";
+        if (document.activeElement === stop) listen.focus();
+        stopControl.inert = true;
+        status.textContent = message;
+      };
+
+      const cancel = () => {
+        if (!current) return;
+        reset("Reading stopped.");
+        speech.cancel();
+      };
+
+      const read = (index: number) => {
+        if (index >= chunks.length) {
+          reset("Finished reading.");
+          return;
+        }
+
+        const utterance = new SpeechSynthesisUtterance(chunks[index]);
+        utterance.lang = document.documentElement.lang || "en";
+        utterance.onend = () => {
+          if (current === utterance) read(index + 1);
+        };
+        utterance.onerror = () => {
+          if (current === utterance) reset("Reading could not continue. Select Listen to try again.");
+        };
+        current = utterance;
+        speech.speak(utterance);
+      };
+
+      listen.addEventListener("click", () => {
+        if (!current) {
+          listen.textContent = "Pause";
+          stopControl.inert = false;
+          status.textContent = "Reading this issue.";
+          read(0);
+        } else if (paused) {
+          paused = false;
+          speech.resume();
+          listen.textContent = "Pause";
+          status.textContent = "Reading resumed.";
+        } else {
+          paused = true;
+          speech.pause();
+          listen.textContent = "Resume";
+          status.textContent = "Reading paused.";
+        }
+      });
+      stop.addEventListener("click", cancel);
+      window.addEventListener("pagehide", cancel);
+      this.hidden = false;
+    }
+  }
+
+  customElements.define("issue-reader", IssueReader);
+</script>

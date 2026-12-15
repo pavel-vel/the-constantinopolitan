@@ -305,15 +305,9 @@ def facebook_rss(body, source, page):
 
 
 def routes(today):
-    spbs_actor = "spbsuk.bsky.social"
-    doaks_actor = "dumbartonoaks.bsky.social"
-    mjc_actor = "mjcbac.bsky.social"
-    legacy_actor = "thebyzantinelegacy.bsky.social"
     return (
         ("aieb", "Congress announcements", AIEB, aieb_home),
         ("spbs", "News RSS", SPBS, spbs_rss),
-        ("spbs", "Public Bluesky", bluesky_url(spbs_actor),
-         lambda body: bluesky(body, spbs_actor, "spbs")),
         ("srsb", "Event listings", f"{SRSB}events/",
          lambda body: (entry for entry in srsb_events(body) if entry.event >= f"{today.year - 1}-01-01")),
         ("srsb", "Journal volumes", f"{SRSB}ebpb/",
@@ -322,12 +316,6 @@ def routes(today):
          lambda body: srsb_volumes(body, "Supplementa Études byzantines et post-byzantines", f"{SRSB}sebpb/")),
         ("doaks", "Current journal issue", DO_PAPERS, do_papers),
         ("doaks", "Byzantine Greek catalog", DO_BOOKS, do_books),
-        ("doaks", "Public Bluesky", bluesky_url(doaks_actor),
-         lambda body: bluesky(body, doaks_actor, "doaks")),
-        ("mary-jaharis-center", "Public Bluesky", bluesky_url(mjc_actor),
-         lambda body: bluesky(body, mjc_actor, "mary-jaharis-center")),
-        ("byzantine-legacy", "Public Bluesky", bluesky_url(legacy_actor),
-         lambda body: bluesky(body, legacy_actor, "byzantine-legacy")),
         ("byzantium-and-friends", "Podcast RSS", PODCAST_RSS,
          lambda body: islice(podcast_rss(body), 12)),
     ) + tuple(

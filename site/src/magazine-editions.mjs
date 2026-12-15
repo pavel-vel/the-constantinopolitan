@@ -33,6 +33,12 @@ export const editions = [
         paragraphs: [
           "Three conversations made good companions to the objects and buildings. Felege-Selam Solomon Yirga joined Byzantium & Friends to discuss Ethiopians in Roman Egypt and beyond, while Powee Celdran took up Eastern Roman medicine and hospitals. Marion Kruse’s conversation about the problems of edited volumes turned the focus to how scholarship reaches readers. Anyone who has hunted down one chapter in a many-authored book will recognise the terrain.",
         ],
+        spotifyEpisodes: [
+          {
+            url: "https://open.spotify.com/episode/6D3FVW2Ar4HinWYeOF02Lx",
+            title: "163. The problem with edited volumes, with Marion Kruse",
+          },
+        ],
         ids: ["9a70a6b8c59665c7d7ed", "7316b41b39805b1880bf", "fbf6052ff2f1de85fe71"],
       },
       {

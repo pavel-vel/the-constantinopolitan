@@ -1,0 +1,65 @@
+---
+import MediaPlaceholder from "./MediaPlaceholder.astro";
+
+interface Props {
+  url: string;
+  title?: string;
+}
+
+const { url, title = "Spotify episode" } = Astro.props;
+const episodeId = /^https:\/\/open\.spotify\.com\/episode\/([A-Za-z0-9]+)\/?(?:[?#].*)?$/.exec(url)?.[1];
+const episodeUrl = episodeId && `https://open.spotify.com/episode/${episodeId}`;
+---
+
+{episodeUrl && (
+  <div class="episode-player">
+    <div class="episode-frame" data-spotify-episode={episodeId} data-episode-title={title}>
+      <MediaPlaceholder />
+    </div>
+    <a href={episodeUrl} target="_blank" rel="noopener noreferrer">{title} ↗</a>
+  </div>
+)}
+
+<style>
+  .episode-player {
+    display: grid;
+    gap: .45rem;
+    margin-block: 1rem 1.5rem;
+    font: .85rem/1.45 system-ui, sans-serif;
+  }
+
+  .episode-frame {
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .episode-player > a {
+    justify-self: center;
+    text-align: center;
+  }
+
+  .episode-frame :global(iframe) {
+    display: block;
+    width: 100%;
+    border: 0;
+  }
+</style>
+
+<script>
+  import { whenExternalMediaAllowed } from "../external-media";
+
+  for (const player of document.querySelectorAll<HTMLElement>("[data-spotify-episode]")) {
+    const id = player.dataset.spotifyEpisode;
+    if (!id) continue;
+
+    whenExternalMediaAllowed(() => {
+      const frame = document.createElement("iframe");
+      frame.src = `https://open.spotify.com/embed/episode/${id}`;
+      frame.title = player.dataset.episodeTitle || "Spotify episode";
+      frame.height = "352";
+      frame.loading = "lazy";
+      frame.allow = "encrypted-media; fullscreen; picture-in-picture";
+      player.replaceChildren(frame);
+    });
+  }
+</script>

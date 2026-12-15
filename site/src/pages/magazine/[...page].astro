@@ -6,10 +6,13 @@ import sources from "../../../../data/sources.json";
 import { publishedEditions } from "../../magazine-editions.mjs";
 import SiteFooter from "../../components/SiteFooter.astro";
 import ThemeToggle from "../../components/ThemeToggle.astro";
+import ReaderSupport from "../../components/ReaderSupport.astro";
 import MediaPlaceholder from "../../components/MediaPlaceholder.astro";
 import MosaicLoader from "../../components/MosaicLoader.astro";
 import ExternalMediaLink from "../../components/ExternalMediaLink.astro";
 import ExternalMediaSettings from "../../components/ExternalMediaSettings.astro";
+import SpotifyEpisode from "../../components/SpotifyEpisode.astro";
+import IssueReader from "../../components/IssueReader.astro";
 import IssueExtras from "../../components/IssueExtras.astro";
 import IssueShare from "../../components/IssueShare.astro";
 import OnThisDay from "../../components/OnThisDay.astro";
@@ -51,7 +54,39 @@ const feedItems = archive.items.filter((item) => feedDate(item) >= "2026")
   .sort((a, b) => feedDate(b).localeCompare(feedDate(a)));
 const archiveMonths = Object.groupBy(feedItems, (item) => feedDate(item).slice(0, 7));
 archiveMonths[currentMonth] ??= [];
-const newsMonths = Object.entries(archiveMonths).sort(([a], [b]) => b.localeCompare(a));
+const matchesHost = (host, domain) => host === domain || host.endsWith(`.${domain}`);
+const platformFor = (url) => {
+  const host = new URL(url).hostname;
+  if (matchesHost(host, "bsky.app") || matchesHost(host, "bsky.social")) return "Bluesky";
+  if (matchesHost(host, "facebook.com") || host === "fb.watch" || host === "fb.com") return "Facebook";
+  if (matchesHost(host, "instagram.com")) return "Instagram";
+  if (matchesHost(host, "x.com") || matchesHost(host, "twitter.com") || host === "t.co") return "X";
+  if (matchesHost(host, "spotify.com")) return "Spotify";
+  return "Website";
+};
+const newsItems = feedItems.filter((item) => platformFor(item.url) !== "Bluesky");
+const newsArchiveMonths = Object.groupBy(newsItems, (item) => feedDate(item).slice(0, 7));
+newsArchiveMonths[currentMonth] ??= [];
+const newsMonths = Object.entries(newsArchiveMonths).sort(([a], [b]) => b.localeCompare(a));
+const addedFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+const monthNameFormat = new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" });
+
+function newsWeeks(month, items) {
+  const [year, monthNumber] = month.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  const monthName = monthNameFormat.format(new Date(Date.UTC(year, monthNumber - 1, 1)));
+  const byWeek = Object.groupBy(items, (item) => {
+    const date = feedDate(item);
+    const day = date.length === 10 ? Number(date.slice(8)) : 0;
+    return day > 0 ? Math.floor((day - 1) / 7) * 7 + 1 : 0;
+  });
+  return Object.entries(byWeek).sort(([a], [b]) => Number(b) - Number(a)).map(([start, entries]) => {
+    const first = Number(start);
+    const last = Math.min(first + 6, lastDay);
+    const label = !first ? "Date unspecified" : first === last ? `${first} ${monthName}` : `${first}–${last} ${monthName}`;
+    return { label, items: entries };
+  });
+}
 const issueMonth = edition?.slug;
 const issueMonthLabel = edition?.date;
 const issueYear = issueMonth?.slice(0, 4);
@@ -92,7 +127,7 @@ const searchIndex = [
     title: source.name, label: "Source", href: source.url, external: true,
     keywords: [source.fullName, source.coverage, ...Object.keys(source.links || {})].join(" "),
   })),
-  ...archive.items.map((item) => ({
+  ...archive.items.filter((item) => platformFor(item.url) !== "Bluesky").map((item) => ({
     title: item.title, label: tag[item.category] || item.category, href: item.url, external: true,
     keywords: [item.description, sources[item.source]?.name, ...topicsFor(item)].join(" "),
   })),
@@ -190,8 +225,8 @@ const title = section === "issue" ? edition.title : labels[section];
           <div class="edition-share-top"><IssueShare edition={edition} url={issueUrl} cover={coverImage} compact /></div>
           <div class="edition-head">
             <p class="label">Monthly edition · {edition.date}</p>
-            <h1>{edition.title}</h1>
-            <p class="deck">{edition.intro}</p>
+            <h1 data-read-aloud>{edition.title}</h1>
+            <p class="deck" data-read-aloud>{edition.intro}</p>
           </div>
           {featuredPost && <figure class="instagram">
             <div class="artwork-frame featured-placeholder" style={edition.imageAspect ? `--featured-image-aspect: ${edition.imageAspect}` : undefined} data-media-placeholder>
@@ -216,14 +251,17 @@ const title = section === "issue" ? edition.title : labels[section];
           </figure>}
         </header>
         <div class="edition-body">
+          <IssueReader />
           {edition.stories.map((story) => <section>
-            <h2>{story.title}</h2>
-            {story.paragraphs.map((paragraph) => <p>{paragraph}</p>)}
+            <h2 data-read-aloud>{story.title}</h2>
+            {story.paragraphs.map((paragraph) => <p data-read-aloud>{paragraph}</p>)}
+            {story.spotifyEpisodes?.map((episode) => <SpotifyEpisode {...episode} />)}
           </section>)}
           <IssueExtras edition={edition} items={archiveMonths[issueMonth] ?? []} sources={sources} />
           <p class="issue-sources"><a href={`${root}news/#month-${issueMonth}`}>Sources<span class="visually-hidden"> for {issueMonthLabel} in News</span></a></p>
           <IssueShare edition={edition} url={issueUrl} cover={coverImage} />
           <p class="issue-rights"><small>© {issueYear} Pavel Velichkov, writing for The Constantinopolitan. All rights reserved for original editorial material. Third-party material is credited to its respective rights holders. For reuse requests, <a href="mailto:theconstantinopolitan@gmail.com">contact the editor</a>.</small></p>
+          <ReaderSupport />
         </div>
       </article> : <section class="prose">
         <h1>Magazine</h1>
@@ -293,12 +331,16 @@ const title = section === "issue" ? edition.title : labels[section];
         <p data-update-view hidden>Links from this alert. <a href={`${root}news/`}>Show all news links</a></p>
       {newsMonths.map(([month, items]) => <details class="month" id={`month-${month}`} open={month === currentMonth}>
         <summary>{monthFormat.format(new Date(`${month}-01T00:00:00Z`))} <span class="month-count">{items.length}</span></summary>
-        {items.length ? <ul>
-          {items.map((item) => <li data-feed-id={item.id}>
+        {items.length ? newsWeeks(month, items).map((week, index) => <details class="news-week" open={index === 0}>
+          <summary>{week.label} <span class="month-count">{week.items.length}</span></summary>
+          <ul>{week.items.map((item) => <li data-feed-id={item.id}>
             <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
-            <span class="label">{sources[item.source]?.name || item.source}</span>
-          </li>)}
-        </ul> : <p>No links have been added this month yet.</p>}
+            <span class="news-item-meta">
+              {sources[item.source]?.name || item.source} · {platformFor(item.url)}
+              {/^\d{4}-\d{2}-\d{2}$/.test(item.first_seen ?? "") && <> · Added <time datetime={item.first_seen}>{addedFormat.format(new Date(item.first_seen))}</time></>}
+            </span>
+          </li>)}</ul>
+        </details>) : <p>No links have been added this month yet.</p>}
       </details>)}
       </div>
     </div>}
@@ -327,23 +369,7 @@ const title = section === "issue" ? edition.title : labels[section];
       <p>This is an independent, non-commercial project. The site runs without ads and gives everyone who cares about the Eastern Roman world one place to follow the field, with credit and links to the people behind the work.</p>
       <p><a href={`${root}news/`}>News</a> collects links from across the field as they’re published. <a href={`${root}news/#follow-news`}>Follow News</a> to get a browser notification when new links are added, up to twice a day.</p>
       <p><a href={latestIssuePath}>Magazine</a> brings the month’s developments together in an edited article, with links to the original sources if you want to read further. Every issue is free to read. <a href={`${latestIssuePath}#subscribe`}>Subscribe to the free newsletter</a> to get each monthly issue in your inbox and catch up in one reading.</p>
-      <details id="support" class="reader-support" data-reader-support>
-        <summary>Support the magazine</summary>
-        <div class="reader-support-panel">
-          <p>Optional tips help cover hosting and editorial work. Every issue is free to read.</p>
-          <template>
-            <div class="support-frame" data-mosaic-frame>
-              <MosaicLoader label="Loading Ko-fi" />
-              <iframe
-                src="https://ko-fi.com/theconstantinopolitan/?hidefeed=true&amp;widget=true&amp;embed=true"
-                title="Support The Constantinopolitan on Ko-fi"
-                height="576"
-              ></iframe>
-            </div>
-          </template>
-          <p><a href="https://ko-fi.com/theconstantinopolitan/" target="_blank" rel="noopener noreferrer">Open The Constantinopolitan on Ko-fi</a></p>
-        </div>
-      </details>
+      <ReaderSupport />
       <section>
         <h2>Site statistics</h2>
         <dl class="site-stats">
@@ -360,19 +386,20 @@ const title = section === "issue" ? edition.title : labels[section];
           <div><dt>Monthly visits</dt><dd class:list={["stat-value", { "stat-count": monthlyVisitCount !== undefined }]}>
             {monthlyVisitCount !== undefined ? monthlyVisitCount.toLocaleString("en") : analyticsBeacon ? "Count unavailable" : "Analytics haven’t launched"}
           </dd>{monthlyVisitCount !== undefined && <dd class="stat-note"><small>Past 30 days</small></dd>}</div>
-          <div><dt>News items in {monthFormat.format(new Date())}</dt><dd class="stat-value stat-count">{archiveMonths[currentMonth]?.length ?? 0}</dd></div>
+          <div><dt>News items in {monthFormat.format(new Date())}</dt><dd class="stat-value stat-count">{newsArchiveMonths[currentMonth]?.length ?? 0}</dd></div>
         </dl>
       </section>
     </div>}
     {section === "contact" && <div class="wrap prose information-page">
       <h1>Contact Us</h1>
-      <p>Have something on your mind? We’d like to hear from you.</p>
+      <p>Send us a message, suggest a source, or request a feature for The Constantinopolitan.</p>
       <form id="contact-form" class="contact-form" method="POST" action="https://formspree.io/f/xgayyogr">
         <input type="hidden" name="_subject" value="New message for The Constantinopolitan" />
         <label for="contact-topic">Topic</label>
         <select id="contact-topic" name="topic">
           <option value="General message">General message</option>
           <option value="Source suggestion">Suggest a source</option>
+          <option value="Feature request">Feature request</option>
         </select>
         <div class="contact-identity">
           <label for="contact-name">Name <small>(optional)</small>
@@ -481,9 +508,9 @@ const title = section === "issue" ? edition.title : labels[section];
       const items = [...feed.querySelectorAll<HTMLElement>("[data-feed-id]")];
       if (items.some((item) => ids.has(item.dataset.feedId || ""))) {
         for (const item of items) item.hidden = !ids.has(item.dataset.feedId || "");
-        for (const month of feed.querySelectorAll<HTMLDetailsElement>(".month")) {
-          month.hidden = !month.querySelector("[data-feed-id]:not([hidden])");
-          month.open = !month.hidden;
+        for (const group of feed.querySelectorAll<HTMLDetailsElement>(".month, .news-week")) {
+          group.hidden = !group.querySelector("[data-feed-id]:not([hidden])");
+          group.open = !group.hidden;
         }
         feed.querySelector<HTMLElement>("[data-update-view]")?.removeAttribute("hidden");
       }

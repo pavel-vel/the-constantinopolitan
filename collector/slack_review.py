@@ -257,7 +257,14 @@ def notify(slack, *, receipt):
         slack.post("The Constantinopolitan collection check completed. 0 new links were found.")
 
     for record in unsent:
-        record["message"] = slack.post(slack_link(record["item"]), record["thread"])
+        item = record["item"]
+        host = urlsplit(item["url"]).hostname or ""
+        platform = {
+            "facebook.com": "Facebook",
+            "instagram.com": "Instagram",
+            "bsky.app": "Bluesky",
+        }.get(host.removeprefix("www.").removeprefix("m."), "Web")
+        record["message"] = slack.post(f"*{platform}* · {slack_link(item)}", record["thread"])
         write_json(QUEUE, queue)
 
     for record in queue.values():

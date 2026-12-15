@@ -6,7 +6,7 @@ import os
 import subprocess
 from datetime import datetime, timezone
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urljoin
+from urllib.parse import urlencode, urljoin, urlsplit
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
@@ -23,10 +23,14 @@ def reserve(batches, old_items, new_items, day, run_id):
     if sum(batch["day"] == day for batch in batches) >= DAILY_LIMIT:
         return batches
     old_ids = {item["id"] for item in old_items}
-    ids = [
-        item["id"] for item in new_items
-        if item["id"] not in old_ids and (item["published"] or item["first_seen"]) >= "2026"
-    ]
+    ids = []
+    for item in new_items:
+        if item["id"] in old_ids or (item["published"] or item["first_seen"]) < "2026":
+            continue
+        host = urlsplit(item.get("url", "")).hostname or ""
+        if host in {"bsky.app", "bsky.social"} or host.endswith((".bsky.app", ".bsky.social")):
+            continue
+        ids.append(item["id"])
     if not ids:
         return batches
     return [*batches, {"id": str(uuid4()), "day": day, "run": run_id, "items": ids}]

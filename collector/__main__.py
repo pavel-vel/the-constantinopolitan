@@ -27,11 +27,9 @@ def main():
     inputs = routes(today) + instagram_routes(os.environ.get("INSTAGRAM_ACCESS_TOKEN"))
     for source, channel, request, parse in inputs:
         try:
-            # Social searches can legitimately return no matching posts.
             results = parse(request() if callable(request) else fetcher.get(request))
             found = list(islice(results, 4)) if channel.endswith("volumes") or channel.endswith("catalog") else list(results)
-            if channel != "Public Bluesky":
-                checked(found, channel)
+            checked(found, channel)
             entries.extend([entry.clean(sources) for entry in found])
             logging.info("%s / %s: %d items", source, channel, len(found))
         except (CollectionError, ValueError, TypeError, KeyError) as error:

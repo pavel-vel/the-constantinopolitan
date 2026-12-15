@@ -172,6 +172,10 @@ button, summary { cursor: pointer; }
 .month { border-bottom: 1px solid var(--rule); scroll-margin-top: 1rem; }
 .month summary { padding: .8rem 0; font-weight: bold; }
 .month-count { color: var(--accent); margin-left: .4rem; font: .78rem system-ui, sans-serif; }
+.news-week { margin-inline-start: .65rem; border-top: 1px solid var(--rule); }
+.news-week > summary { padding: .55rem .35rem; font-weight: 600; }
+.news-week[hidden] { display: none; }
+.news-item-meta { display: block; font-size: .8rem; }
 .month ul { padding-left: 1.35rem; margin-top: 0; }
 .month li { padding: .35rem 0; }
 .month li .label { display: block; margin-top: .12rem; }
@@ -398,14 +402,14 @@ footer nav { justify-content: center; }
 .gallery-track figcaption a { display: block; }
 .share-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: .75rem; align-items: center; }
 .gallery-controls[hidden], .share-actions [hidden], .on-this-day[hidden] { display: none; }
-.share-actions button { padding: .35rem .7rem; font: inherit; color: inherit; background: transparent; border: 1px solid var(--rule); cursor: pointer; }
+:is(.share-actions, issue-reader) button { padding: .35rem .7rem; font: inherit; color: inherit; background: transparent; border: 1px solid var(--rule); cursor: pointer; }
 .gallery-controls { position: absolute; inset: 0 0 auto; height: var(--gallery-height); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
 .gallery-controls button { display: grid; place-items: center; width: calc(var(--gallery-gutter) - .35rem); height: 2.75rem; border: 0; border-radius: 50%; background: transparent; color: var(--accent); pointer-events: auto; cursor: pointer; transition: background-color .18s ease, opacity .18s ease; }
 .gallery-controls button[aria-disabled="false"]:hover, .gallery-controls button:focus-visible { background: color-mix(in srgb, var(--rule) 35%, transparent); }
 .gallery-controls button[aria-disabled="true"] { opacity: .38; cursor: default; }
 .issue-list time { display: block; font-size: .85rem; }
 .issue-list li + li { margin-top: .5rem; }
-.on-this-day { border-left: 2px solid var(--rule); padding: .25rem 0 .25rem 1rem; margin-bottom: 1.75rem; font-size: .95rem; }
+.on-this-day { position: relative; isolation: isolate; overflow: clip; width: 100%; border: 1px solid var(--rule); padding: .9rem 1rem; margin-bottom: 1.75rem; font-size: .95rem; }
 .on-this-day h2 { margin: 0 0 .35rem; font-size: 1.3rem; }
 .on-this-day ul { list-style: none; padding: 0; margin: 0; }
 .on-this-day p { margin: .15rem 0 .35rem; }

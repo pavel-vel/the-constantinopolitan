@@ -1,0 +1,20 @@
+---
+import MosaicLoader from "./MosaicLoader.astro";
+---
+<details id="support" class="reader-support" data-reader-support>
+  <summary>Support the magazine</summary>
+  <div class="reader-support-panel">
+    <p>Optional tips help cover hosting and editorial work. Every issue is free to read.</p>
+    <template>
+      <div class="support-frame" data-mosaic-frame>
+        <MosaicLoader label="Loading Ko-fi" />
+        <iframe
+          src="https://ko-fi.com/theconstantinopolitan/?hidefeed=true&amp;widget=true&amp;embed=true"
+          title="Support The Constantinopolitan on Ko-fi"
+          height="576"
+        ></iframe>
+      </div>
+    </template>
+    <p><a href="https://ko-fi.com/theconstantinopolitan/" target="_blank" rel="noopener noreferrer">Open The Constantinopolitan on Ko-fi</a></p>
+  </div>
+</details>
