@@ -29,6 +29,152 @@
       "id": "c584d416213cd7a4158a",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797351595.862149",
+    "message": "1797351596.951249"
+  },
+  "006239bc419bd20b53ad": {
+    "item": {
+      "source": "mary-jaharis-center",
+      "title": "Representations of Female Experience in Pre-Modern Societies: A Global Perspective",
+      "category": "call",
+      "url": "https://maryjahariscenter.org/blog/representations-of-female-experience-in-pre-modern-societies-a-global-perspective",
+      "description": "Update shared by the Mary Jaharis Center.",
+      "published": "2026-12-15",
+      "event": null,
+      "id": "006239bc419bd20b53ad",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending",
+    "thread": "1797351595.862149",
+    "message": "1797351598.061779"
+  },
+  "03b70dad768841624a13": {
+    "item": {
+      "source": "mary-jaharis-center",
+      "title": "University of Michigan Special Collections Research Fellowships, 2027–2028",
+      "category": "announcement",
+      "url": "https://maryjahariscenter.org/blog/university-of-michigan-special-collections-research-fellowships-20272028",
+      "description": "Update shared by the Mary Jaharis Center.",
+      "published": "2026-12-15",
+      "event": null,
+      "id": "03b70dad768841624a13",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending",
+    "thread": "1797351595.862149",
+    "message": "1797351599.177059"
+  },
+  "13df4f8da9314eb7ce8e": {
+    "item": {
+      "source": "mary-jaharis-center",
+      "title": "2028–2029 British Academy Conference Scheme",
+      "category": "conference",
+      "url": "https://maryjahariscenter.org/blog/20282029-british-academy-conference-scheme",
+      "description": "Update shared by the Mary Jaharis Center.",
+      "published": "2026-12-15",
+      "event": null,
+      "id": "13df4f8da9314eb7ce8e",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending",
+    "thread": "1797351595.862149",
+    "message": "1797351600.253689"
+  },
+  "30907a509a239304545c": {
+    "item": {
+      "source": "mary-jaharis-center",
+      "title": "2027 Arts & Humanities Studentships, King’s College London",
+      "category": "announcement",
+      "url": "https://maryjahariscenter.org/blog/2027-arts-humanities-studentships-kings-college-london",
+      "description": "Update shared by the Mary Jaharis Center.",
+      "published": "2026-12-15",
+      "event": null,
+      "id": "30907a509a239304545c",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending",
+    "thread": "1797351595.862149",
+    "message": "1797351601.362639"
+  },
+  "9b983b0291d96945865e": {
+    "item": {
+      "source": "mary-jaharis-center",
+      "title": "Postdoctoral Research Associate in Classical Art and Archaeology, Princeton University",
+      "category": "announcement",
+      "url": "https://maryjahariscenter.org/blog/postdoctoral-research-associate-in-classical-art-and-archaeology-princeton-university",
+      "description": "Update shared by the Mary Jaharis Center.",
+      "published": "2026-12-15",
+      "event": null,
+      "id": "9b983b0291d96945865e",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending",
+    "thread": "1797351595.862149",
+    "message": "1797351602.445679"
+  },
+  "b46160ff70b6ee1e7237": {
+    "item": {
+      "source": "mary-jaharis-center",
+      "title": "Barcelona Past Networks Summer School",
+      "category": "announcement",
+      "url": "https://maryjahariscenter.org/blog/barcelona-past-networks-summer-school-2027",
+      "description": "Update shared by the Mary Jaharis Center.",
+      "published": "2026-12-15",
+      "event": null,
+      "id": "b46160ff70b6ee1e7237",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending",
+    "thread": "1797351595.862149",
+    "message": "1797351603.566189"
+  },
+  "cca7a928e5b8ce0f2818": {
+    "item": {
+      "source": "mary-jaharis-center",
+      "title": "Holy Mountain(s) in Byzantium and Beyond",
+      "category": "publication",
+      "url": "https://maryjahariscenter.org/blog/holy-mountains-in-byzantium-and-beyond",
+      "description": "Update shared by the Mary Jaharis Center.",
+      "published": "2026-12-15",
+      "event": null,
+      "id": "cca7a928e5b8ce0f2818",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending",
+    "thread": "1797351595.862149",
+    "message": "1797351604.656239"
+  },
+  "e6c95c3c08f12c622c54": {
+    "item": {
+      "source": "mary-jaharis-center",
+      "title": "RHS Workshop Grants",
+      "category": "conference",
+      "url": "https://maryjahariscenter.org/blog/rhs-workshop-grants-2027",
+      "description": "Update shared by the Mary Jaharis Center.",
+      "published": "2026-12-15",
+      "event": null,
+      "id": "e6c95c3c08f12c622c54",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending",
+    "thread": "1797351595.862149",
+    "message": "1797351605.757929"
+  },
+  "ecbda87df3a2fe9a4b95": {
+    "item": {
+      "source": "mary-jaharis-center",
+      "title": "Call for Sessions, 81st Annual International Conference, Society of Architectural Historians",
+      "category": "conference",
+      "url": "https://maryjahariscenter.org/blog/call-for-sessions-81st-annual-international-conference-society-of-architectural-historians",
+      "description": "Update shared by the Mary Jaharis Center.",
+      "published": "2026-12-15",
+      "event": null,
+      "id": "ecbda87df3a2fe9a4b95",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending",
+    "thread": "1797351595.862149",
+    "message": "1797351606.856319"
   }
 }
