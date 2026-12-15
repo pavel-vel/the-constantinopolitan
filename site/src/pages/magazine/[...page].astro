@@ -225,7 +225,7 @@ const title = section === "issue" ? edition.title : labels[section];
     {section === "news" && <div class="wrap prose newsfeed">
       <h1>News</h1>
       <OnThisDay />
-      <div class="follow-newsfeed" data-push-app-id={pushAppId} data-push-path={pushPath}>
+      <div id="follow-news" class="follow-newsfeed" data-push-app-id={pushAppId} data-push-path={pushPath}>
         <button type="button" class="follow-button" aria-describedby="follow-conditions" disabled>Follow News</button>
         <div class="follow-copy">
           <span id="follow-conditions">We’ll send you a browser notification when there are new links to explore in News, up to twice a day. Turn them off here anytime.</span>
@@ -300,12 +300,20 @@ const title = section === "issue" ? edition.title : labels[section];
       <section>
         <h2>Site statistics</h2>
         <dl class="site-stats">
-          <div><dt>Monthly newsletter subscribers</dt><dd>Newsletter sign-ups haven’t launched</dd></div>
-          <div><dt>News followers</dt><dd class:list={{ "stat-count": hasFollowerCount }}>{hasFollowerCount ? Number(followerCount).toLocaleString("en") : pushAppId ? "Count unavailable" : "Browser alerts haven’t launched"}</dd></div>
-          <div><dt>Monthly visits</dt><dd class:list={{ "stat-count": monthlyVisitCount !== undefined }}>
+          <div>
+            <dt>Newsletter subscribers</dt>
+            <dd class="stat-value">Sign-ups coming soon</dd>
+            <dd class="stat-action"><a href={`${latestIssuePath}#subscribe`}>Subscribe</a></dd>
+          </div>
+          <div>
+            <dt>News followers</dt>
+            <dd class:list={["stat-value", { "stat-count": hasFollowerCount }]}>{hasFollowerCount ? Number(followerCount).toLocaleString("en") : pushAppId ? "Count unavailable" : "Browser alerts haven’t launched"}</dd>
+            <dd class="stat-action"><a href={`${root}news/#follow-news`}>Follow the News</a></dd>
+          </div>
+          <div><dt>Monthly visits</dt><dd class:list={["stat-value", { "stat-count": monthlyVisitCount !== undefined }]}>
             {monthlyVisitCount !== undefined ? monthlyVisitCount.toLocaleString("en") : analyticsBeacon ? "Count unavailable" : "Analytics haven’t launched"}
-          </dd>{monthlyVisitCount !== undefined && <small>Past 30 days</small>}</div>
-          <div><dt>News items in {monthFormat.format(new Date())}</dt><dd class="stat-count">{archiveMonths[currentMonth]?.length ?? 0}</dd></div>
+          </dd>{monthlyVisitCount !== undefined && <dd class="stat-note"><small>Past 30 days</small></dd>}</div>
+          <div><dt>News items in {monthFormat.format(new Date())}</dt><dd class="stat-value stat-count">{archiveMonths[currentMonth]?.length ?? 0}</dd></div>
         </dl>
       </section>
     </div>}

@@ -135,10 +135,35 @@ button, summary { cursor: pointer; }
 .month ul { padding-left: 1.35rem; margin-top: 0; }
 .month li { padding: .35rem 0; }
 .month li .label { display: block; margin-top: .12rem; }
-.site-stats { display: grid; grid-template-columns: repeat(4, minmax(9.5rem, 1fr)); gap: .75rem; overflow-x: auto; }
-.site-stats div { padding: .75rem; border: 1px solid var(--rule); }
-.site-stats dt { font-weight: bold; }
-.site-stats dd { margin: .25rem 0 0; }
+.site-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(9.5rem, 1fr));
+  grid-template-rows: auto minmax(3rem, auto) minmax(2rem, auto);
+  gap: .45rem .75rem;
+  overflow-x: auto;
+}
+.site-stats > div {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  justify-items: center;
+  padding: .75rem;
+  border: 1px solid var(--rule);
+  text-align: center;
+}
+.site-stats dt { grid-row: 1; align-self: start; font-weight: bold; line-height: 1.3; }
+.site-stats dd { margin: 0; }
+.site-stats .stat-value { grid-row: 2; align-self: center; }
+.site-stats .stat-action,
+.site-stats .stat-note { grid-row: 3; align-self: end; }
+.stat-action a {
+  display: inline-block;
+  padding: .3rem .55rem;
+  border: 1px solid var(--rule);
+  font: 600 .75rem/1.3 system-ui, sans-serif;
+  text-decoration: none;
+}
+.stat-action a:hover, .stat-action a:focus-visible { border-color: var(--accent); }
 .stat-count { font-size: 1.8rem; line-height: 1.25; }
 .subscribe { padding: clamp(1rem, 4vw, 2.5rem); background: var(--issue-cover); }
 .demo-note { font-size: .9rem; }
