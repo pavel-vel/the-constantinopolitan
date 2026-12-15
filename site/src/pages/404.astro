@@ -1,0 +1,66 @@
+---
+import SiteFooter from "../components/SiteFooter.astro";
+import ThemeToggle from "../components/ThemeToggle.astro";
+import automata from "../automata.png?url";
+import "../magazine.css";
+
+const root = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/magazine/`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/png" sizes="256x256" href={automata} />
+    <title>Page not found | The Constantinopolitan</title>
+    <script is:inline>
+      try {
+        if (localStorage.getItem("constantinopolitan-theme") === "dark") {
+          document.documentElement.dataset.theme = "dark";
+        }
+      } catch {}
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <a class="wordmark" href={root}>The Constantinopolitan</a>
+    </header>
+    <main id="main" class="wrap missing-page">
+      <p class="error-code">404</p>
+      <h1>Page not found</h1>
+      <p>This page may have moved, or the link may be incorrect.</p>
+      <div class="recovery-links">
+        <a class="button" href={root}>Back to the Magazine</a>
+        <a href={`${root}news/`}>Browse News</a>
+      </div>
+    </main>
+    <ThemeToggle />
+    <SiteFooter root={root} />
+  </body>
+</html>
+
+<style>
+  .missing-page {
+    max-width: 46rem;
+    padding-block: clamp(2rem, 8vw, 6rem);
+    text-align: center;
+  }
+
+  .error-code {
+    color: var(--accent);
+    font: 700 1rem/1.5 system-ui, sans-serif;
+    letter-spacing: .12em;
+    margin: 0 0 .65rem;
+  }
+
+  .recovery-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: .75rem 1.25rem;
+    margin-top: 1.5rem;
+  }
+</style>
