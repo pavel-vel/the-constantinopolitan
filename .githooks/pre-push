@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+
+case "$2" in
+  https://github.com/pavel-vel/the-constantinopolitan.git) ;;
+  *) printf '%s\n' 'Push to the pavel-vel project remote only.' >&2; exit 1 ;;
+esac
+
+if [ "$(gh api user --hostname github.com --jq .login)" != pavel-vel ]; then
+  printf '%s\n' 'Push blocked. Use the pavel-vel GitHub account for this project.' >&2
+  exit 1
+fi
