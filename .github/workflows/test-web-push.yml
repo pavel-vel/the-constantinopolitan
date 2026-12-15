@@ -6,7 +6,11 @@ on:
       subscription_id:
         description: OneSignal web push subscription ID for the test browser
         type: string
-        required: true
+        required: false
+      report_only:
+        description: Check delivery of the latest test alert without sending another
+        type: boolean
+        default: false
 
 permissions: {}
 
@@ -15,36 +19,59 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     env:
+      REPORT_ONLY: ${{ inputs.report_only }}
       SUBSCRIPTION_ID: ${{ inputs.subscription_id }}
       PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
       ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
     steps:
-      - name: Send to the specified browser
+      - name: Send a test alert or check its delivery
         run: |
           python3 - <<'PY'
           import json
           import os
           from urllib.error import HTTPError
+          from urllib.parse import urlencode
           from urllib.request import Request, urlopen
           from uuid import UUID
 
+          app_id = os.environ["PUBLIC_ONESIGNAL_APP_ID"]
+          message = "Test alert. You’re following News."
+          api_url = "https://api.onesignal.com/notifications"
+          headers = {"Authorization": f"Key {os.environ['ONESIGNAL_REST_API_KEY']}",
+                     "Content-Type": "application/json"}
+
+          def call(url, payload=None):
+              data = json.dumps(payload).encode() if payload is not None else None
+              try:
+                  with urlopen(Request(url, data=data, headers=headers), timeout=30) as response:
+                      return json.load(response)
+              except HTTPError as error:
+                  raise SystemExit(f"OneSignal returned HTTP {error.code}.") from None
+
+          if os.environ["REPORT_ONLY"] == "true":
+              query = urlencode({"app_id": app_id, "limit": 20})
+              notifications = call(f"{api_url}?{query}")["notifications"]
+              test = next((alert for alert in notifications if (alert.get("contents") or {}).get("en") == message), None)
+              if not test:
+                  raise SystemExit("No recent test alert found.")
+              message_id = str(UUID(test["id"]))
+              report = call(f"{api_url}/{message_id}?{urlencode({'app_id': app_id})}")
+              for field in ("successful", "received", "remaining", "failed", "errored"):
+                  print(f"{field}: {report.get(field)}")
+              raise SystemExit(0)
+
+          if not os.environ["SUBSCRIPTION_ID"]:
+              raise SystemExit("A subscription ID is required to send a test alert.")
           subscription_id = str(UUID(os.environ["SUBSCRIPTION_ID"]))
           payload = {
-              "app_id": os.environ["PUBLIC_ONESIGNAL_APP_ID"],
+              "app_id": app_id,
               "include_subscription_ids": [subscription_id],
               "target_channel": "push",
               "headings": {"en": "The Constantinopolitan"},
-              "contents": {"en": "Test alert. You’re following News."},
+              "contents": {"en": message},
               "url": "https://pavel-vel.github.io/the-constantinopolitan/magazine/news/",
           }
-          request = Request("https://api.onesignal.com/notifications", data=json.dumps(payload).encode(),
-                            headers={"Authorization": f"Key {os.environ['ONESIGNAL_REST_API_KEY']}",
-                                     "Content-Type": "application/json"})
-          try:
-              with urlopen(request, timeout=30) as response:
-                  result = json.load(response)
-          except HTTPError as error:
-              raise SystemExit(f"OneSignal rejected the test alert (HTTP {error.code}).") from None
+          result = call(api_url, payload)
           if not result.get("id"):
               raise SystemExit("OneSignal did not accept the alert. Check that the subscription is active.")
           print("OneSignal accepted the test alert for the specified subscription.")
