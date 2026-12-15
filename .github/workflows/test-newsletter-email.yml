@@ -1,0 +1,59 @@
+name: Test newsletter email
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
+      ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+    steps:
+      - name: Send to the editorial test inbox only
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+          from uuid import NAMESPACE_URL, uuid5
+
+          inbox = "theconstantinopolitan@gmail.com"
+          payload = {
+              "app_id": os.environ["ONESIGNAL_APP_ID"],
+              "target_channel": "email",
+              "include_email_tokens": [inbox],
+              "email_from_name": "The Constantinopolitan",
+              "email_from_address": "editorial@theconstantinopolitan.com",
+              "email_reply_to_address": inbox,
+              "email_subject": "The Constantinopolitan newsletter test",
+              "email_body": (
+                  "<h1>The Constantinopolitan</h1>"
+                  "<p>This is a delivery test for the monthly Magazine newsletter.</p>"
+                  "<p>Replies go to the editorial inbox.</p>"
+                  '<p><a href="[unsubscribe_url]">Unsubscribe</a></p>'
+              ),
+              "idempotency_key": str(uuid5(NAMESPACE_URL, f"constantinopolitan-newsletter-test/{os.environ['GITHUB_RUN_ID']}")),
+          }
+          request = Request(
+              "https://api.onesignal.com/notifications",
+              data=json.dumps(payload).encode(),
+              headers={
+                  "Authorization": f"Key {os.environ['ONESIGNAL_API_KEY']}",
+                  "Content-Type": "application/json",
+              },
+          )
+          try:
+              with urlopen(request, timeout=30) as response:
+                  result = json.load(response)
+          except HTTPError as error:
+              detail = json.load(error).get("errors", [])
+              raise SystemExit(f"OneSignal rejected the test (HTTP {error.code}): {detail}") from None
+          if not result.get("id"):
+              raise SystemExit(f"No message ID returned: {result.get('errors', [])}")
+          print(f"OneSignal test message ID: {result['id']}")
+          PY
