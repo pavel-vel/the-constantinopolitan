@@ -31,7 +31,8 @@
     },
     "state": "rejected",
     "thread": "1797351595.862149",
-    "message": "1797351596.951249"
+    "message": "1797351596.951249",
+    "receipt_sent": true
   },
   "006239bc419bd20b53ad": {
     "item": {
@@ -47,7 +48,8 @@
     },
     "state": "approved",
     "thread": "1797351595.862149",
-    "message": "1797351598.061779"
+    "message": "1797351598.061779",
+    "receipt_sent": true
   },
   "03b70dad768841624a13": {
     "item": {
@@ -63,7 +65,8 @@
     },
     "state": "approved",
     "thread": "1797351595.862149",
-    "message": "1797351599.177059"
+    "message": "1797351599.177059",
+    "receipt_sent": true
   },
   "13df4f8da9314eb7ce8e": {
     "item": {
@@ -79,7 +82,8 @@
     },
     "state": "approved",
     "thread": "1797351595.862149",
-    "message": "1797351600.253689"
+    "message": "1797351600.253689",
+    "receipt_sent": true
   },
   "30907a509a239304545c": {
     "item": {
@@ -95,7 +99,8 @@
     },
     "state": "approved",
     "thread": "1797351595.862149",
-    "message": "1797351601.362639"
+    "message": "1797351601.362639",
+    "receipt_sent": true
   },
   "9b983b0291d96945865e": {
     "item": {
@@ -111,7 +116,8 @@
     },
     "state": "approved",
     "thread": "1797351595.862149",
-    "message": "1797351602.445679"
+    "message": "1797351602.445679",
+    "receipt_sent": true
   },
   "b46160ff70b6ee1e7237": {
     "item": {
@@ -127,7 +133,8 @@
     },
     "state": "approved",
     "thread": "1797351595.862149",
-    "message": "1797351603.566189"
+    "message": "1797351603.566189",
+    "receipt_sent": true
   },
   "cca7a928e5b8ce0f2818": {
     "item": {
@@ -143,7 +150,8 @@
     },
     "state": "approved",
     "thread": "1797351595.862149",
-    "message": "1797351604.656239"
+    "message": "1797351604.656239",
+    "receipt_sent": true
   },
   "e6c95c3c08f12c622c54": {
     "item": {
@@ -159,7 +167,8 @@
     },
     "state": "approved",
     "thread": "1797351595.862149",
-    "message": "1797351605.757929"
+    "message": "1797351605.757929",
+    "receipt_sent": true
   },
   "ecbda87df3a2fe9a4b95": {
     "item": {
@@ -175,7 +184,8 @@
     },
     "state": "approved",
     "thread": "1797351595.862149",
-    "message": "1797351606.856319"
+    "message": "1797351606.856319",
+    "receipt_sent": true
   },
   "0f897d45b0dc68093899": {
     "item": {
@@ -189,7 +199,9 @@
       "id": "0f897d45b0dc68093899",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361965.236839"
   },
   "110c20623c368e971b29": {
     "item": {
@@ -203,7 +215,9 @@
       "id": "110c20623c368e971b29",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361966.328589"
   },
   "16eca1ef417fd0e8ab18": {
     "item": {
@@ -217,7 +231,9 @@
       "id": "16eca1ef417fd0e8ab18",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361967.434059"
   },
   "20bd097a2a895cb2b6cf": {
     "item": {
@@ -231,7 +247,9 @@
       "id": "20bd097a2a895cb2b6cf",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361968.527219"
   },
   "25b8ed705c22b62a56f9": {
     "item": {
@@ -245,7 +263,9 @@
       "id": "25b8ed705c22b62a56f9",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361969.629189"
   },
   "2a824dbf296bc0267b4f": {
     "item": {
@@ -259,7 +279,9 @@
       "id": "2a824dbf296bc0267b4f",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361970.723409"
   },
   "45d9c6a98ce03bcecbc9": {
     "item": {
@@ -273,7 +295,9 @@
       "id": "45d9c6a98ce03bcecbc9",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361971.833669"
   },
   "47a0ef77bf2838b96b4e": {
     "item": {
@@ -287,7 +311,9 @@
       "id": "47a0ef77bf2838b96b4e",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361972.932689"
   },
   "4d3825e0da222392a789": {
     "item": {
@@ -301,7 +327,9 @@
       "id": "4d3825e0da222392a789",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361974.023519"
   },
   "5727c11cf7c96946887d": {
     "item": {
@@ -315,7 +343,9 @@
       "id": "5727c11cf7c96946887d",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361975.140219"
   },
   "5d8c39738b86f064d156": {
     "item": {
@@ -329,7 +359,9 @@
       "id": "5d8c39738b86f064d156",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361976.239089"
   },
   "7cfd50566ca970c7045a": {
     "item": {
@@ -343,7 +375,9 @@
       "id": "7cfd50566ca970c7045a",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361977.324929"
   },
   "8885f264f75d3767bccb": {
     "item": {
@@ -357,7 +391,9 @@
       "id": "8885f264f75d3767bccb",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361978.436759"
   },
   "8df45375707c6d195a73": {
     "item": {
@@ -371,7 +407,9 @@
       "id": "8df45375707c6d195a73",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361979.529499"
   },
   "95db4a5d962d86e74889": {
     "item": {
@@ -385,7 +423,9 @@
       "id": "95db4a5d962d86e74889",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361980.628229"
   },
   "98f05682647bdf949d5e": {
     "item": {
@@ -399,7 +439,9 @@
       "id": "98f05682647bdf949d5e",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361981.734529"
   },
   "9ac97942c3d02ad2405b": {
     "item": {
@@ -413,7 +455,9 @@
       "id": "9ac97942c3d02ad2405b",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361982.832679"
   },
   "a2e1bbc6e4d6114911ae": {
     "item": {
@@ -427,7 +471,9 @@
       "id": "a2e1bbc6e4d6114911ae",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361983.936889"
   },
   "a97153c2d4094a900488": {
     "item": {
@@ -441,7 +487,9 @@
       "id": "a97153c2d4094a900488",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361985.032289"
   },
   "bb54bea0d30ce193d8ab": {
     "item": {
@@ -455,7 +503,9 @@
       "id": "bb54bea0d30ce193d8ab",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361986.129729"
   },
   "c3bec7503c6e46f9b599": {
     "item": {
@@ -469,7 +519,9 @@
       "id": "c3bec7503c6e46f9b599",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361987.249519"
   },
   "dfc2978baba04896ffa0": {
     "item": {
@@ -483,7 +535,9 @@
       "id": "dfc2978baba04896ffa0",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361988.328339"
   },
   "f4bdf6ee3d1e25255b30": {
     "item": {
@@ -497,7 +551,9 @@
       "id": "f4bdf6ee3d1e25255b30",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361989.439479"
   },
   "fb3e4e11904b2def53b0": {
     "item": {
@@ -511,7 +567,9 @@
       "id": "fb3e4e11904b2def53b0",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361990.532279"
   },
   "fcb4dec61fdc45119e71": {
     "item": {
@@ -525,6 +583,8 @@
       "id": "fcb4dec61fdc45119e71",
       "first_seen": "2026-12-15"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797361964.162279",
+    "message": "1797361991.652339"
   }
 }
