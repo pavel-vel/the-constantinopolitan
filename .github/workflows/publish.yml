@@ -86,6 +86,7 @@ jobs:
         env:
           ASTRO_TELEMETRY_DISABLED: "1"
           NEWSFEED_FOLLOWER_COUNT: ${{ steps.followers.outputs.count }}
+          NEWSLETTER_SIGNUP_URL: ${{ vars.NEWSLETTER_SIGNUP_URL }}
           PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
           ON_THIS_DAY_CALENDAR_ID: ${{ vars.ON_THIS_DAY_CALENDAR_ID }}
           GOOGLE_CALENDAR_API_KEY: ${{ secrets.GOOGLE_CALENDAR_API_KEY }}

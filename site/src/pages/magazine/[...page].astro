@@ -27,6 +27,12 @@ const editions = publishedEditions();
 const { section, edition = editions[0] } = Astro.props;
 const analyticsBeacon = import.meta.env.PROD ? import.meta.env.CLOUDFLARE_WEB_ANALYTICS_BEACON : undefined;
 const monthlyVisitCount = section === "about" && analyticsBeacon ? await monthlyVisits() : undefined;
+const newsletterSignupUrl = import.meta.env.NEWSLETTER_SIGNUP_URL?.trim();
+const newsletterSignup = newsletterSignupUrl && URL.canParse(newsletterSignupUrl)
+  && new URL(newsletterSignupUrl).protocol === "https:" ? newsletterSignupUrl : undefined;
+const subscriberCount = import.meta.env.NEWSLETTER_SUBSCRIBER_COUNT ?? "";
+const hasSubscriberCount = Boolean(newsletterSignup) && /^\d+$/.test(subscriberCount);
+
 const followerCount = import.meta.env.NEWSFEED_FOLLOWER_COUNT ?? "";
 const hasFollowerCount = /^\d+$/.test(followerCount);
 const pushAppId = import.meta.env.PUBLIC_ONESIGNAL_APP_ID || "";
@@ -200,7 +206,14 @@ const title = section === "issue" ? edition.title : labels[section];
       {!redirectToLatest && <section id="subscribe" class="subscribe">
         <h2>Get the next edition</h2>
         <p>Get one email a month with the latest Magazine issue.</p>
-        <p class="demo-note">Mailing list sign-ups aren’t open in this demo.</p>
+        {newsletterSignup ? <form class="newsletter-form" action={newsletterSignup} method="post">
+          <label for="newsletter-email">Email address</label>
+          <div class="newsletter-form-fields">
+            <input id="newsletter-email" name="email" type="email" autocomplete="email" required />
+            <button type="submit" class="button">Subscribe</button>
+          </div>
+          <p>Free to subscribe. Confirm your email address to join. Unsubscribe from any issue.</p>
+        </form> : <p class="demo-note">Newsletter sign-ups are coming soon.</p>}
       </section>}
       {showIssue && <section class="editions" aria-labelledby="earlier-issues">
         <h2 id="earlier-issues">Earlier issues in {issueYear}</h2>
@@ -284,7 +297,8 @@ const title = section === "issue" ? edition.title : labels[section];
       <h1>About</h1>
       <p>The Constantinopolitan follows research, discoveries, and cultural coverage about the Eastern Roman Empire and its legacy.</p>
       <p>This is an independent, non-commercial project. The site runs without ads and gives everyone who cares about the Eastern Roman world one place to follow the field, with credit and links to the people behind the work.</p>
-      <p><a href={`${root}news/`}>News</a> collects links from across the field. The <a href={latestIssuePath}>Magazine</a> brings a month’s developments together in an edited article.</p>
+      <p><a href={`${root}news/`}>News</a> collects links from across the field as they’re published. <a href={`${root}news/#follow-news`}>Follow News</a> to get a browser notification when new links are added, up to twice a day.</p>
+      <p><a href={latestIssuePath}>Magazine</a> brings the month’s developments together in an edited article, with links to the original sources if you want to read further. Every issue is free to read. <a href={`${latestIssuePath}#subscribe`}>Subscribe to the free newsletter</a> to get each monthly issue in your inbox and catch up in one reading.</p>
       <details id="support" class="reader-support" data-reader-support>
         <summary>Support the magazine</summary>
         <div class="reader-support-panel">
@@ -307,7 +321,7 @@ const title = section === "issue" ? edition.title : labels[section];
         <dl class="site-stats">
           <div>
             <dt>Newsletter subscribers</dt>
-            <dd class="stat-value">Sign-ups coming soon</dd>
+            <dd class:list={["stat-value", { "stat-count": hasSubscriberCount }]}>{hasSubscriberCount ? Number(subscriberCount).toLocaleString("en") : newsletterSignup ? "Count unavailable" : "Sign-ups coming soon"}</dd>
             <dd class="stat-action"><a href={`${latestIssuePath}#subscribe`}>Subscribe</a></dd>
           </div>
           <div>

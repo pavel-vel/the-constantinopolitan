@@ -166,6 +166,20 @@ button, summary { cursor: pointer; }
 .stat-action a:hover, .stat-action a:focus-visible { border-color: var(--accent); }
 .stat-count { font-size: 1.8rem; line-height: 1.25; }
 .subscribe { padding: clamp(1rem, 4vw, 2.5rem); background: var(--issue-cover); }
+.newsletter-form label { display: block; margin-block-end: .3rem; }
+.newsletter-form-fields { display: flex; flex-wrap: wrap; gap: .55rem; }
+.newsletter-form input[type="email"] {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: .55rem .65rem;
+  border: 1px solid var(--field-border);
+  background: var(--field);
+  color: var(--ink);
+  font: inherit;
+}
+.newsletter-form .button { margin: 0; border: 1px solid transparent; }
+.newsletter-form p { font-size: .88rem; text-align: start; }
+
 .demo-note { font-size: .9rem; }
 .prose { max-width: 50rem; min-height: 55vh; }
 .information-page { max-width: 42rem; margin-inline: auto; }
@@ -275,8 +289,17 @@ footer nav { justify-content: center; }
 }
 
 .follow-newsfeed { margin: 1.25rem 0 1.5rem; }
-.follow-button { padding: .35rem .7rem; border: 1px solid var(--rule); background: transparent; font: 600 .85rem system-ui, sans-serif; }
-.follow-button:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
+.follow-button, .contact-form .button {
+  padding: .35rem .7rem;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--ink);
+  font: 600 .85rem/1.5 system-ui, sans-serif;
+}
+:is(.follow-button, .contact-form .button):is(:hover, :focus-visible):not(:disabled) {
+  color: var(--accent);
+  border-color: var(--accent);
+}
 .follow-button:disabled { cursor: default; opacity: .7; }
 .follow-newsfeed p { margin: .4rem 0; font-size: .88rem; }
 .follow-copy { position: relative; margin: .4rem 0; font-size: .88rem; }
@@ -474,7 +497,7 @@ footer nav { justify-content: center; }
 }
 .contact-form label input, #contact-source-url input { margin-top: .55rem; }
 .contact-form textarea { resize: vertical; }
-.contact-form .button { justify-self: start; margin-top: .45rem; border: 0; cursor: pointer; }
+.contact-form .button { justify-self: center; margin-top: .45rem; }
 
 .contact-source {
   display: grid;
