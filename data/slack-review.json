@@ -616,7 +616,7 @@
       "id": "255566e925c7c72bdfaf",
       "first_seen": "2026-12-15"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797375923.932249",
     "message": "1797375926.120399"
   },
@@ -872,7 +872,7 @@
       "id": "eb475e9f733b56689c69",
       "first_seen": "2026-12-15"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797375923.932249",
     "message": "1797375943.750099"
   }
