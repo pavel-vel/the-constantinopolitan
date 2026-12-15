@@ -101,16 +101,10 @@ const topicsFor = (item) => Object.entries(topicRules)
 const tag = { lecture: "Lecture", publication: "Publication", conference: "Conference", call: "Call for papers", podcast: "Podcast", announcement: "Announcement" };
 const socialProfiles = [
   { name: "The Byzantine Legacy · Facebook", url: sources["byzantine-legacy"].url },
-  { name: "The Byzantine Legacy · Bluesky", url: sources["byzantine-legacy"].links.Bluesky },
-  { name: "Byzantine Time Traveller · Facebook", url: sources["byzantine-time-traveller"].url },
-  { name: "SPBS · Facebook", url: sources.spbs.facebook },
-  { name: "SPBS · Bluesky", url: sources.spbs.bluesky },
-  { name: "The History of Byzantium listeners · Facebook", url: "https://www.facebook.com/100064404620975/" },
-  { name: "Romanian Society for Byzantine Studies · Facebook", url: sources.srsb.facebook },
-  { name: "Dumbarton Oaks · Bluesky", url: sources.doaks.bluesky },
-  { name: "Mary Jaharis Center · Bluesky", url: sources["mary-jaharis-center"].links.Bluesky },
   { name: "@byzantinepainting · Instagram", url: sources["byzantine-painting"].url },
   { name: "@contemporarybyzantinepainting · Instagram", url: sources["byzantine-painting"].links["Contemporary Byzantine Painting"] },
+  { name: "Byzantine Time Traveller · Facebook", url: sources["byzantine-time-traveller"].url },
+  { name: "SPBS · Facebook", url: sources.spbs.facebook },
 ];
 const categories = [
   { title: "Universities", icon: "university", cards: ["bogazici-byzantine-studies", "mainz-sciencecampus-byzantium"].map((id) => sources[id]) },

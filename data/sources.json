@@ -15,9 +15,8 @@
     "name": "SPBS",
     "fullName": "Society for the Promotion of Byzantine Studies",
     "url": "https://www.byzantium.ac.uk/",
-    "coverage": "Society news from RSS and selected announcements from its public Bluesky feed.",
-    "facebook": "https://www.facebook.com/TheByzantineSociety",
-    "bluesky": "https://bsky.app/profile/spbsuk.bsky.social"
+    "coverage": "Society news from RSS and original Facebook posts.",
+    "facebook": "https://www.facebook.com/TheByzantineSociety"
   },
   "srsb": {
     "name": "SRSB",
@@ -30,8 +29,7 @@
     "name": "Dumbarton Oaks",
     "fullName": "Dumbarton Oaks Research Library and Collection",
     "url": "https://www.doaks.org/",
-    "coverage": "Journal issues, Byzantine Greek books and selected updates from the institution’s public Bluesky feed.",
-    "bluesky": "https://bsky.app/profile/dumbartonoaks.bsky.social"
+    "coverage": "Journal issues and Byzantine Greek books."
   },
   "byzantium-and-friends": {
     "name": "Byzantium & Friends",
@@ -44,12 +42,11 @@
     "name": "Mary Jaharis Center",
     "fullName": "Mary Jaharis Center for Byzantine Art and Culture",
     "url": "https://maryjahariscenter.org/",
-    "coverage": "Blog, event, and news links from the Center’s public Bluesky feed, with editorial additions from its website.",
+    "coverage": "Editorial selections from the Center’s blog, events and news pages.",
     "links": {
       "Blog": "https://maryjahariscenter.org/blog/",
       "Events": "https://maryjahariscenter.org/events",
-      "News": "https://maryjahariscenter.org/news",
-      "Bluesky": "https://bsky.app/profile/mjcbac.bsky.social"
+      "News": "https://maryjahariscenter.org/news"
     }
   },
   "byzantine-legacy": {
@@ -58,8 +55,7 @@
     "url": "https://www.facebook.com/byzants",
     "coverage": "Original Facebook posts collected for editorial review.",
     "links": {
-      "Constantinople reference guide": "https://www.thebyzantinelegacy.com/constantinople",
-      "Bluesky": "https://bsky.app/profile/thebyzantinelegacy.bsky.social"
+      "Constantinople reference guide": "https://www.thebyzantinelegacy.com/constantinople"
     }
   },
   "byzantine-time-traveller": {
