@@ -29,7 +29,7 @@
       "id": "c584d416213cd7a4158a",
       "first_seen": "2026-12-15"
     },
-    "state": "pending",
+    "state": "rejected",
     "thread": "1797351595.862149",
     "message": "1797351596.951249"
   },
@@ -45,7 +45,7 @@
       "id": "006239bc419bd20b53ad",
       "first_seen": "2026-12-15"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797351595.862149",
     "message": "1797351598.061779"
   },
@@ -61,7 +61,7 @@
       "id": "03b70dad768841624a13",
       "first_seen": "2026-12-15"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797351595.862149",
     "message": "1797351599.177059"
   },
@@ -77,7 +77,7 @@
       "id": "13df4f8da9314eb7ce8e",
       "first_seen": "2026-12-15"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797351595.862149",
     "message": "1797351600.253689"
   },
@@ -93,7 +93,7 @@
       "id": "30907a509a239304545c",
       "first_seen": "2026-12-15"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797351595.862149",
     "message": "1797351601.362639"
   },
@@ -109,7 +109,7 @@
       "id": "9b983b0291d96945865e",
       "first_seen": "2026-12-15"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797351595.862149",
     "message": "1797351602.445679"
   },
@@ -125,7 +125,7 @@
       "id": "b46160ff70b6ee1e7237",
       "first_seen": "2026-12-15"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797351595.862149",
     "message": "1797351603.566189"
   },
@@ -141,7 +141,7 @@
       "id": "cca7a928e5b8ce0f2818",
       "first_seen": "2026-12-15"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797351595.862149",
     "message": "1797351604.656239"
   },
@@ -157,7 +157,7 @@
       "id": "e6c95c3c08f12c622c54",
       "first_seen": "2026-12-15"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797351595.862149",
     "message": "1797351605.757929"
   },
@@ -173,8 +173,358 @@
       "id": "ecbda87df3a2fe9a4b95",
       "first_seen": "2026-12-15"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797351595.862149",
     "message": "1797351606.856319"
+  },
+  "0f897d45b0dc68093899": {
+    "item": {
+      "source": "byzantine-time-traveller",
+      "title": "💠 4 Years Since... 40% Discount Promo for All 3 Byzantine Playing Cards!! * 🎉 It's already been 4 years since the ori...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid02NnuHFZzf5rCugjFhk3Uxzt9DtJkAZ1PfuK2fns43tZerk5Ykxqnz9cmf9DwQVSAel",
+      "description": "Original Facebook post.",
+      "published": "2026-12-01",
+      "event": null,
+      "id": "0f897d45b0dc68093899",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "110c20623c368e971b29": {
+    "item": {
+      "source": "byzantine-legacy",
+      "title": "“Colonne brûlée” by Vassilaki Kargopoulo (c. 1875) The Column of Constantine (Çemberlitaş) was commonly called “La Colon...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/byzants/posts/pfbid0GkmwT3DNAW6iZC3xBhRNzfDP4t9yP9NoMn3PNjCkfy4wK5o9qCuXgpApskypvtmxl",
+      "description": "Original Facebook post.",
+      "published": "2026-12-13",
+      "event": null,
+      "id": "110c20623c368e971b29",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "16eca1ef417fd0e8ab18": {
+    "item": {
+      "source": "byzantine-painting",
+      "title": "🖼️ A beautiful depiction of the Cypriot saint Spyridon, from the Monastery of Panagia Chrysokourdaliotissa in Cyprus.",
+      "category": "announcement",
+      "url": "https://www.instagram.com/p/Dg16XecAA_r/",
+      "description": "🖼️ A beautiful depiction of the Cypriot saint Spyridon, from the Monastery of Panagia Chrysokourdaliotissa in Cyprus. 👀 Besides its artistic mastery, this fresco is particularly interesting because it depicts the famous miracle of the tile, which Saint Spyridon is said to have performed during the First Ecumenical Council (Nicaea, 325). 🪨🔥💧 As the story goes, in an attempt to explain the nature o…",
+      "published": "2026-12-12",
+      "event": null,
+      "id": "16eca1ef417fd0e8ab18",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "20bd097a2a895cb2b6cf": {
+    "item": {
+      "source": "byzantine-painting",
+      "title": "(English below)",
+      "category": "announcement",
+      "url": "https://www.instagram.com/p/Dg5Aw59oqdj/",
+      "description": "(English below) Και ξανακοίταξα το σώμα εκείνο ν’ ανεβαίνει· είχανε μαζευτεί πολλοί, μερμήγκια, και τη χτυπούσαν με κοντάρια και δεν τη λαβώναν. Τώρα η κοιλιά της έλαμπε σαν το φεγγάρι και πίστευα πως ο ουρανός ήταν η μήτρα που την εγέννησε και την ξανάπαιρνε, μάνα και βρέφος. Τα πόδια της μείναν ακόμη μαρμαρένια και χάθηκαν· μια ανάληψη. Απόσπασμα απο το ποίημα \"Έγκωμη\" (προάστιο και δήμος της Λ…",
+      "published": "2026-12-13",
+      "event": null,
+      "id": "20bd097a2a895cb2b6cf",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "25b8ed705c22b62a56f9": {
+    "item": {
+      "source": "history-of-byzantium",
+      "title": "Fancy chatting this Sunday? We can speak live on 28th June at 5pm and 9.30pm BST 😊 I’m hosting two Zoom calls for those...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/permalink.php?id=100064404620975&story_fbid=pfbid02wgoWrBDPhXJTLD6R7Bm9rYEfBL4m5RWga6eYNoVXSLB9ftK53QnQCZApKL8vcESwl",
+      "description": "Original Facebook post.",
+      "published": "2026-06-25",
+      "event": null,
+      "id": "25b8ed705c22b62a56f9",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "2a824dbf296bc0267b4f": {
+    "item": {
+      "source": "byzantine-painting",
+      "title": "p. 557",
+      "category": "announcement",
+      "url": "https://www.instagram.com/p/DghRbTGgF-n/",
+      "description": "p. 557 🌏 After Europe and two Byzantine art exhibitions in the USA (see previous posts), it's time to cross the Pacific and travel to the other side of the world: Australia! 🏛️ There, at the Hellenic Museum in Melbourne, we find \"Divine Thresholds: Icons and the Orthodox Christian World\", a major exhibition dedicated to post-Byzantine icon painting. 🖼️ The exhibition, which opened earlier this ye…",
+      "published": "2026-12-04",
+      "event": null,
+      "id": "2a824dbf296bc0267b4f",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "45d9c6a98ce03bcecbc9": {
+    "item": {
+      "source": "byzantine-time-traveller",
+      "title": "Check out the latest article I wrote for Medievaling about the Anglo-Saxons in Byzantium's Varangian Guard!",
+      "category": "announcement",
+      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid02wbtUd4FXvTu47cpdmzDkBxeojMsg1LcvbqTMnMdaEVN4ZUdj3JndTSWYur4g5VTml",
+      "description": "Original Facebook post.",
+      "published": "2026-12-02",
+      "event": null,
+      "id": "45d9c6a98ce03bcecbc9",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "47a0ef77bf2838b96b4e": {
+    "item": {
+      "source": "spbs",
+      "title": "Dear friends, The call for papers for the international workshop \"The Slavonic Metaphrasis of Byzantine Compilation Li...",
+      "category": "call",
+      "url": "https://www.facebook.com/TheByzantineSociety/posts/pfbid02jmq9H8eRk7tL1PnFqkQAkzaSpUfcDZ16C5hZyVhwPRp5V23QLeQzVhmQbH8ARaiCl",
+      "description": "Original Facebook post.",
+      "published": "2026-12-14",
+      "event": null,
+      "id": "47a0ef77bf2838b96b4e",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "4d3825e0da222392a789": {
+    "item": {
+      "source": "byzantine-painting",
+      "title": "🟡 1300 YEARS AGO, in 726, Emperor Leo III ordered the removal of the image of Christ above the Chalke Gate. It would mark the beginning of the Iconomachy, one…",
+      "category": "announcement",
+      "url": "https://www.instagram.com/p/DgwtVTbAA2Y/",
+      "description": "🟡 1300 YEARS AGO, in 726, Emperor Leo III ordered the removal of the image of Christ above the Chalke Gate. It would mark the beginning of the Iconomachy, one of the most turbulent periods in Byzantine history. ...Or is it?! 🤔 🤩🤓 Follow me on this fascinating journey and discover a story rather different from the one we thought we knew! ☝🏼 A note on the scope: This is not intended to be an exhaus…",
+      "published": "2026-12-10",
+      "event": null,
+      "id": "4d3825e0da222392a789",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "5727c11cf7c96946887d": {
+    "item": {
+      "source": "spbs",
+      "title": "Dear friends, this week we look at the publication of the new issue of the Journal of Late Antiquity (fall 2026, volume...",
+      "category": "publication",
+      "url": "https://www.facebook.com/TheByzantineSociety/posts/pfbid0KYxEMEdndabeGALYVTygowBtQyYwRC22eLDp2rdzGbJhTMrzUBpEGyLCrd7xELTol",
+      "description": "Original Facebook post.",
+      "published": "2026-12-15",
+      "event": null,
+      "id": "5727c11cf7c96946887d",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "5d8c39738b86f064d156": {
+    "item": {
+      "source": "spbs",
+      "title": "Dear friends, This week we look at the publication of the English translation of the book 'Early Medieval Venice. The I...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/TheByzantineSociety/posts/pfbid02QHPxS5kAMMLLNv8jk49FwFXAmKt82knhDXaehqtbYbv741Lixj7KHoGJynJKZJjol",
+      "description": "Original Facebook post.",
+      "published": "2026-12-08",
+      "event": null,
+      "id": "5d8c39738b86f064d156",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "7cfd50566ca970c7045a": {
+    "item": {
+      "source": "spbs",
+      "title": "Dear friends, We would like to advertise a new seminar by the Institute of Historical Research of the National Hellenic...",
+      "category": "lecture",
+      "url": "https://www.facebook.com/TheByzantineSociety/posts/pfbid0pvQsLSzRLbR1MVrv7HPZCHgse8To3UbPxdGq9BpT1Adt5kgBJbZeuqJHTUM4wMhml",
+      "description": "Original Facebook post.",
+      "published": "2026-12-11",
+      "event": null,
+      "id": "7cfd50566ca970c7045a",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "8885f264f75d3767bccb": {
+    "item": {
+      "source": "byzantine-time-traveller",
+      "title": "💠 Podcast Episode 34- My Top 12 Byzantine Books for Your Holiday Reading List * 📖 For this episode of my podcast, I p...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid025ssJxErHP3PDLcxEnQjeYThCXXzSB3wse8wxkNGeezUQa9wPPMPRvmvAV1Yq2aNsl",
+      "description": "Original Facebook post.",
+      "published": "2026-12-14",
+      "event": null,
+      "id": "8885f264f75d3767bccb",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "8df45375707c6d195a73": {
+    "item": {
+      "source": "spbs",
+      "title": "Dear friends, We would like to advertise the call for papers for the Annual Conference of the Interdisciplinary Center...",
+      "category": "call",
+      "url": "https://www.facebook.com/TheByzantineSociety/posts/pfbid0UVox47P3KC3pXrLTHsDjz8aT4JQekFwcRvcGNXj4XWKE39SkjPGrnZVanYkbQGUYl",
+      "description": "Original Facebook post.",
+      "published": "2026-12-10",
+      "event": null,
+      "id": "8df45375707c6d195a73",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "95db4a5d962d86e74889": {
+    "item": {
+      "source": "history-of-byzantium",
+      "title": "Episode 355 - You Can’t Understand the Modern World without Byzantium How do you explain your strange interest in Byzant...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/permalink.php?id=100064404620975&story_fbid=pfbid0Xz4s1T9ef3b45gpGFYZvY1yFEsbLT3bQE4sm6Q2m8bkXMUuhP55tYKLt94DMyyoYl",
+      "description": "Original Facebook post.",
+      "published": "2026-06-25",
+      "event": null,
+      "id": "95db4a5d962d86e74889",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "98f05682647bdf949d5e": {
+    "item": {
+      "source": "history-of-byzantium",
+      "title": "Episode 353 – How did Romans become Greeks with Anthony Kaldellis A discussion with Professor Anthony Kaldellis about ho...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/permalink.php?id=100064404620975&story_fbid=pfbid02dgRiXJKjYSDeY1MtEyhgi79XSuYMZjgW6vFYDwTBWmV7VqxiUEyw9F1Jt411jKsMl",
+      "description": "Original Facebook post.",
+      "published": "2026-06-10",
+      "event": null,
+      "id": "98f05682647bdf949d5e",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "9ac97942c3d02ad2405b": {
+    "item": {
+      "source": "byzantine-legacy",
+      "title": "Temple of Athena, Hellenistic theater, and Late Antique church at the Ionian city Priene on the eastern coast of the Aeg...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/byzants/posts/pfbid0k3VnQMN7QbUSzKd1ikkdcRhHr9An1TusdmpzxpBzRwGRsuUT41DnwHnBxEheESml",
+      "description": "Original Facebook post.",
+      "published": "2026-12-15",
+      "event": null,
+      "id": "9ac97942c3d02ad2405b",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "a2e1bbc6e4d6114911ae": {
+    "item": {
+      "source": "byzantine-legacy",
+      "title": "Constantinopolitan Churches built by Justinian I in the 6th century The Churches of Holy Wisdom and Holy Peace - Hagia...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/byzants/posts/pfbid02Q5pZHqP9namP9PcKUCfgGzXQxHr7VEiZGiKTSft96LMj1gHXXL22KkKmCxA9FhTtl",
+      "description": "Original Facebook post.",
+      "published": "2026-12-09",
+      "event": null,
+      "id": "a2e1bbc6e4d6114911ae",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "a97153c2d4094a900488": {
+    "item": {
+      "source": "byzantine-time-traveller",
+      "title": "💠 The Story Behind the Byzantine Double-Headed Eagle * 🦅 The symbol many associate with the Byzantine or Eastern Roma...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid02i5eghhVwJPBDf1sjrjSZBewKL8MLmgfHxZBeAu3UfUkLVDofvyQDVJkGRBfWardQl",
+      "description": "Original Facebook post.",
+      "published": "2026-12-07",
+      "event": null,
+      "id": "a97153c2d4094a900488",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "bb54bea0d30ce193d8ab": {
+    "item": {
+      "source": "history-of-byzantium",
+      "title": "Episode 354: Final Questions I answer the final batch of questions which came in after 1453. They are mostly fun specul...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/permalink.php?id=100064404620975&story_fbid=pfbid02mrj4cFVqcUQ4CP7oYcF36eFqmBGrBqgyQQgtoXnkhSxTvo73LyYVPvGeNtNRZhwpl",
+      "description": "Original Facebook post.",
+      "published": "2026-06-18",
+      "event": null,
+      "id": "bb54bea0d30ce193d8ab",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "c3bec7503c6e46f9b599": {
+    "item": {
+      "source": "byzantine-legacy",
+      "title": "The Golden Gate was the grand ceremonial triumphal entrance at the southern end of Constantinople's walls. Used to celeb...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/byzants/posts/pfbid0h8q1SRALXksNwqeG5mkgSiPBJkUuhLLWsirUzLebqrBRSFjrHK5t2hqq9hhhMXegl",
+      "description": "Original Facebook post.",
+      "published": "2026-12-11",
+      "event": null,
+      "id": "c3bec7503c6e46f9b599",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "dfc2978baba04896ffa0": {
+    "item": {
+      "source": "byzantine-painting",
+      "title": "A beautiful drawing by my favorite Rallis Kopsidis, depicting the monk Georgios of Vatopedi, known as \"Monochiton\" (“the One-Tunic Monk”).",
+      "category": "announcement",
+      "url": "https://www.instagram.com/p/DgR8hhToCST/",
+      "description": "A beautiful drawing by my favorite Rallis Kopsidis, depicting the monk Georgios of Vatopedi, known as \"Monochiton\" (“the One-Tunic Monk”). 🗓️ 1957 🎨 Ink on paper 👨🏻‍🎨 Rallis Kopsidis #contemporarybyzantinepainting #greekart #byzantineart #ralliskopsidis #ράλληςκοψίδης",
+      "published": "2026-11-28",
+      "event": null,
+      "id": "dfc2978baba04896ffa0",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "f4bdf6ee3d1e25255b30": {
+    "item": {
+      "source": "byzantine-painting",
+      "title": "🥳 Happy name day to everyone named Andrew, Andrea and all their variations!",
+      "category": "announcement",
+      "url": "https://www.instagram.com/p/DgW7ABqIHVD/",
+      "description": "🥳 Happy name day to everyone named Andrew, Andrea and all their variations! 🖼️ This special icon, which is of course by Father Stamatis Skliris, bears the unusual inscription: “Saint Andrew, Shortly Before His Martyrdom”! #contemporarybyzantinepainting #byzantineart #modernicon #greekart #stamatisskliris",
+      "published": "2026-11-30",
+      "event": null,
+      "id": "f4bdf6ee3d1e25255b30",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "fb3e4e11904b2def53b0": {
+    "item": {
+      "source": "history-of-byzantium",
+      "title": "For those interested in the potential collision between history podcasts and AI - Gary Girod of The French History Podca...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/permalink.php?id=100064404620975&story_fbid=pfbid029qY5ZDRDuBjEbLuwXMos5Ba3gscqq8ieY6QxCAcuLpMxVfB5Kn6hL5NWk5ifn8Ufl",
+      "description": "Original Facebook post.",
+      "published": "2026-09-17",
+      "event": null,
+      "id": "fb3e4e11904b2def53b0",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "fcb4dec61fdc45119e71": {
+    "item": {
+      "source": "byzantine-time-traveller",
+      "title": "Check out this new interesting video for beginners on Byzantine history!!",
+      "category": "announcement",
+      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid0TWFot4ziDutsQPdpHFM4Ep3Jc854wuhLNN6goyzy1hDsVXtvgtpQQKb2ySuxZcpMl",
+      "description": "Original Facebook post.",
+      "published": "2026-12-08",
+      "event": null,
+      "id": "fcb4dec61fdc45119e71",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
   }
 }
