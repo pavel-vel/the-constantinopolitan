@@ -40,9 +40,6 @@ if (sample) {
   }
 }
 const days = Object.groupBy(events, (event) => event.day);
-const subscribe = calendarId && !sample
-  ? `https://calendar.google.com/calendar/u/0?cid=${encodeURIComponent(Buffer.from(calendarId).toString("base64"))}`
-  : undefined;
 ---
 {events.length > 0 && <aside class="on-this-day" data-on-this-day={timezone} aria-labelledby="anniversary-title" hidden={!days[today]}>
   <span class="anniversary-ornament" aria-hidden="true"><AutomataOrnament /></span>
@@ -50,7 +47,6 @@ const subscribe = calendarId && !sample
   {Object.entries(days).map(([day, entries]) => <div data-anniversary-day={day} hidden={day !== today}>
     <ul>{entries!.map((event) => <li><strong>{event.title}</strong>{event.description && <p>{event.description}</p>}</li>)}</ul>
   </div>)}
-  {subscribe && <a href={subscribe} target="_blank" rel="noopener noreferrer">Follow this calendar</a>}
 </aside>}
 <script>
   document.querySelectorAll<HTMLElement>("[data-on-this-day]").forEach((section) => {
