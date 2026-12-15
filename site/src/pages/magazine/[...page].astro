@@ -15,6 +15,7 @@ import IssueShare from "../../components/IssueShare.astro";
 import OnThisDay from "../../components/OnThisDay.astro";
 import automata from "../../automata.png?url";
 import { monthlyVisits } from "../../monthly-visits";
+import { externalMediaPreferenceKey } from "../../external-media";
 import "../../magazine.css";
 
 export function getStaticPaths() {
@@ -110,7 +111,11 @@ const title = section === "issue" ? edition.title : labels[section];
   <meta charset="utf-8" />
   <link rel="icon" type="image/png" sizes="256x256" href={automata} />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <style is:inline>@view-transition { navigation: auto; }</style>
+  <style is:inline>
+    @view-transition { navigation: auto; }
+    html:not([data-ask-external-media]) [data-early-notice] { display: none; }
+  </style>
+  {section !== "privacy" && <link rel="expect" href="#external-media-notice" blocking="render" />}
   <meta name="description" content={showIssue ? edition.intro : "A monthly review of the Eastern Roman world."} />
   {redirectToLatest && <>
     <link rel="canonical" href={new URL(latestIssuePath, Astro.site)} />
@@ -128,7 +133,10 @@ const title = section === "issue" ? edition.title : labels[section];
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="The Constantinopolitan masthead, mechanical bird emblem, and a mosaic detail" />
   </>}
-  <script is:inline>
+  <script is:inline define:vars={{ externalMediaPreferenceKey }}>
+    let mediaChoice;
+    try { mediaChoice = localStorage.getItem(externalMediaPreferenceKey); } catch {}
+    document.documentElement.toggleAttribute("data-ask-external-media", mediaChoice !== "allow" && mediaChoice !== "block");
     try {
       if (localStorage.getItem("constantinopolitan-theme") === "dark") {
         document.documentElement.dataset.theme = "dark";
@@ -173,7 +181,7 @@ const title = section === "issue" ? edition.title : labels[section];
         <p>A monthly review of the Eastern Roman world</p>
         <a class="button" href={latestIssuePath}>Read the latest</a>
       </div>
-      <ExternalMediaSettings notice splash />
+      <ExternalMediaSettings notice splash early />
       <ThemeToggle splash />
     </section>}
     {(section === "editions" || section === "issue") && <div class="wrap">
@@ -422,7 +430,7 @@ const title = section === "issue" ? edition.title : labels[section];
 
   </main>
   {section !== "home" && <ThemeToggle />}
-  {section !== "privacy" && section !== "home" && <ExternalMediaSettings notice />}
+  {section !== "privacy" && section !== "home" && <ExternalMediaSettings notice early />}
   <SiteFooter root={root} />
   <script>
     import { whenExternalMediaAllowed } from "../../external-media";

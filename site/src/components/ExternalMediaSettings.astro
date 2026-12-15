@@ -1,8 +1,8 @@
 ---
-const { notice = false, splash = false } = Astro.props;
+const { notice = false, splash = false, early = false } = Astro.props;
 const privacyUrl = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/magazine/privacy/#external-media`;
 ---
-<aside class:list={["external-media-settings", { "external-media-notice": notice, "splash-media-notice": splash }]} aria-label="External media" data-external-media-settings data-notice={notice ? "" : undefined} hidden>
+<aside class:list={["external-media-settings", { "external-media-notice": notice, "splash-media-notice": splash }]} aria-label="External media" data-external-media-settings id={notice ? "external-media-notice" : undefined} data-notice={notice ? "" : undefined} data-early-notice={early ? "" : undefined} hidden={!early}>
   {notice && <p>Allow external media to see the artwork and listen to the podcasts. <a href={privacyUrl}>Privacy Policy</a></p>}
   <div class="external-media-actions">
     <button type="button" data-media-choice="allow">{notice ? "Allow" : "Allow external media"}</button>
