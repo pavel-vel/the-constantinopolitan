@@ -56,7 +56,7 @@
     "name": "The Byzantine Legacy",
     "fullName": "The Byzantine Legacy",
     "url": "https://www.facebook.com/byzants",
-    "coverage": "Original posts from the publisher’s public Bluesky feed, with Facebook as the primary directory link.",
+    "coverage": "Original posts from the publisher’s Facebook and Bluesky feeds collected for editorial review.",
     "links": {
       "Constantinople reference guide": "https://www.thebyzantinelegacy.com/constantinople",
       "Bluesky": "https://bsky.app/profile/thebyzantinelegacy.bsky.social"
@@ -66,7 +66,7 @@
     "name": "Byzantine Time Traveller",
     "fullName": "Byzantine Time Traveller by Powee Celdran",
     "url": "https://www.facebook.com/ByzantineTimeTraveller/",
-    "coverage": "Only announcements promoting the creator’s own products are eligible for the Newsfeed. Links are selected by hand.",
+    "coverage": "Only announcements promoting the creator’s own products are eligible for the Newsfeed. Links are selected by the editor in Slack.",
     "links": {
       "Podcast on Spotify": "https://open.spotify.com/show/55nIMb4CILq6qWk1JZZYq1"
     }
@@ -81,7 +81,7 @@
     "name": "The History of Byzantium",
     "fullName": "The History of Byzantium",
     "url": "https://open.spotify.com/show/2APexkhnuepwYbPhbrq3Mm",
-    "coverage": "Honorary mention. Browse past episodes on Spotify."
+    "coverage": "Browse past episodes on Spotify. Posts from the podcast listeners Facebook Page are collected for editorial review."
   },
   "byzantine-painting": {
     "name": "@byzantinepainting",

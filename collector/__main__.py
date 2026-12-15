@@ -1,10 +1,12 @@
 import argparse
 import logging
+import os
 from datetime import datetime, timezone
 from itertools import islice
 
 from .adapters import checked, routes
 from .archive import DATA, Entry, merge, read_json, write_json
+from .instagram import instagram_routes
 from .transport import CollectionError, Fetcher
 
 
@@ -22,11 +24,11 @@ def main():
     today = datetime.now(timezone.utc).date()
     fetcher = Fetcher()
     entries, failures = [], 0
-    inputs = routes(today)
-    for source, channel, url, parse in inputs:
+    inputs = routes(today) + instagram_routes(os.environ.get("INSTAGRAM_ACCESS_TOKEN"))
+    for source, channel, request, parse in inputs:
         try:
             # Social searches can legitimately return no matching posts.
-            results = parse(fetcher.get(url))
+            results = parse(request() if callable(request) else fetcher.get(request))
             found = list(islice(results, 4)) if channel.endswith("volumes") or channel.endswith("catalog") else list(results)
             if channel != "Public Bluesky":
                 checked(found, channel)

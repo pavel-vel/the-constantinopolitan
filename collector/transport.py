@@ -14,6 +14,7 @@ HOSTS = {
     "feed.podbean.com",
     "www.dopapers.org",
     "public.api.bsky.app",
+    "rss.app",
     "srsb.ro",
     "www.byzantium.ac.uk",
 }

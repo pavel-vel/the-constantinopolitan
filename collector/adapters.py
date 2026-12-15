@@ -1,8 +1,9 @@
 import json
 import re
 from datetime import date, datetime
+from functools import partial
 from itertools import islice
-from urllib.parse import quote, urlencode, urljoin, urlsplit
+from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit
 
 import feedparser
 from bs4 import BeautifulSoup
@@ -267,6 +268,42 @@ def bluesky(body, actor, source):
                         "Original post by The Byzantine Legacy on Bluesky.", published)
 
 
+FACEBOOK_FEEDS = (
+    ("byzantine-legacy", "byzants", "f9eJMwbehZgYhpu3"),
+    ("byzantine-time-traveller", "ByzantineTimeTraveller", "RFRtfwz2cPsn98dJ"),
+    ("spbs", "TheByzantineSociety", "x84qJ97fd4bXo2JD"),
+    ("history-of-byzantium", "100064404620975", "UupD5ORA78qDpewh"),
+)
+
+
+def facebook_rss(body, source, page):
+    post_path = re.compile(rf"/{re.escape(page)}/posts/[A-Za-z0-9]+/?", re.I)
+    feed = feedparser.parse(body)
+    for item in feed.entries:
+        link = urlsplit(item.get("link", ""))
+        published = item.get("published_parsed")
+        if (link.scheme != "https"
+                or link.netloc not in {"facebook.com", "m.facebook.com", "www.facebook.com"}
+                or not published):
+            continue
+        if post_path.fullmatch(link.path):
+            url = f"https://www.facebook.com{link.path.rstrip('/')}"
+        elif page.isdecimal() and link.path == "/permalink.php":
+            query = parse_qs(link.query)
+            post_ids = query.get("story_fbid", [])
+            if query.get("id") != [page] or len(post_ids) != 1 or not re.fullmatch(r"[A-Za-z0-9]+", post_ids[0]):
+                continue
+            url = "https://www.facebook.com/permalink.php?" + urlencode({"id": page, "story_fbid": post_ids[0]})
+        else:
+            continue
+        title = text(BeautifulSoup(item.get("title", ""), "html.parser"))
+        if not title:
+            continue
+        category = category_for(title) if source == "spbs" else "announcement"
+        yield Entry(source, title[:400], category, url,
+                    "Original Facebook post.", date(*published[:3]).isoformat())
+
+
 def routes(today):
     spbs_actor = "spbsuk.bsky.social"
     doaks_actor = "dumbartonoaks.bsky.social"
@@ -293,4 +330,8 @@ def routes(today):
          lambda body: bluesky(body, legacy_actor, "byzantine-legacy")),
         ("byzantium-and-friends", "Podcast RSS", PODCAST_RSS,
          lambda body: islice(podcast_rss(body), 12)),
+    ) + tuple(
+        (source, "Facebook RSS", f"https://rss.app/feeds/{feed_id}.xml?date={today.isoformat()}",
+         partial(facebook_rss, source=source, page=page))
+        for source, page, feed_id in FACEBOOK_FEEDS
     )
