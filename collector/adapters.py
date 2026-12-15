@@ -2,7 +2,6 @@ import json
 import re
 from datetime import date, datetime
 from functools import partial
-from itertools import islice
 from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit
 
 import feedparser
@@ -17,7 +16,6 @@ SPBS = "https://www.byzantium.ac.uk/feed/"
 SRSB = "https://srsb.ro/"
 DO_PAPERS = "https://www.dopapers.org/for-readers/current-issue"
 DO_BOOKS = "https://domedieval.org/volumes/byzantine-greek/"
-PODCAST_RSS = "https://feed.podbean.com/byzantiumandfriends/feed.xml"
 MONTH = r"January|February|March|April|May|June|July|August|September|October|November|December"
 ENGLISH_DATE = re.compile(rf"({MONTH})\s+(\d{{1,2}})(?:\s*[–-]\s*\d{{1,2}})?,\s*(\d{{4}})", re.I)
 BOOK_DATE = re.compile(rf"\b({MONTH})\s+(\d{{4}})", re.I)
@@ -316,8 +314,6 @@ def routes(today):
          lambda body: srsb_volumes(body, "Supplementa Études byzantines et post-byzantines", f"{SRSB}sebpb/")),
         ("doaks", "Current journal issue", DO_PAPERS, do_papers),
         ("doaks", "Byzantine Greek catalog", DO_BOOKS, do_books),
-        ("byzantium-and-friends", "Podcast RSS", PODCAST_RSS,
-         lambda body: islice(podcast_rss(body), 12)),
     ) + tuple(
         (source, "Facebook RSS", f"https://rss.app/feeds/{feed_id}.xml?date={today.isoformat()}",
          partial(facebook_rss, source=source, page=page))

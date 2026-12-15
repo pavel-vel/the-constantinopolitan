@@ -29,7 +29,7 @@ Astro serves the project under `/the-constantinopolitan/` locally and on GitHub 
 
 ## Dark preview
 
-The [dark preview](https://pavel-vel.github.io/the-constantinopolitan/preview/) adds a Podcasts filter and features *Byzantium & Friends*. The collector reads its [Podbean RSS feed](https://feed.podbean.com/byzantiumandfriends/feed.xml) on the normal schedule. Episode links open the publisher’s episode pages. The official Spotify show player loads when opened in the preview.
+The [dark preview](https://pavel-vel.github.io/the-constantinopolitan/preview/) adds a Podcasts filter and features *Byzantium & Friends*. To add a new episode to News, post its individual Spotify link in `#newsfeed` and react with ✅. The official Spotify show player loads when opened in the preview.
 
 Edit `data/artwork.json` to change the Instagram selection. The preview chooses one public post each UTC day and loads Instagram’s own embed as it comes into view. Test new post links with Instagram oEmbed before adding them.
 
