@@ -56,7 +56,9 @@ jobs:
       - name: Collect source updates
         env:
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
-        run: python -m collector
+        run: |
+          python -m collector
+          echo "NEWS_COLLECTION_CHECKED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
       - name: Apply individual Slack decisions
         env:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}

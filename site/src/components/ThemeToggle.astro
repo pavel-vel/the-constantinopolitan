@@ -44,3 +44,19 @@ const { splash = false } = Astro.props;
   .splash-theme-toggle svg { width: 1.55rem; height: 1.55rem; }
   .splash-theme-toggle:hover { background: #fff7e81a; }
 </style>
+
+<script>
+  const page = document.documentElement;
+  for (const toggle of document.querySelectorAll<HTMLButtonElement>(".theme-toggle")) {
+    toggle.setAttribute("aria-pressed", String(page.dataset.theme === "dark"));
+    toggle.addEventListener("click", () => {
+      const dark = page.dataset.theme !== "dark";
+      page.setAttribute("data-theme-transition", "");
+      page.dataset.theme = dark ? "dark" : "light";
+      toggle.setAttribute("aria-pressed", String(dark));
+      try {
+        localStorage.setItem("constantinopolitan-theme", page.dataset.theme);
+      } catch {}
+    });
+  }
+</script>

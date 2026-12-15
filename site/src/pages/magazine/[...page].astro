@@ -25,13 +25,13 @@ export function getStaticPaths() {
   return [
     { params: { page: undefined }, props: { section: "home" } },
     ...["news", "editions", "sources", "about", "contact", "privacy"].map((section) => ({ params: { page: section }, props: { section } })),
-    { params: { page: "newsfeed" }, props: { section: "news" } },
+    { params: { page: "newsfeed" }, props: { section: "news", legacyNews: true } },
     ...publishedEditions().map((edition) => ({ params: { page: `issues/${edition.slug}` }, props: { section: "issue", edition } })),
   ];
 }
 
 const editions = publishedEditions();
-const { section, edition = editions[0] } = Astro.props;
+const { section, edition = editions[0], legacyNews = false } = Astro.props;
 const analyticsBeacon = import.meta.env.PROD ? import.meta.env.CLOUDFLARE_WEB_ANALYTICS_BEACON : undefined;
 const monthlyVisitCount = section === "about" && analyticsBeacon ? await monthlyVisits() : undefined;
 const newsletterSignupUrl = import.meta.env.NEWSLETTER_SIGNUP_URL?.trim();
@@ -68,6 +68,9 @@ const newsItems = feedItems.filter((item) => platformFor(item.url) !== "Bluesky"
 const newsArchiveMonths = Object.groupBy(newsItems, (item) => feedDate(item).slice(0, 7));
 newsArchiveMonths[currentMonth] ??= [];
 const newsMonths = Object.entries(newsArchiveMonths).sort(([a], [b]) => b.localeCompare(a));
+const collectionCheck = import.meta.env.NEWS_COLLECTION_CHECKED_AT;
+const collectionCheckDate = collectionCheck ? new Date(collectionCheck) : undefined;
+const collectionCheckFormat = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Sofia" });
 const addedFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const monthNameFormat = new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" });
 
@@ -186,6 +189,9 @@ const title = section === "issue" ? edition.title : labels[section];
       }
     } catch {}
   </script>
+  {legacyNews && <script is:inline define:vars={{ newsPath: `${root}news/` }}>
+    location.replace(newsPath + location.search + location.hash);
+  </script>}
   {section === "news" && <link rel="canonical" href={new URL(`${root}news/`, Astro.site)} />}
   <title>{section === "home" ? "The Constantinopolitan" : `${title} | The Constantinopolitan`}</title>
 </head>
@@ -279,13 +285,13 @@ const title = section === "issue" ? edition.title : labels[section];
       {!redirectToLatest && <section id="subscribe" class="subscribe">
         <h2>Get the next edition</h2>
         <p>Get one email a month with the latest Magazine issue.</p>
-        {newsletterSignup ? <form class="newsletter-form" action={newsletterSignup} method="post">
+        {newsletterSignup ? <form class="newsletter-form" action={newsletterSignup} method="post" target="_blank" rel="noopener">
           <label for="newsletter-email">Email address</label>
           <div class="newsletter-form-fields">
             <input id="newsletter-email" name="email" type="email" autocomplete="email" required />
-            <button type="submit" class="button">Subscribe</button>
+            <button type="submit" class="button button-outline">Subscribe</button>
           </div>
-          <p>Free to subscribe. Confirm your email address to join. Unsubscribe from any issue.</p>
+          <p>Sign-up opens in a new tab. If it fails, return here to try again. Confirm your email address to join. You can unsubscribe from any issue.</p>
         </form> : <p class="demo-note">Newsletter sign-ups are coming soon.</p>}
       </section>}
       {showIssue && <section class="editions" aria-labelledby="earlier-issues">
@@ -303,7 +309,10 @@ const title = section === "issue" ? edition.title : labels[section];
             <span class="label">{issue.date}</span>
             <strong>{issue.title}</strong>
           </a>
-          {artwork[issue.image] && <ExternalMediaLink />}
+          {artwork[issue.image] && <div>
+            <ExternalMediaLink />{" "}
+            <a href={artwork[issue.image]} target="_blank" rel="noopener noreferrer">Original post</a>
+          </div>}
           </div>
         ))}</div> : <p>{edition.date} is the earliest published issue for {issueYear}. <a href={`${root}news/`}>News</a> has links from earlier months.</p>}
       </section>}
@@ -311,6 +320,8 @@ const title = section === "issue" ? edition.title : labels[section];
     </div>}
     {section === "news" && <div class="wrap prose newsfeed">
       <h1>News</h1>
+      {collectionCheckDate && Number.isFinite(collectionCheckDate.getTime()) &&
+        <p class="news-item-meta">Last collection check <time datetime={collectionCheck}>{collectionCheckFormat.format(collectionCheckDate)} (Sofia time)</time></p>}
       <OnThisDay />
       <div id="follow-news" class="follow-newsfeed" data-push-app-id={pushAppId} data-push-path={pushPath}>
         <button type="button" class="follow-button" aria-describedby="follow-conditions" disabled>Follow News</button>
@@ -336,6 +347,7 @@ const title = section === "issue" ? edition.title : labels[section];
         </details>
       </div>
       <div data-newsfeed-updates={JSON.stringify(Object.fromEntries(pushBatches.map((batch) => [batch.id, batch.items])))}>
+        <p data-update-missing hidden>This alert’s links are unavailable. All published news is shown below.</p>
         <p data-update-view hidden>Links from this alert. <a href={`${root}news/`}>Show all news links</a></p>
       {newsMonths.map(([month, items]) => <details class="month" id={`month-${month}`} open={month === currentMonth}>
         <summary>{monthFormat.format(new Date(`${month}-01T00:00:00Z`))} <span class="month-count">{items.length}</span></summary>
@@ -487,19 +499,6 @@ const title = section === "issue" ? edition.title : labels[section];
 
     setupNewsfeedPush();
 
-    const themeToggle = document.querySelector<HTMLButtonElement>(".theme-toggle");
-    const page = document.documentElement;
-    themeToggle?.setAttribute("aria-pressed", String(page.dataset.theme === "dark"));
-    themeToggle?.addEventListener("click", () => {
-      const dark = page.dataset.theme !== "dark";
-      page.setAttribute("data-theme-transition", "");
-      page.dataset.theme = dark ? "dark" : "light";
-      themeToggle.setAttribute("aria-pressed", String(dark));
-      try {
-        localStorage.setItem("constantinopolitan-theme", page.dataset.theme);
-      } catch {}
-    });
-
     function openLinkedMonth() {
       const id = window.location.hash.slice(1);
       const month = document.getElementById(id);
@@ -518,6 +517,8 @@ const title = section === "issue" ? edition.title : labels[section];
           group.open = !group.hidden;
         }
         feed.querySelector<HTMLElement>("[data-update-view]")?.removeAttribute("hidden");
+      } else {
+        feed.querySelector<HTMLElement>("[data-update-missing]")?.removeAttribute("hidden");
       }
     }
     openLinkedMonth();
@@ -534,7 +535,13 @@ const title = section === "issue" ? edition.title : labels[section];
     const queryField = field?.querySelector<HTMLInputElement>("input");
     const results = siteSearch?.querySelector(".search-results");
     const status = siteSearch?.querySelector(".search-status");
-    if (siteSearch && toggle && panel && field && queryField && results && status) {
+    const clearSearch = siteSearch?.querySelector<HTMLButtonElement>("[data-clear-search]");
+    if (siteSearch && toggle && panel && field && queryField && results && status && clearSearch) {
+      clearSearch.addEventListener("click", () => {
+        queryField.value = "";
+        queryField.dispatchEvent(new Event("input"));
+        queryField.focus();
+      });
       const index: SearchEntry[] = JSON.parse(siteSearch.dataset.index || "[]");
       const showSearch = (open: boolean) => {
         field.inert = !open;
@@ -554,6 +561,7 @@ const title = section === "issue" ? edition.title : labels[section];
         const query = normalizeSearch(queryField.value.trim());
         results.replaceChildren();
         panel.hidden = !query;
+        clearSearch.hidden = true;
         if (!query) {
           status.textContent = "";
           return;
@@ -565,7 +573,8 @@ const title = section === "issue" ? edition.title : labels[section];
           return words.every((word) => text.includes(word));
         }).sort((a, b) => Number(normalizeSearch(b.title).includes(query)) - Number(normalizeSearch(a.title).includes(query)));
         const shown = matches.slice(0, 12);
-        status.textContent = matches.length > shown.length ? `Showing ${shown.length} of ${matches.length} results` :
+        clearSearch.hidden = matches.length !== 0;
+        status.textContent = matches.length === 0 ? "No results. Try a different search." : matches.length > shown.length ? `Showing ${shown.length} of ${matches.length} results` :
           `${matches.length} ${matches.length === 1 ? "result" : "results"}`;
         for (const entry of shown) {
           const row = document.createElement("li");
