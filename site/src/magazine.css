@@ -337,14 +337,14 @@ footer nav { justify-content: center; }
   --outline-rule: #c4a4b0;
   --outline-accent: #ffd59b;
 }
-.follow-button, .contact-form .button, .splash .button {
+.button-outline, .follow-button, .contact-form .button, .splash .button {
   padding: .35rem .7rem;
   border: 1px solid var(--outline-rule, var(--rule));
   background: transparent;
   color: inherit;
   font: 600 .85rem/1.5 system-ui, sans-serif;
 }
-:is(.follow-button, .contact-form .button, .splash .button):is(:hover, :focus-visible):not(:disabled) {
+:is(.button-outline, .follow-button, .contact-form .button, .splash .button):is(:hover, :focus-visible):not(:disabled) {
   color: var(--outline-accent, var(--accent));
   border-color: var(--outline-accent, var(--accent));
 }
