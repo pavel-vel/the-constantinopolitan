@@ -586,5 +586,257 @@
     "state": "pending",
     "thread": "1797361964.162279",
     "message": "1797361991.652339"
+  },
+  "0ba584318aa01091e189": {
+    "item": {
+      "source": "mainz-sciencecampus-byzantium",
+      "title": "The Leibniz ScienceCampus Mainz/Frankfurt, Germany, has established itself as a long-term centre for Byzantine research",
+      "category": "announcement",
+      "url": "https://www.byzanz-mainz.de/en/news/details/leibniz-wissenschaftscampus-mainz-frankfurt-als-zentrum-fuer-byzanzforschung-langfristig-etabliert-1",
+      "description": "News from Leibniz ScienceCampus Byzantium in Mainz and Frankfurt.",
+      "published": null,
+      "event": null,
+      "id": "0ba584318aa01091e189",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "255566e925c7c72bdfaf": {
+    "item": {
+      "source": "mainz-sciencecampus-byzantium",
+      "title": "The New Roman Empire of the 12th Century - Ecumenical Authority, Diplomacy, Crusade and the Afterlife of Empires",
+      "category": "announcement",
+      "url": "https://www.byzanz-mainz.de/en/news/details/the-new-roman-empire-of-the-12th-century-ecumenical-authority-diplomacy-crusade-and-the-afterlife-of-empires",
+      "description": "News from Leibniz ScienceCampus Byzantium in Mainz and Frankfurt.",
+      "published": "2026-12-15",
+      "event": null,
+      "id": "255566e925c7c72bdfaf",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "2cb829480d24d8515f5a": {
+    "item": {
+      "source": "oxford-byzantine-society",
+      "title": "The Byzness, 23rd August 2026",
+      "category": "announcement",
+      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/08/23/the-byzness-23rd-august-2026/",
+      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
+      "published": "2026-08-23",
+      "event": null,
+      "id": "2cb829480d24d8515f5a",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "4ceeb9a19e4b1672f233": {
+    "item": {
+      "source": "oxford-byzantine-society",
+      "title": "The Byzness,18th October 2026",
+      "category": "announcement",
+      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/10/18/the-byzness18th-october-2026/",
+      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
+      "published": "2026-10-18",
+      "event": null,
+      "id": "4ceeb9a19e4b1672f233",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "5b96206ce473ce1b5e98": {
+    "item": {
+      "source": "bogazici-byzantine-studies",
+      "title": "Lecture by Ekin Öyken: \"Vergilian Centos: Late Rome's Playful Literary Dialogue with Its Pagan Past\"",
+      "category": "lecture",
+      "url": "https://byzantinestudies.bogazici.edu.tr/en/events/lecture-by-ekin-oyken-vergilian-centos-late-r/16595",
+      "description": "Event from the Byzantine Studies Research Center at Boğaziçi University.",
+      "published": null,
+      "event": "2026-11-30",
+      "id": "5b96206ce473ce1b5e98",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "62974cccf502771ba09a": {
+    "item": {
+      "source": "oxford-byzantine-society",
+      "title": "The Byzness, 13th December 2026",
+      "category": "announcement",
+      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/12/13/the-byzness-13th-december-2026/",
+      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
+      "published": "2026-12-13",
+      "event": null,
+      "id": "62974cccf502771ba09a",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "637a19dcd749e08f5441": {
+    "item": {
+      "source": "oxford-byzantine-society",
+      "title": "OxByzList: The Byzness, 22nd November 2026",
+      "category": "announcement",
+      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/11/22/oxbyzlist-the-byzness-22nd-november-2026/",
+      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
+      "published": "2026-11-22",
+      "event": null,
+      "id": "637a19dcd749e08f5441",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "677522d91cf5196de433": {
+    "item": {
+      "source": "oxford-byzantine-society",
+      "title": "The Byzness, 1st November 2026",
+      "category": "announcement",
+      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/11/01/the-byzness-1st-november-2026/",
+      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
+      "published": "2026-11-01",
+      "event": null,
+      "id": "677522d91cf5196de433",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "6a9d4ef46e72a20d64e0": {
+    "item": {
+      "source": "mainz-sciencecampus-byzantium",
+      "title": "From Odoacer to Theoderic: Italy and its Neighbours in the 490s CE",
+      "category": "announcement",
+      "url": "https://www.byzanz-mainz.de/en/news/details/from-odoacer-to-theoderic-italy-and-its-neighbours-in-the-490s-ce",
+      "description": "News from Leibniz ScienceCampus Byzantium in Mainz and Frankfurt.",
+      "published": "2026-12-16",
+      "event": null,
+      "id": "6a9d4ef46e72a20d64e0",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "71c414d86cf810a567ef": {
+    "item": {
+      "source": "oxford-byzantine-society",
+      "title": "The Byzness, 29th September 2026",
+      "category": "announcement",
+      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/09/29/the-byzness-29th-september-2026/",
+      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
+      "published": "2026-09-29",
+      "event": null,
+      "id": "71c414d86cf810a567ef",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "7ee99c1f3f19e42b22ef": {
+    "item": {
+      "source": "oxford-byzantine-society",
+      "title": "The Byzness, 29th November 2026",
+      "category": "announcement",
+      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/11/29/the-byzness-29th-november-2026/",
+      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
+      "published": "2026-11-29",
+      "event": null,
+      "id": "7ee99c1f3f19e42b22ef",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "8b98e697d9c05a29dce3": {
+    "item": {
+      "source": "bogazici-byzantine-studies",
+      "title": "Mosaic Workshop by Şehrigül Yeşil",
+      "category": "conference",
+      "url": "https://byzantinestudies.bogazici.edu.tr/en/events/mosaic-workshop-by-sehrigul-yesil/16942",
+      "description": "Event from the Byzantine Studies Research Center at Boğaziçi University.",
+      "published": null,
+      "event": "2026-11-20",
+      "id": "8b98e697d9c05a29dce3",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "b5803324cf6602fc7b7d": {
+    "item": {
+      "source": "oxford-byzantine-society",
+      "title": "The Byzness, 25th October 2026",
+      "category": "announcement",
+      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/10/28/the-byzness-25th-october-2026/",
+      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
+      "published": "2026-10-28",
+      "event": null,
+      "id": "b5803324cf6602fc7b7d",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "bcae0b237061d413e8f5": {
+    "item": {
+      "source": "mainz-sciencecampus-byzantium",
+      "title": "In Zeiten der Not: Zeitwahrnehmung und Zeitdarstellung während der Belagerung Konstantinopels 1394-1402",
+      "category": "announcement",
+      "url": "https://www.byzanz-mainz.de/en/news/details/in-zeiten-der-not-zeitwahrnehmung-und-zeitdarstellung-waehrend-der-belagerung-konstantinopels-1394-1402",
+      "description": "News from Leibniz ScienceCampus Byzantium in Mainz and Frankfurt.",
+      "published": "2027-02-02",
+      "event": null,
+      "id": "bcae0b237061d413e8f5",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "bff648add9506750e99c": {
+    "item": {
+      "source": "oxford-byzantine-society",
+      "title": "The Byzness, 6th December 2026",
+      "category": "announcement",
+      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/12/06/the-byzness-6th-december-2026/",
+      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
+      "published": "2026-12-06",
+      "event": null,
+      "id": "bff648add9506750e99c",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "c1dff89bf8637f23ba94": {
+    "item": {
+      "source": "mainz-sciencecampus-byzantium",
+      "title": "Approaching Byzantium, Viewing Istanbul: The Reception of the Byzantine Heritage of Constantinople by Travelers from the Holy Roman Empire in the 16th century",
+      "category": "announcement",
+      "url": "https://www.byzanz-mainz.de/en/news/details/approaching-byzantium-viewing-istanbul-the-reception-of-the-byzantine-heritage-of-constantinople-by-travelers-from-the-holy-roman-empire-in-the-16th-century",
+      "description": "News from Leibniz ScienceCampus Byzantium in Mainz and Frankfurt.",
+      "published": "2027-01-19",
+      "event": null,
+      "id": "c1dff89bf8637f23ba94",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "d15131b12c9a654e2ed7": {
+    "item": {
+      "source": "oxford-byzantine-society",
+      "title": "The Byzness, 11th October 2026",
+      "category": "announcement",
+      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/10/11/the-byzness-11th-october-2026/",
+      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
+      "published": "2026-10-11",
+      "event": null,
+      "id": "d15131b12c9a654e2ed7",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
+  },
+  "eb475e9f733b56689c69": {
+    "item": {
+      "source": "bogazici-byzantine-studies",
+      "title": "Lecture by Berke Çetinkaya: \"Pursuing Graduate Studies in the USA - Byzantine Studies and Beyond\"",
+      "category": "lecture",
+      "url": "https://byzantinestudies.bogazici.edu.tr/en/events/lecture-by-berke-cetinkaya-pursuing-graduate-/16983",
+      "description": "Event from the Byzantine Studies Research Center at Boğaziçi University.",
+      "published": null,
+      "event": "2026-12-10",
+      "id": "eb475e9f733b56689c69",
+      "first_seen": "2026-12-15"
+    },
+    "state": "pending"
   }
 }
