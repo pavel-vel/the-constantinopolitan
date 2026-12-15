@@ -6,7 +6,10 @@ import sources from "../../../../data/sources.json";
 import { publishedEditions } from "../../magazine-editions.mjs";
 import SiteFooter from "../../components/SiteFooter.astro";
 import ThemeToggle from "../../components/ThemeToggle.astro";
+import MediaPlaceholder from "../../components/MediaPlaceholder.astro";
 import MosaicLoader from "../../components/MosaicLoader.astro";
+import ExternalMediaLink from "../../components/ExternalMediaLink.astro";
+import ExternalMediaSettings from "../../components/ExternalMediaSettings.astro";
 import IssueExtras from "../../components/IssueExtras.astro";
 import IssueShare from "../../components/IssueShare.astro";
 import OnThisDay from "../../components/OnThisDay.astro";
@@ -107,6 +110,7 @@ const title = section === "issue" ? edition.title : labels[section];
   <meta charset="utf-8" />
   <link rel="icon" type="image/png" sizes="256x256" href={automata} />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style is:inline>@view-transition { navigation: auto; }</style>
   <meta name="description" content={showIssue ? edition.intro : "A monthly review of the Eastern Roman world."} />
   {redirectToLatest && <>
     <link rel="canonical" href={new URL(latestIssuePath, Astro.site)} />
@@ -136,8 +140,8 @@ const title = section === "issue" ? edition.title : labels[section];
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
-  <header class="top">
-    <a class="wordmark" href={root} aria-current={section === "home" ? "page" : undefined}>The Constantinopolitan</a>
+  <header id="page-top" tabindex="-1" class:list={["top", { "top-home": section === "home" }]}>
+    {section !== "home" && <a class="wordmark" href={root}>The Constantinopolitan</a>}
     <nav aria-label="Main navigation">
       {["editions", "news", "sources"].map((page) => <a aria-current={section === page ? "page" : section === "issue" && page === "editions" ? "location" : undefined} href={page === "editions" ? latestIssuePath : `${root}${page}/`}>{labels[page]}</a>)}
       <a class="subscribe-link" href={`${latestIssuePath}#subscribe`}>Subscribe</a>
@@ -155,6 +159,13 @@ const title = section === "issue" ? edition.title : labels[section];
       </div>
     </div>
   </header>
+  <a class="return-to-top" href="#page-top" aria-label="Return to top" title="Return to top" hidden>
+    <svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor">
+      <path d="M10 2h12l8 8v12l-8 8H10l-8-8V10Z" />
+      <path d="M10 18l6-6 6 6M16 12v10" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      <path d="m16 5 1.5 1.5L16 8l-1.5-1.5Zm0 19 1.5 1.5L16 27l-1.5-1.5Z" fill="currentColor" stroke="none" />
+    </svg>
+  </a>
   <main id="main">
     {section === "home" && <section class="splash">
       <div class="splash-content">
@@ -162,6 +173,7 @@ const title = section === "issue" ? edition.title : labels[section];
         <p>A monthly review of the Eastern Roman world</p>
         <a class="button" href={latestIssuePath}>Read the latest</a>
       </div>
+      <ExternalMediaSettings notice splash />
       <ThemeToggle splash />
     </section>}
     {(section === "editions" || section === "issue") && <div class="wrap">
@@ -173,16 +185,22 @@ const title = section === "issue" ? edition.title : labels[section];
             <h1>{edition.title}</h1>
             <p class="deck">{edition.intro}</p>
           </div>
-          {featuredPost && <figure class="instagram" data-mosaic-frame>
-            <div class:list={["instagram-frame", "artwork-frame", { "instagram-artwork-only": edition.imageAspect }]} style={edition.imageAspect ? `--featured-image-aspect: ${edition.imageAspect}` : undefined}>
-              <MosaicLoader label="Loading featured artwork" />
-              <iframe
-                src={new URL("embed/", featuredPost).href}
-                title="This Month’s Image on Instagram"
-                scrolling={edition.imageAspect ? "no" : undefined}
-                tabindex={edition.imageAspect ? "-1" : undefined}
-              ></iframe>
+          {featuredPost && <figure class="instagram">
+            <div class="artwork-frame featured-placeholder" style={edition.imageAspect ? `--featured-image-aspect: ${edition.imageAspect}` : undefined} data-media-placeholder>
+              <MediaPlaceholder />
             </div>
+            <template data-instagram-artwork>
+              <div class:list={["instagram-frame", "artwork-frame", { "instagram-artwork-only": edition.imageAspect }]} style={edition.imageAspect ? `--featured-image-aspect: ${edition.imageAspect}` : undefined} data-mosaic-frame>
+                <MosaicLoader label="Loading featured artwork" />
+                <iframe
+                  src={new URL("embed/", featuredPost).href}
+                  title="This Month’s Image on Instagram"
+                  scrolling={edition.imageAspect ? "no" : undefined}
+                  tabindex={edition.imageAspect ? "-1" : undefined}
+                  referrerpolicy="no-referrer"
+                ></iframe>
+              </div>
+            </template>
             <figcaption>
               <span>Artwork by <a href={featuredCreator} target="_blank" rel="noopener noreferrer">@contemporarybyzantinepainting</a></span>
               <a href={featuredPost} target="_blank" rel="noopener noreferrer">Original post</a>
@@ -197,6 +215,7 @@ const title = section === "issue" ? edition.title : labels[section];
           <IssueExtras edition={edition} items={archiveMonths[issueMonth] ?? []} sources={sources} />
           <p class="issue-sources"><a href={`${root}news/#month-${issueMonth}`}>Sources<span class="visually-hidden"> for {issueMonthLabel} in News</span></a></p>
           <IssueShare edition={edition} url={issueUrl} cover={coverImage} />
+          <p class="issue-rights"><small>© {issueYear} Pavel Velichkov, writing for The Constantinopolitan. All rights reserved for original editorial material. Third-party material is credited to its respective rights holders. For reuse requests, <a href="mailto:theconstantinopolitan@gmail.com">contact the editor</a>.</small></p>
         </div>
       </article> : <section class="prose">
         <h1>Magazine</h1>
@@ -218,19 +237,20 @@ const title = section === "issue" ? edition.title : labels[section];
       {showIssue && <section class="editions" aria-labelledby="earlier-issues">
         <h2 id="earlier-issues">Earlier issues in {issueYear}</h2>
         {earlierIssues.length ? <div class="issue-covers">{earlierIssues.map((issue) => (
+          <div class="issue-cover-entry">
           <a class="issue-cover-card" href={`${root}issues/${issue.slug}/`}>
             <span class="cover-masthead">The Constantinopolitan</span>
-            <span class="cover-art" aria-hidden="true" inert data-mosaic-frame>
-              {artwork[issue.image] && <>
-                <MosaicLoader label="Loading issue artwork" />
-                <template>
-                  <iframe src={new URL("embed/", artwork[issue.image]).href} title={`Featured Instagram post for ${issue.date}`} loading="lazy" tabindex="-1"></iframe>
-                </template>
-              </>}
+            <span class="cover-art" aria-hidden="true">
+              <MediaPlaceholder showLink={false} />
+              {artwork[issue.image] && <template data-instagram-cover>
+                <iframe src={new URL("embed/", artwork[issue.image]).href} title={`Featured Instagram post for ${issue.date}`} loading="lazy" tabindex="-1" referrerpolicy="no-referrer"></iframe>
+              </template>}
             </span>
             <span class="label">{issue.date}</span>
             <strong>{issue.title}</strong>
           </a>
+          {artwork[issue.image] && <ExternalMediaLink />}
+          </div>
         ))}</div> : <p>{edition.date} is the earliest published issue for {issueYear}. <a href={`${root}news/`}>News</a> has links from earlier months.</p>}
       </section>}
 
@@ -295,7 +315,7 @@ const title = section === "issue" ? edition.title : labels[section];
     </div>}
     {section === "about" && <div class="wrap prose information-page">
       <h1>About</h1>
-      <p>The Constantinopolitan follows research, discoveries, and cultural coverage about the Eastern Roman Empire and its legacy.</p>
+      <p>The Constantinopolitan brings the month’s news, research, discoveries, and cultural coverage of the Eastern Roman Empire into a single issue, alongside original articles and interviews.</p>
       <p>This is an independent, non-commercial project. The site runs without ads and gives everyone who cares about the Eastern Roman world one place to follow the field, with credit and links to the people behind the work.</p>
       <p><a href={`${root}news/`}>News</a> collects links from across the field as they’re published. <a href={`${root}news/#follow-news`}>Follow News</a> to get a browser notification when new links are added, up to twice a day.</p>
       <p><a href={latestIssuePath}>Magazine</a> brings the month’s developments together in an edited article, with links to the original sources if you want to read further. Every issue is free to read. <a href={`${latestIssuePath}#subscribe`}>Subscribe to the free newsletter</a> to get each monthly issue in your inbox and catch up in one reading.</p>
@@ -371,12 +391,60 @@ const title = section === "issue" ? edition.title : labels[section];
       </form>
       <p class="contact-email-note">You can also email <a href="mailto:theconstantinopolitan@gmail.com">theconstantinopolitan@gmail.com</a></p>
     </div>}
-    {section === "privacy" && <div class="wrap prose information-page"><h1>Privacy Policy</h1><p>Newsletter sign-ups are currently closed. When you visit an edition, your browser connects to Instagram for featured posts and to Bluesky for Gallery images.</p><p>Opening the support panel on About connects your browser to Ko-fi, which handles tips.</p><p>The contact form uses Formspree to deliver your message and reply address to the project inbox.</p>{analyticsBeacon && <p>Cloudflare Web Analytics measures visits and page views. About displays the total number of visits over the past 30 days.</p>}{pushAppId && <p>News uses OneSignal for browser alerts. You can turn alerts off on the News page or in your browser settings.</p>}</div>}
+    {section === "privacy" && <div class="wrap prose information-page">
+      <h1>Privacy Policy</h1>
+      <section>
+        <h2>Visiting the site</h2>
+        <p><a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub Pages</a> hosts the site and logs visitors’ IP addresses for security. We have a legitimate interest in serving the site reliably and securely. Your browser stores your light or dark theme choice on your device so it can remember your preference.</p>
+        {analyticsBeacon && <p>We use <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare Web Analytics</a> to understand how often the site is visited and how it performs. We have a legitimate interest in improving the site. Cloudflare’s Web Analytics service does not use cookies, local storage, or fingerprinting to collect usage metrics. We publish a total visit count for the past 30 days.</p>}
+      </section>
+      <section>
+        <h2>Contacting us</h2>
+        <p>If you contact us, we use your email address and the information you choose to share to respond and handle your inquiry. <a href="https://formspree.io/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">Formspree</a> delivers messages from the contact form to our <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Gmail</a> inbox. Supplying an email address is necessary for us to reply. We handle correspondence based on our legitimate interest in responding to readers and keep it for as long as needed to resolve the inquiry and retain any necessary record of our response.</p>
+      </section>
+      <section>
+        <h2>Alerts and the newsletter</h2>
+        {pushAppId && <p>If you follow News, <a href="https://onesignal.com/privacy_policy" target="_blank" rel="noopener noreferrer">OneSignal</a> handles the browser subscription and uses a subscription identifier and browser information to deliver alerts with your consent. You can withdraw consent using Unfollow News or your browser settings. <a href="https://onesignal.com/privacy_policy" target="_blank" rel="noopener noreferrer">OneSignal</a> may retain inactive subscription records under its own retention rules.</p>}
+        {newsletterSignup ? <p>If you sign up for the monthly newsletter, <a href="https://onesignal.com/privacy_policy" target="_blank" rel="noopener noreferrer">OneSignal</a> uses your email address to send issues with your consent. You can unsubscribe from any issue. We use your address for delivery while you’re subscribed and may retain a suppression record to honor your unsubscribe request.</p> : <p>Newsletter sign-ups are currently closed.</p>}
+      </section>
+      <section>
+        <h2 id="external-media">External services</h2>
+        <p>If you allow external media, pages with embedded content connect to the relevant provider to display an <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer">Instagram</a> artwork, <a href="https://bsky.social/about/support/privacy-policy" target="_blank" rel="noopener noreferrer">Bluesky</a> gallery, or <a href="https://www.spotify.com/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">Spotify</a> player when it appears on a page. You can turn off external media below. We remember your preference in your browser. Choosing to open the support panel connects it to <a href="https://ko-fi.com/home/privacy" target="_blank" rel="noopener noreferrer">Ko-fi</a>, which handles any tip and related payment information. These services may receive your IP address and browser information and handle your interaction under their own privacy policies.</p>
+        <ExternalMediaSettings />
+        <p>Service providers may process information outside the European Economic Area. Where an international transfer requires safeguards, we rely on an applicable adequacy decision or contractual safeguards provided by the service provider. You can contact us for details about a specific transfer or the applicable retention period.</p>
+      </section>
+      <section>
+        <h2>Your rights</h2>
+        <p>You can ask to access, correct, or delete your personal data, restrict or object to its use, or receive a portable copy where those rights apply. You can withdraw consent at any time. You can also complain to your local data protection authority or to <a href="https://cpdp.bg/en/lodging-complaints-and-alerts/">Bulgaria’s Commission for Personal Data Protection</a>.</p>
+      </section>
+      <p>Pavel Velichkov runs The Constantinopolitan and is responsible for how it handles personal data. For privacy questions or requests, email <a href="mailto:theconstantinopolitan@gmail.com">theconstantinopolitan@gmail.com</a>.</p>
+    </div>}
+
   </main>
   {section !== "home" && <ThemeToggle />}
+  {section !== "privacy" && section !== "home" && <ExternalMediaSettings notice />}
   <SiteFooter root={root} />
   <script>
+    import { whenExternalMediaAllowed } from "../../external-media";
     import { setupNewsfeedPush } from "../../newsfeed-push";
+    const pageHeader = document.querySelector<HTMLElement>("#page-top");
+    const returnToTop = document.querySelector<HTMLAnchorElement>(".return-to-top");
+    if (pageHeader && returnToTop && "IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => {
+        returnToTop.hidden = entry.isIntersecting || entry.boundingClientRect.bottom > 0;
+      }).observe(pageHeader);
+
+      returnToTop.addEventListener("click", (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        pageHeader.focus({ preventScroll: true });
+        window.scrollTo({
+          top: 0,
+          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
+      });
+    }
+
     setupNewsfeedPush();
 
     const themeToggle = document.querySelector<HTMLButtonElement>(".theme-toggle");
@@ -565,6 +633,15 @@ const title = section === "issue" ? edition.title : labels[section];
 
     document.querySelectorAll("[data-mosaic-frame]").forEach((feature) => {
       watchMosaicFrame(feature, feature.classList.contains("instagram") ? 10000 : undefined);
+    });
+
+    whenExternalMediaAllowed(() => {
+      for (const template of document.querySelectorAll<HTMLTemplateElement>("[data-instagram-artwork], [data-instagram-cover]")) {
+        const frame = template.content.querySelector("[data-mosaic-frame]");
+        if (frame) watchMosaicFrame(frame, 10000);
+        template.parentElement?.querySelector("[data-media-placeholder]")?.remove();
+        template.replaceWith(template.content);
+      }
     });
 
     const support = document.querySelector<HTMLDetailsElement>("[data-reader-support]");

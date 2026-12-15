@@ -1,4 +1,5 @@
 ---
+import MediaPlaceholder from "./MediaPlaceholder.astro";
 import artwork from "../../../data/artwork.json";
 
 const { podcast, episode } = Astro.props;
@@ -25,7 +26,7 @@ const published = episode && new Intl.DateTimeFormat("en-GB", {
     <div class="listen-actions">
       <details class="spotify-player" data-embed={embedUrl} data-title={podcast.name}>
         <summary><span class="play-icon" aria-hidden="true"></span>Spotify player</summary>
-        <div class="player-frame"></div>
+        <div class="player-frame"><MediaPlaceholder /></div>
       </details>
       <a href={podcast.spotify} class="plain-link">Open Spotify <span aria-hidden="true">↗</span></a>
     </div>
@@ -39,24 +40,25 @@ const published = episode && new Intl.DateTimeFormat("en-GB", {
       <a class="plain-link" href="https://www.instagram.com/contemporarybyzantinepainting/">@contemporarybyzantinepainting</a>
     </div>
     <div class="instagram-host" data-posts={JSON.stringify(posts)}>
-      <div class="instagram-embed"></div>
+      <div class="instagram-embed"><MediaPlaceholder /></div>
       <a class="plain-link artwork-link" href={today}>View on Instagram <span aria-hidden="true">↗</span></a>
     </div>
   </section>
 )}
 
 <script>
+  import { whenExternalMediaAllowed } from "../external-media";
   const player = document.querySelector<HTMLDetailsElement>(".spotify-player");
   if (player) {
-    player.addEventListener("toggle", () => {
-      if (!player.open || player.querySelector("iframe") || !player.dataset.embed) return;
+    whenExternalMediaAllowed(() => {
+      if (!player.dataset.embed) return;
       const frame = document.createElement("iframe");
       frame.src = player.dataset.embed;
       frame.title = `Spotify player for ${player.dataset.title}`;
       frame.allow = "encrypted-media; clipboard-write; fullscreen; picture-in-picture";
       frame.loading = "lazy";
       frame.height = "352";
-      player.querySelector(".player-frame")?.append(frame);
+      player.querySelector(".player-frame")?.replaceChildren(frame);
     });
   }
 
@@ -74,7 +76,7 @@ const published = episode && new Intl.DateTimeFormat("en-GB", {
         quote.className = "instagram-media";
         quote.dataset.instgrmPermalink = post;
         quote.dataset.instgrmVersion = "14";
-        mount.append(quote);
+        mount.replaceChildren(quote);
         const script = document.createElement("script");
         script.src = "https://www.instagram.com/embed.js";
         script.async = true;
@@ -82,12 +84,7 @@ const published = episode && new Intl.DateTimeFormat("en-GB", {
         document.head.append(script);
       };
 
-      const observer = new IntersectionObserver(([entry]) => {
-        if (!entry.isIntersecting) return;
-        observer.disconnect();
-        embed();
-      }, { rootMargin: "200px" });
-      observer.observe(gallery);
+      whenExternalMediaAllowed(embed);
     }
   }
 </script>

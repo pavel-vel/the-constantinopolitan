@@ -1,0 +1,29 @@
+---
+const privacyUrl = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/magazine/privacy/#external-media`;
+---
+<a class="external-media-link" href={privacyUrl} data-allow-external-media hidden>Allow external media</a>
+
+<script>
+  import { externalMediaPreference, setExternalMediaPreference, whenExternalMediaAllowed } from "../external-media";
+
+  for (const link of document.querySelectorAll<HTMLAnchorElement>("[data-allow-external-media]")) {
+    link.hidden = externalMediaPreference() === "allow";
+    whenExternalMediaAllowed(() => { link.hidden = true; });
+    link.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      setExternalMediaPreference("allow");
+    });
+  }
+</script>
+
+<style>
+  .external-media-link {
+    display: inline-block;
+    font: .78rem/1.35 system-ui, sans-serif;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+  .external-media-link[hidden] { display: none; }
+</style>

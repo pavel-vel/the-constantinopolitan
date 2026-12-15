@@ -1,0 +1,90 @@
+---
+const { notice = false, splash = false } = Astro.props;
+const privacyUrl = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/magazine/privacy/#external-media`;
+---
+<aside class:list={["external-media-settings", { "external-media-notice": notice, "splash-media-notice": splash }]} aria-label="External media" data-external-media-settings data-notice={notice ? "" : undefined} hidden>
+  {notice && <p>Allow external media to see the artwork and listen to the podcasts. <a href={privacyUrl}>Privacy Policy</a></p>}
+  <div class="external-media-actions">
+    <button type="button" data-media-choice="allow">{notice ? "Allow" : "Allow external media"}</button>
+    <button type="button" data-media-choice="block">{notice ? "Essential only" : "Turn off external media"}</button>
+  </div>
+  {!notice && <p role="status" data-media-status></p>}
+</aside>
+
+<script>
+  import { externalMediaPreference, setExternalMediaPreference } from "../external-media";
+  for (const settings of document.querySelectorAll<HTMLElement>("[data-external-media-settings]")) {
+    const render = () => {
+      const current = externalMediaPreference();
+      settings.hidden = settings.hasAttribute("data-notice") && current !== undefined;
+      const status = settings.querySelector("[data-media-status]");
+      if (status) status.textContent = current === "allow" ? "External media is allowed." : "External media is off.";
+    };
+    for (const button of settings.querySelectorAll<HTMLButtonElement>("[data-media-choice]")) {
+      button.addEventListener("click", () => {
+        setExternalMediaPreference(button.dataset.mediaChoice === "allow" ? "allow" : "block");
+        render();
+      });
+    }
+    window.addEventListener("constantinopolitan:external-media-allowed", render);
+    render();
+  }
+</script>
+
+<style>
+  .external-media-settings {
+    margin-block: 1rem;
+    padding: .65rem .85rem;
+    border: 1px solid var(--rule, currentColor);
+    font-size: .88rem;
+  }
+  .external-media-settings p { margin: 0 0 .45rem; text-align: start; }
+  .external-media-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+  .external-media-actions button {
+    border: 1px solid var(--rule, currentColor);
+    color: inherit;
+    background: transparent;
+    padding: .35rem .65rem;
+    font: inherit;
+    cursor: pointer;
+  }
+  .external-media-notice {
+    position: sticky;
+    z-index: 6;
+    inset-block-end: max(3.75rem, calc(env(safe-area-inset-bottom) + 3rem));
+    width: min(30rem, calc(100% - 1.5rem));
+    margin: 0 auto 1rem;
+    background: var(--paper, #fff8ec);
+    color: var(--ink, #241e19);
+    box-shadow: 0 .25rem 1rem #0002;
+  }
+  .splash-media-notice {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: clamp(1.25rem, 3svh, 2rem);
+    width: min(30rem, calc(100% - 7.5rem));
+    margin: 0 auto;
+  }
+  .splash-media-notice p { font-size: inherit; }
+  @media (prefers-reduced-motion: no-preference) {
+    .external-media-notice {
+      view-transition-name: external-media-notice;
+      animation: external-media-drift 5s ease-in-out infinite;
+    }
+    .external-media-notice:is(:hover, :focus-within) { animation-play-state: paused; }
+    @keyframes external-media-drift {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-.35rem); }
+    }
+  }
+  .external-media-actions button:hover, .external-media-actions button:focus-visible { color: var(--accent); }
+  .external-media-notice .external-media-actions { justify-content: center; }
+  .external-media-notice p { text-align: center; }
+  .external-media-notice [data-media-choice="allow"] {
+    border-color: var(--gold, #f0bf75);
+    background: var(--gold, #f0bf75);
+    color: #261b14;
+  }
+  .external-media-notice [data-media-choice="allow"]:hover { background: #ffda9d; }
+  [data-media-status] { margin-top: .55rem !important; }
+</style>

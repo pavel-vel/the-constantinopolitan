@@ -6,6 +6,7 @@ import "../styles.css";
 import "../preview.css";
 import archive from "../../../data/archive.json";
 import catalog from "../../../data/sources.json";
+import ExternalMediaSettings from "./ExternalMediaSettings.astro";
 import PreviewMedia from "./PreviewMedia.astro";
 import SiteFooter from "./SiteFooter.astro";
 
@@ -170,6 +171,7 @@ const latestEpisode = preview ? items.find((item) => item.category === "podcast"
       </div>
     </main>
 
+    {preview && <ExternalMediaSettings notice />}
     <SiteFooter root={`${base}/magazine/`}>
       <div class="wrap footer-inner">
         <span class="footer-brand">{name}</span>

@@ -1,4 +1,6 @@
 ---
+import MediaPlaceholder from "./MediaPlaceholder.astro";
+
 const { edition, items, sources } = Astro.props;
 const visualEntries: Record<string, [string, string, string][]> = {
   "2026-10": [
@@ -31,7 +33,8 @@ const dateLabel = (date: string) => new Intl.DateTimeFormat("en-GB", { dateStyle
     <div class="gallery-track" id="gallery-slides" tabindex="0" role="region" aria-label="Gallery slides">
       {gallery.map(({ item, image, caption }) => <figure>
         <div class="gallery-image artwork-frame">
-          <img src={image} alt={item.title} loading="lazy" decoding="async" draggable="false" referrerpolicy="no-referrer" />
+          <MediaPlaceholder />
+          <img hidden data-src={image} alt={item.title} loading="lazy" decoding="async" draggable="false" referrerpolicy="no-referrer" />
         </div>
         <figcaption>{caption} <a href={item.url} target="_blank" rel="noopener noreferrer">{sources[item.source]?.name} · Original post</a></figcaption>
       </figure>)}
@@ -53,7 +56,19 @@ const dateLabel = (date: string) => new Intl.DateTimeFormat("en-GB", { dateStyle
   </section>;
 })}
 <script>
+  import { whenExternalMediaAllowed } from "../external-media";
   document.querySelectorAll<HTMLElement>(".issue-gallery").forEach((gallery) => {
+    const carousel = gallery.querySelector<HTMLElement>(".gallery-carousel");
+    if (carousel) whenExternalMediaAllowed(() => {
+      for (const image of carousel.querySelectorAll<HTMLImageElement>("img[data-src]")) {
+        if (image.dataset.src) {
+          image.src = image.dataset.src;
+          image.hidden = false;
+          image.parentElement?.querySelector("[data-media-placeholder]")?.remove();
+        }
+      }
+      carousel.querySelector(".gallery-track")?.dispatchEvent(new Event("scroll"));
+    });
     const track = gallery.querySelector<HTMLElement>(".gallery-track");
     const controls = gallery.querySelector<HTMLElement>(".gallery-controls");
     const slides = Array.from(gallery.querySelectorAll("figure"));
