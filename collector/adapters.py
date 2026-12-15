@@ -1,6 +1,6 @@
 import json
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from functools import partial
 from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit
 
@@ -302,8 +302,58 @@ def facebook_rss(body, source, page):
                     "Original Facebook post.", date(*published[:3]).isoformat())
 
 
+OXFORD = "https://oxfordbyzantinesociety.wordpress.com/feed/"
+BOGAZICI = "https://byzantinestudies.bogazici.edu.tr/en/events_all"
+MAINZ = "https://www.byzanz-mainz.de/en/news"
+
+
+def oxford_bulletins(body):
+    for item in feedparser.parse(body).entries:
+        link = item.get("link", "")
+        published = item.get("published_parsed")
+        title = text(BeautifulSoup(item.get("title", ""), "html.parser"))
+        if title and published and urlsplit(link).hostname == urlsplit(OXFORD).hostname:
+            yield Entry("oxford-byzantine-society", title, "announcement", link,
+                        "Weekly bulletin from the Oxford University Byzantine Society.",
+                        date(*published[:3]).isoformat())
+
+
+def bogazici_events(body, today):
+    for item in markup(body).select(".events-list-spec > li"):
+        subject = item.select_one("h3.query-title")
+        link = item.select_one(".activities-step__list-right a[href]")
+        parts = item.select(".activities-step__list-calendar .number, .activities-step__list-calendar .month")
+        if not subject or not text(subject) or not link or len(parts) != 3:
+            continue
+        url = urljoin(BOGAZICI, link["href"])
+        if urlsplit(url).hostname != urlsplit(BOGAZICI).hostname or not urlsplit(url).path.startswith("/en/events/"):
+            continue
+        event = datetime.strptime(" ".join(map(text, parts)), "%d %B %Y").date()
+        if event >= today - timedelta(days=30):
+            title = text(subject)
+            yield Entry("bogazici-byzantine-studies", title, category_for(title), url,
+                        "Event from the Byzantine Studies Research Center at Boğaziçi University.",
+                        event=event.isoformat())
+
+
+def mainz_news(body):
+    for item in markup(body).select(".news-list-item h2"):
+        link = item.select_one('a[href^="/en/news/details/"]')
+        if not link or not text(link):
+            continue
+        timing = item.select_one(".news-list-date")
+        match = RO_DATE.search(text(timing)) if timing else None
+        published = datetime.strptime(match[0], "%d.%m.%Y").date().isoformat() if match else None
+        title = text(link)
+        yield Entry("mainz-sciencecampus-byzantium", title, category_for(title), urljoin(MAINZ, link["href"]),
+                    "News from Leibniz ScienceCampus Byzantium in Mainz and Frankfurt.", published)
+
+
 def routes(today):
     return (
+        ("oxford-byzantine-society", "Weekly bulletin RSS", OXFORD, oxford_bulletins),
+        ("bogazici-byzantine-studies", "Recent and upcoming events", BOGAZICI, partial(bogazici_events, today=today)),
+        ("mainz-sciencecampus-byzantium", "News listings", MAINZ, mainz_news),
         ("aieb", "Congress announcements", AIEB, aieb_home),
         ("spbs", "News RSS", SPBS, spbs_rss),
         ("srsb", "Event listings", f"{SRSB}events/",

@@ -91,5 +91,29 @@
     "links": {
       "Contemporary Byzantine Painting": "https://www.instagram.com/contemporarybyzantinepainting/"
     }
+  },
+  "oxford-byzantine-society": {
+    "name": "Oxford Byzantine Society",
+    "fullName": "Oxford University Byzantine Society",
+    "url": "https://oxfordbyzantinesociety.wordpress.com/",
+    "coverage": "Weekly bulletins covering Byzantine studies events and opportunities."
+  },
+  "bogazici-byzantine-studies": {
+    "name": "Boğaziçi Byzantine Studies",
+    "fullName": "Boğaziçi University Byzantine Studies Research Center",
+    "url": "https://byzantinestudies.bogazici.edu.tr/en/events_all",
+    "coverage": "Recent and upcoming lectures, workshops and other events from the center."
+  },
+  "mainz-sciencecampus-byzantium": {
+    "name": "Mainz ScienceCampus Byzantium",
+    "fullName": "Leibniz ScienceCampus Byzantium Mainz/Frankfurt",
+    "url": "https://www.byzanz-mainz.de/en/news",
+    "coverage": "News and announcements from the research center."
+  },
+  "dai-istanbul": {
+    "name": "DAI Istanbul",
+    "fullName": "Istanbul Department of the German Archaeological Institute",
+    "url": "https://www.instagram.com/dai_istanbul/",
+    "coverage": "Instagram posts from the Istanbul department, submitted for editorial review."
   }
 }

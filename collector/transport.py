@@ -9,6 +9,9 @@ from protego import Protego
 USER_AGENT = "ByzNews"
 HOSTS = {
     "aiebnet.gr",
+    "byzantinestudies.bogazici.edu.tr",
+    "oxfordbyzantinesociety.wordpress.com",
+    "www.byzanz-mainz.de",
     "domedieval.org",
     "dopapers.org",
     "feed.podbean.com",
