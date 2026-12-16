@@ -359,9 +359,9 @@ const title = section === "issue" ? edition.title : labels[section];
             const platform = platformFor(item.url);
             const sourceType = sourceTypeFor(item, platform);
             return <li data-feed-id={item.id}>
+            {sourceType && <span class="news-source-icon" role="img" aria-label={sourceType.label} title={sourceType.label}><SourceIcon icon={sourceType.icon} /></span>}
             <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
             <span class="news-item-meta">
-              {sourceType && <span class="news-source-icon" role="img" aria-label={sourceType.label} title={sourceType.label}><SourceIcon icon={sourceType.icon} /></span>}
               {sources[item.source]?.name || item.source} · {platform}
               {/^\d{4}-\d{2}-\d{2}$/.test(item.first_seen ?? "") && <> · Added <time datetime={item.first_seen}>{addedFormat.format(new Date(item.first_seen))}</time></>}
             </span>
