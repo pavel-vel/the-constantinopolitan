@@ -4,6 +4,7 @@ import pushBatches from "../../../../data/push-batches.json";
 import artwork from "../../../../data/artwork.json";
 import sources from "../../../../data/sources.json";
 import { publishedEditions } from "../../magazine-editions.mjs";
+import SourceIcon from "../../components/SourceIcon.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
 import ThemeToggle from "../../components/ThemeToggle.astro";
 import ReaderSupport from "../../components/ReaderSupport.astro";
@@ -117,13 +118,13 @@ const categories = [
   { title: "Societies", icon: "society", cards: ["aieb", "spbs", "srsb", "oxford-byzantine-society"].map((id) => sources[id]) },
   { title: "Podcasts", icon: "podcast", cards: ["byzantium-and-friends", "history-of-byzantium", "byzantine-time-traveller-podcast"].map((id) => sources[id]) },
   { title: "Social media", icon: "social", cards: socialProfiles },
-];
-const sourceIcons = {
-  university: "M9 29v-8a11 11 0 0 1 22 0v8h-5v-8a6 6 0 0 0-12 0v8H9Zm-2 2h26v2H7v-2ZM19 8h2v3h-2V8Z",
-  institute: "M8 11c5-1 9 0 12 3 3-3 7-4 12-3v17c-5-1-9 0-12 3-3-3-7-4-12-3V11Zm11 5c-2-2-5-3-9-3v13c4 0 7 1 9 3V16Zm2 0v13c2-2 5-3 9-3V13c-4 0-7 1-9 3Zm-9 2c2 0 4 1 5 2v2c-1-1-3-2-5-2v-2Zm0 4c2 0 4 1 5 2v2c-1-1-3-2-5-2v-2Zm16-4v2c-2 0-4 1-5 2v-2c1-1 3-2 5-2Zm0 4v2c-2 0-4 1-5 2v-2c1-1 3-2 5-2Z",
-  society: "M20 8c3 2 4 5 3 8 3-1 6 0 8 3-2 3-5 4-8 3 1 3 0 6-3 8-3-2-4-5-3-8-3 1-6 0-8-3 2-3 5-4 8-3-1-3 0-6 3-8Zm0 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-8-5 3-1 1 3-3 1-1-3Zm13-1 3 1-1 3-3-1 1-3ZM12 26l1-3 3 1-1 3-3-1Zm12-2 3-1 1 3-3 1-1-3Z",
-  podcast: "M10 10c5 0 4 5 2 7-2 3 0 8 3 10V15h10v12c3-2 5-7 3-10-2-2-3-7 2-7l2 2c-3 0-3 2-1 5 3 6-1 13-7 14h-8c-6-1-10-8-7-14 2-3 2-5-1-5l2-2Zm7 7v11h2V17h-2Zm4 0v11h2V17h-2Z",
-  social: "M7 11h18v12H14l-5 4v-4H7V11Zm4 4v2h10v-2H11Zm0 4v1h7v-1h-7Zm16-2h6v12h-2v4l-6-4h-8v-4h10v-8Z",
+] as const;
+const sourceTypeFor = (item: (typeof newsItems)[number], platform: string) => {
+  if (item.category === "podcast" || platform === "Spotify") return { icon: "podcast" as const, label: "Podcast" };
+  if (platform !== "Website") return { icon: "social" as const, label: "Social media" };
+  const source = sources[item.source];
+  const category = categories.find(({ cards }) => cards.some((card) => card === source));
+  return category && { icon: category.icon, label: category.title };
 };
 const labels = { home: "Home", news: "News", editions: "Magazine", sources: "Sources", about: "About", contact: "Contact Us", privacy: "Privacy Policy" };
 const searchIndex = [
@@ -354,13 +355,18 @@ const title = section === "issue" ? edition.title : labels[section];
         <summary>{monthFormat.format(new Date(`${month}-01T00:00:00Z`))} <span class="month-count">{items.length}</span></summary>
         {items.length ? newsWeeks(month, items).map((week, index) => <details class="news-week" open={index === 0}>
           <summary>{week.label} <span class="month-count">{week.items.length}</span></summary>
-          <ul>{week.items.map((item) => <li data-feed-id={item.id}>
+          <ul class="news-list" role="list">{week.items.map((item) => {
+            const platform = platformFor(item.url);
+            const sourceType = sourceTypeFor(item, platform);
+            return <li data-feed-id={item.id}>
             <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
             <span class="news-item-meta">
-              {sources[item.source]?.name || item.source} · {platformFor(item.url)}
+              {sourceType && <span class="news-source-icon" role="img" aria-label={sourceType.label} title={sourceType.label}><SourceIcon icon={sourceType.icon} /></span>}
+              {sources[item.source]?.name || item.source} · {platform}
               {/^\d{4}-\d{2}-\d{2}$/.test(item.first_seen ?? "") && <> · Added <time datetime={item.first_seen}>{addedFormat.format(new Date(item.first_seen))}</time></>}
             </span>
-          </li>)}</ul>
+          </li>;
+          })}</ul>
         </details>) : <p>No links have been added this month yet.</p>}
       </details>)}
       </div>
@@ -370,11 +376,7 @@ const title = section === "issue" ? edition.title : labels[section];
       {categories.map(({ title, icon, cards }) => <section><h2>{title}</h2>
         <ul class="source-grid" role="list">{cards.map((source) => <li>
             <a class="source-card" href={source.url} target="_blank" rel="noopener noreferrer">
-              <svg aria-hidden="true" viewBox="0 0 40 40" fill="currentColor">
-                <path d="M12 2h16l10 10v16L28 38H12L2 28V12L12 2Z" fill="none" stroke="currentColor" />
-                <path d="m6 12 2 2-2 2-2-2 2-2Zm28 0 2 2-2 2-2-2 2-2ZM6 24l2 2-2 2-2-2 2-2Zm28 0 2 2-2 2-2-2 2-2ZM18 5l2-2 2 2-2 2-2-2Zm0 30 2-2 2 2-2 2-2-2Z" />
-                <path transform="translate(2 2) scale(.9)" fill-rule="evenodd" d={sourceIcons[icon]} />
-              </svg>
+              <SourceIcon icon={icon} />
               <span>{source.name}</span>
             </a>
           </li>)}</ul>

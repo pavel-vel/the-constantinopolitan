@@ -1,0 +1,20 @@
+---
+const sourceIcons = {
+  university: "M9 29v-8a11 11 0 0 1 22 0v8h-5v-8a6 6 0 0 0-12 0v8H9Zm-2 2h26v2H7v-2ZM19 8h2v3h-2V8Z",
+  institute: "M8 11c5-1 9 0 12 3 3-3 7-4 12-3v17c-5-1-9 0-12 3-3-3-7-4-12-3V11Zm11 5c-2-2-5-3-9-3v13c4 0 7 1 9 3V16Zm2 0v13c2-2 5-3 9-3V13c-4 0-7 1-9 3Zm-9 2c2 0 4 1 5 2v2c-1-1-3-2-5-2v-2Zm0 4c2 0 4 1 5 2v2c-1-1-3-2-5-2v-2Zm16-4v2c-2 0-4 1-5 2v-2c1-1 3-2 5-2Zm0 4v2c-2 0-4 1-5 2v-2c1-1 3-2 5-2Z",
+  society: "M20 8c3 2 4 5 3 8 3-1 6 0 8 3-2 3-5 4-8 3 1 3 0 6-3 8-3-2-4-5-3-8-3 1-6 0-8-3 2-3 5-4 8-3-1-3 0-6 3-8Zm0 9a2 2 0 1 0 0 4 2 2 0 0 0 0-4Zm-8-5 3-1 1 3-3 1-1-3Zm13-1 3 1-1 3-3-1 1-3ZM12 26l1-3 3 1-1 3-3-1Zm12-2 3-1 1 3-3 1-1-3Z",
+  podcast: "M10 10c5 0 4 5 2 7-2 3 0 8 3 10V15h10v12c3-2 5-7 3-10-2-2-3-7 2-7l2 2c-3 0-3 2-1 5 3 6-1 13-7 14h-8c-6-1-10-8-7-14 2-3 2-5-1-5l2-2Zm7 7v11h2V17h-2Zm4 0v11h2V17h-2Z",
+  social: "M7 11h18v12H14l-5 4v-4H7V11Zm4 4v2h10v-2H11Zm0 4v1h7v-1h-7Zm16-2h6v12h-2v4l-6-4h-8v-4h10v-8Z",
+} as const;
+
+interface Props {
+  icon: keyof typeof sourceIcons;
+  class?: string;
+}
+const { icon, class: className } = Astro.props;
+---
+<svg aria-hidden="true" class={className} viewBox="0 0 40 40" fill="currentColor">
+  <path d="M12 2h16l10 10v16L28 38H12L2 28V12L12 2Z" fill="none" stroke="currentColor" />
+  <path d="m6 12 2 2-2 2-2-2 2-2Zm28 0 2 2-2 2-2-2 2-2ZM6 24l2 2-2 2-2-2 2-2Zm28 0 2 2-2 2-2-2 2-2ZM18 5l2-2 2 2-2 2-2-2Zm0 30 2-2 2 2-2 2-2-2Z" />
+  <path transform="translate(2 2) scale(.9)" fill-rule="evenodd" d={sourceIcons[icon]} />
+</svg>
