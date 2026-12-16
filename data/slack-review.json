@@ -890,7 +890,9 @@
       "id": "4e0a9748908c6d6e7faa",
       "first_seen": "2026-12-16"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797438004.963769",
+    "message": "1797438006.063729"
   },
   "8c9ce12a03f722addbc8": {
     "item": {
@@ -904,6 +906,8 @@
       "id": "8c9ce12a03f722addbc8",
       "first_seen": "2026-12-16"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797438004.963769",
+    "message": "1797438007.176549"
   }
 }
