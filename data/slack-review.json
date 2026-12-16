@@ -877,5 +877,33 @@
     "thread": "1797375923.932249",
     "message": "1797375943.750099",
     "receipt_sent": true
+  },
+  "4e0a9748908c6d6e7faa": {
+    "item": {
+      "source": "byzantine-painting",
+      "title": "🤔 Why would a full-page miniature present a Byzantine emperor alongside a monk?!",
+      "category": "announcement",
+      "url": "https://www.instagram.com/p/DhANiSSgApA/",
+      "description": "🤔 Why would a full-page miniature present a Byzantine emperor alongside a monk?! And who is this monk, \"Ioasaph\", who stands proudly next to an emperor?! If you don't know the story of John VI Kantakouzenos, the answer is far from obvious: The emperor and the monk are... one and the same person! 🤴🏻 John VI Kantakouzenos reigned as emperor from 1347 to 1354. After his abdication, he became a monk,…",
+      "published": "2026-12-16",
+      "event": null,
+      "id": "4e0a9748908c6d6e7faa",
+      "first_seen": "2026-12-16"
+    },
+    "state": "pending"
+  },
+  "8c9ce12a03f722addbc8": {
+    "item": {
+      "source": "byzantine-time-traveller",
+      "title": "💠 New Product Out... And it's Not Our Usual!! * 🧣End of the year surprise! New product out and it’s not what you’d e...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid023Ac5iQ2pXXw3qHZeRwt8i1fcmMwzsQxTkM7JSztD4f5iNVy2bcWdQ6k3rigCZ8Yel",
+      "description": "Original Facebook post.",
+      "published": "2026-12-16",
+      "event": null,
+      "id": "8c9ce12a03f722addbc8",
+      "first_seen": "2026-12-16"
+    },
+    "state": "pending"
   }
 }
