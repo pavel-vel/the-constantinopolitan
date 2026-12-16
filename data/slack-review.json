@@ -618,7 +618,8 @@
     },
     "state": "approved",
     "thread": "1797375923.932249",
-    "message": "1797375926.120399"
+    "message": "1797375926.120399",
+    "receipt_sent": true
   },
   "2cb829480d24d8515f5a": {
     "item": {
@@ -874,6 +875,7 @@
     },
     "state": "approved",
     "thread": "1797375923.932249",
-    "message": "1797375943.750099"
+    "message": "1797375943.750099",
+    "receipt_sent": true
   }
 }
