@@ -85,9 +85,12 @@ const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: su
           const scale = Math.min(840 / art.naturalWidth, height * .38 / art.naturalHeight);
           const width = art.naturalWidth * scale;
           const artHeight = art.naturalHeight * scale;
-          ink.drawImage(art, (1080 - width) / 2, height * .23 + (height * .38 - artHeight) / 2, width, artHeight);
-          ink.font = '26px Georgia';
-          ink.fillText("Artwork by @contemporarybyzantinepainting", 540, height * .645, 830);
+          const artTop = height * .23 + (height * .38 - artHeight) / 2;
+          ink.drawImage(art, (1080 - width) / 2, artTop, width, artHeight);
+          ink.fillStyle = "#dec5bb";
+          ink.font = "italic 21px Georgia";
+          ink.fillText("Artwork by @contemporarybyzantinepainting", 540, artTop + artHeight + 28, 830);
+          ink.fillStyle = "#fff2df";
         } else {
           ink.beginPath();
           ink.moveTo(420, height * .37);
