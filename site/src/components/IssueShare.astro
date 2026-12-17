@@ -175,19 +175,30 @@ const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: su
       button.hidden = false;
       button.addEventListener("click", async () => {
         const storyShare = button.hasAttribute("data-story-share");
+        const sharingUnavailable = "Instagram sharing isn’t available in this browser. Use Download story card to save it for Instagram.";
+        if (storyShare && (!navigator.share || !navigator.canShare)) {
+          report(sharingUnavailable);
+          return;
+        }
+
         try {
           const file = await cardFor(storyShare ? 1920 : Number(button.dataset.card));
-          if (storyShare && navigator.canShare?.({ files: [file] })) {
+          if (storyShare) {
+            if (!navigator.canShare({ files: [file] })) {
+              report(sharingUnavailable);
+              return;
+            }
             try {
               await navigator.share({ files: [file] });
               report("");
-              return;
             } catch (error) {
               if (error instanceof DOMException && error.name === "AbortError") return;
+              report(sharingUnavailable);
             }
+            return;
           }
           download(file);
-          report(storyShare ? "Story card downloaded. Add it to your Story in Instagram." : "");
+          report("");
         } catch {
           report("The card couldn’t be prepared. Please reload and try again.");
         }
