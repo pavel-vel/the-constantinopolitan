@@ -20,8 +20,7 @@ const links = [
   <nav aria-label="Footer navigation" class="footer-links">
     {links.map(([path, label]) => <a href={`${root}${path}/`}>{label}</a>)}
   </nav>
-  <p class="website-credit">Website by Pavel Velichkov.</p>
-  <AutomataOrnament />
+  <a href={root} aria-label="The Constantinopolitan home"><AutomataOrnament /></a>
   <slot />
 </footer>
 
@@ -78,7 +77,6 @@ const links = [
     padding-block: 1.5rem;
     border-top: 1px solid var(--rule, var(--line));
   }
-  .website-credit { margin: .5rem 0 0; text-align: center; font: .78rem/1.5 system-ui, sans-serif; }
   .footer-links { display: flex; justify-content: center; flex-wrap: wrap; gap: .6rem 1.35rem; }
   .footer-dock {
     position: fixed;
