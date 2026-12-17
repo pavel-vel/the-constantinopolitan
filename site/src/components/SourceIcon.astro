@@ -10,11 +10,12 @@ const sourceIcons = {
 interface Props {
   icon: keyof typeof sourceIcons;
   class?: string;
+  square?: boolean;
 }
-const { icon, class: className } = Astro.props;
+const { icon, class: className, square = false } = Astro.props;
 ---
 <svg aria-hidden="true" class={className} viewBox="0 0 40 40" fill="currentColor">
-  <path d="M12 2h16l10 10v16L28 38H12L2 28V12L12 2Z" fill="none" stroke="currentColor" />
+  <path d={square ? "M2 2H38V38H2Z" : "M12 2h16l10 10v16L28 38H12L2 28V12L12 2Z"} fill="none" stroke="currentColor" />
   <path d="m6 12 2 2-2 2-2-2 2-2Zm28 0 2 2-2 2-2-2 2-2ZM6 24l2 2-2 2-2-2 2-2Zm28 0 2 2-2 2-2-2 2-2ZM18 5l2-2 2 2-2 2-2-2Zm0 30 2-2 2 2-2 2-2-2Z" />
   <path transform="translate(2 2) scale(.9)" fill-rule="evenodd" d={sourceIcons[icon]} />
 </svg>
