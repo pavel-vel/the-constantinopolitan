@@ -79,7 +79,10 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .top, footer { padding: .85rem clamp(1rem, 5vw, 5rem); }
 .top { display: flex; align-items: center; padding-inline-start: clamp(.85rem, 3vw, 3rem); gap: .5rem clamp(.35rem, 1.4vw, 1rem); border-bottom: 1px solid var(--rule); }
 .top nav { flex: 0 0 auto; gap: clamp(.55rem, 1.6vw, 1.35rem); }
-.top-home { justify-content: flex-end; }
+.top { view-transition-name: magazine-header; }
+.top-home::before { content: ""; width: min(100%, 20rem); aspect-ratio: 1945 / 212; margin-inline-end: auto; }
+::view-transition-group(magazine-header), ::view-transition-new(magazine-header) { animation: none; }
+::view-transition-old(magazine-header) { display: none; }
 .return-to-top {
   position: fixed;
   inset-block-start: max(.75rem, env(safe-area-inset-top));
@@ -336,7 +339,7 @@ footer nav { justify-content: center; }
   .instagram { padding: 0 1rem 1rem; }
 }
 @media (max-width: 34rem) {
-  .top .wordmark { flex-basis: 100%; }
+  .top .wordmark, .top-home::before { width: min(20rem, calc(100% - 3.25rem)); }
   .top .header-search { margin-inline-start: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
