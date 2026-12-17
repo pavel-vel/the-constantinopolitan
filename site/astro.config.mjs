@@ -5,4 +5,5 @@ export default defineConfig({
   base: "/the-constantinopolitan",
   trailingSlash: "always",
   output: "static",
+  build: { inlineStylesheets: "always" },
 });
