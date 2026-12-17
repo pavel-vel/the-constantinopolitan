@@ -24,7 +24,7 @@
   --field: #fffaf0;
   --field-border: #947d69;
   --issue-grain: url("./grain.png");
-  --reading-font: Questrial, var(--reading-font);
+  --reading-font: Questrial, system-ui, sans-serif;
   --title-font: Georgia, "Times New Roman", serif;
   font: 17px/1.6 var(--reading-font);
   color: var(--ink);
