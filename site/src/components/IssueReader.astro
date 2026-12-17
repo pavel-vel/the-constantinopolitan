@@ -29,14 +29,13 @@
     width: 2.5rem;
     height: 2.5rem;
     padding: 0;
-    border-radius: 50%;
-    color: var(--accent);
-    background: var(--paper);
-    border: 1px solid var(--rule);
+    color: inherit;
+    background: transparent;
+    border: 1px solid transparent;
   }
 
-  .reader-button:hover { border-color: currentColor; }
-  .reader-button svg { width: 1.25rem; height: 1.25rem; }
+  .reader-button:is(:hover, :focus-visible) { border-color: currentColor; }
+  .reader-button svg { width: 1rem; height: 1rem; }
   [data-listen] svg { display: none; }
   [data-listen][data-state="listen"] [data-icon="listen"],
   [data-listen][data-state="pause"] [data-icon="pause"],
