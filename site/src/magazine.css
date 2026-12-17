@@ -112,14 +112,18 @@ nav a[aria-current] { text-decoration: underline; }
     padding-block-start: 1rem;
   }
 }
-.splash-content { width: min(100%, 66rem); }
+.splash-content {
+  /* Align the subtitle and button with the lower left serif of the T. */
+  --splash-text-inset: calc(2.2% - .54rem);
+  width: min(100%, 66rem);
+}
 .splash h1 { margin: 0; margin-inline-start: -.55rem; }
 .splash-content > p {
-  margin-block-start: clamp(-1.6rem, -2.25vw, -.4rem);
-  /* Align with the lower left serif of the T in the masthead artwork. */
-  margin-inline-start: calc(2.2% - .54rem);
+  margin-block: clamp(-1.6rem, -2.25vw, -.4rem) clamp(.85rem, 1.6vw, 1.15rem);
+  margin-inline-start: var(--splash-text-inset);
   font-size: clamp(1rem, 2vw, 1.35rem);
 }
+.splash-content > .button { margin-inline-start: var(--splash-text-inset); }
 .button { display: inline-flex; align-items: center; padding: .65rem 1rem; background: var(--gold); color: #261b14; text-decoration: none; font: 700 .88rem/1.5 var(--reading-font); }
 .button:hover { background: #ffda9d; }
 .wrap { width: min(100% - 2rem, 72rem); margin: 2rem auto 4rem; }
