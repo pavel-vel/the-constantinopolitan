@@ -453,7 +453,7 @@ footer nav { justify-content: center; }
 .issue-share details[open]::details-content { opacity: 1; transform: translate(-50%, -50%); clip-path: inset(-5px); }
 .share-platforms {
   display: grid;
-  grid-template-columns: repeat(4, var(--platform-size));
+  grid-template-columns: repeat(3, var(--platform-size));
   gap: var(--platform-gap);
   padding: .25rem;
 }

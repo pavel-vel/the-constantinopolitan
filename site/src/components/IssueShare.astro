@@ -19,9 +19,6 @@ const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: su
       <a href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`} target="_blank" rel="noopener noreferrer" aria-label="Share as a Facebook post" title="Facebook post">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M14 22v-9h3l.5-3.5H14V7.3c0-1 .3-1.8 1.8-1.8H18V2.4c-.5-.1-1.5-.2-2.7-.2-2.8 0-4.8 1.8-4.8 5v2.3H7.3V13h3.2v9z"/></svg>
       </a>
-      <button type="button" data-story-share hidden aria-label="Share to an Instagram Story" title="Instagram Story">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>
-      </button>
       <a href={xLink} target="_blank" rel="noopener noreferrer" aria-label="Share on X" title="X">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M17.3 2.5h3.2l-7 8 8.2 11h-6.4l-5-6.7-5.8 6.7H1.3l7.5-8.6L1 2.5h6.6l4.6 6.1zm-1.1 17h1.8L6.6 4.3H4.7z"/></svg>
       </a>
@@ -152,7 +149,6 @@ const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: su
         options.open = true;
         if (event.detail === 0) menuItems[0]?.focus({ preventScroll: true });
         scheduleClose();
-        void cardFor(1920).catch(() => {});
       });
       for (const item of menuItems) {
         item.addEventListener("pointerenter", () => window.clearTimeout(closeTimer));
@@ -171,33 +167,11 @@ const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: su
       window.addEventListener("pageshow", close);
     }
 
-    panel.querySelectorAll<HTMLButtonElement>("[data-card], [data-story-share]").forEach((button) => {
+    panel.querySelectorAll<HTMLButtonElement>("[data-card]").forEach((button) => {
       button.hidden = false;
       button.addEventListener("click", async () => {
-        const storyShare = button.hasAttribute("data-story-share");
-        const sharingUnavailable = "Instagram sharing isn’t available in this browser. Use Download story card to save it for Instagram.";
-        if (storyShare && (!navigator.share || !navigator.canShare)) {
-          report(sharingUnavailable);
-          return;
-        }
-
         try {
-          const file = await cardFor(storyShare ? 1920 : Number(button.dataset.card));
-          if (storyShare) {
-            if (!navigator.canShare({ files: [file] })) {
-              report(sharingUnavailable);
-              return;
-            }
-            try {
-              await navigator.share({ files: [file] });
-              report("");
-            } catch (error) {
-              if (error instanceof DOMException && error.name === "AbortError") return;
-              report(sharingUnavailable);
-            }
-            return;
-          }
-          download(file);
+          download(await cardFor(Number(button.dataset.card)));
           report("");
         } catch {
           report("The card couldn’t be prepared. Please reload and try again.");
