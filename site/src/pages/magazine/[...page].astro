@@ -465,7 +465,21 @@ const title = section === "issue" ? edition.title : labels[section];
       <section>
         <h2 id="external-media">External services</h2>
         <p>If you allow external media, pages with embedded content connect to the relevant provider to display an <a href="https://www.facebook.com/privacy/policy/" target="_blank" rel="noopener noreferrer">Instagram</a> artwork, <a href="https://bsky.social/about/support/privacy-policy" target="_blank" rel="noopener noreferrer">Bluesky</a> gallery, or <a href="https://www.spotify.com/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">Spotify</a> player when it appears on a page. You can turn off external media below. We remember your preference in your browser. Choosing to open the support panel connects it to <a href="https://ko-fi.com/home/privacy" target="_blank" rel="noopener noreferrer">Ko-fi</a>, which handles any tip and related payment information. These services may receive your IP address and browser information and handle your interaction under their own privacy policies.</p>
-        <ExternalMediaSettings />
+        <div class="privacy-media-demo">
+          <ExternalMediaSettings />
+          <figure class="privacy-media-example">
+            <div class="privacy-media-frame">
+              <div data-media-placeholder>
+                <MediaPlaceholder showLink={false} />
+                <p>Allow external media to see the artwork here.</p>
+              </div>
+              <template data-instagram-privacy-preview>
+                <iframe src={new URL("embed/", artwork[0]).href} title="Artwork preview from Contemporary Byzantine Painting on Instagram" loading="lazy" referrerpolicy="no-referrer"></iframe>
+              </template>
+            </div>
+            <figcaption>Example artwork by <a href={artwork[0]} target="_blank" rel="noopener noreferrer">@contemporarybyzantinepainting</a></figcaption>
+          </figure>
+        </div>
         <p>Service providers may process information outside the European Economic Area. Where an international transfer requires safeguards, we rely on an applicable adequacy decision or contractual safeguards provided by the service provider. You can contact us for details about a specific transfer or the applicable retention period.</p>
       </section>
       <section>
@@ -688,7 +702,7 @@ const title = section === "issue" ? edition.title : labels[section];
     });
 
     whenExternalMediaAllowed(() => {
-      for (const template of document.querySelectorAll<HTMLTemplateElement>("[data-instagram-artwork], [data-instagram-cover]")) {
+      for (const template of document.querySelectorAll<HTMLTemplateElement>("[data-instagram-artwork], [data-instagram-cover], [data-instagram-privacy-preview]")) {
         const frame = template.content.querySelector("[data-mosaic-frame]");
         if (frame) watchMosaicFrame(frame, 10000);
         template.parentElement?.querySelector("[data-media-placeholder]")?.remove();
