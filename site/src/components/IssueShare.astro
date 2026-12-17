@@ -1,11 +1,11 @@
 ---
 import logo from "../automata.png?url";
-const { edition, url, cover, compact = false } = Astro.props;
+const { edition, url, compact = false } = Astro.props;
 const subject = `${edition.title} | The Constantinopolitan`;
 const emailLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(url)}`;
 const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: subject, url })}`;
 ---
-<section id={compact ? undefined : "share"} class:list={["issue-share", { "issue-share-compact": compact }]} aria-label="Issue sharing" data-issue-share data-title={edition.title} data-date={edition.date} data-slug={edition.slug} data-logo={logo} data-cover={cover}>
+<section id={compact ? undefined : "share"} class:list={["issue-share", { "issue-share-compact": compact }]} aria-label="Issue sharing" data-issue-share data-title={edition.title} data-date={edition.date} data-slug={edition.slug} data-logo={logo}>
   <details>
     <summary aria-label="Share this issue" title={compact ? "Share this issue" : undefined}>
       {compact ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -43,24 +43,24 @@ const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: su
   }
 
   document.querySelectorAll<HTMLElement>("[data-issue-share]").forEach((panel) => {
-    const { title, date, slug, logo, cover } = panel.dataset;
+    const { title, date, slug, logo } = panel.dataset;
     const status = panel.querySelector<HTMLElement>("[data-share-status]");
-    if (!status || !title || !date || !slug || !logo || !cover) return;
+    if (!status || !title || !date || !slug || !logo) return;
 
     const report = (message: string) => {
       status.hidden = !message;
       status.textContent = message;
     };
 
-    const artwork = Promise.all([loadImage(cover), loadImage(logo)]);
-    void artwork.catch(() => {});
+    const markImage = loadImage(logo);
+    void markImage.catch(() => {});
     const cards = new Map<number, Promise<File>>();
 
     function cardFor(height: number) {
       const existing = cards.get(height);
       if (existing) return existing;
 
-      const card = artwork.then(async ([image, mark]) => {
+      const card = markImage.then(async (mark) => {
         const canvas = document.createElement("canvas");
         canvas.width = 1080;
         canvas.height = height;
@@ -75,18 +75,16 @@ const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: su
         ink.fillStyle = "#fff2df";
         ink.textAlign = "center";
         const markSize = height === 1080 ? 112 : 174;
-        ink.drawImage(mark, (1080 - markSize) / 2, height * .075, markSize, markSize);
+        ink.drawImage(mark, (1080 - markSize) / 2, height * .15, markSize, markSize);
         ink.font = "36px Georgia";
-        ink.fillText("THE CONSTANTINOPOLITAN", 540, height * .206, 870);
+        ink.fillText("THE CONSTANTINOPOLITAN", 540, height * .31, 870);
 
-        const artWidth = 840;
-        const artHeight = height * .37;
-        const scale = Math.max(artWidth / image.naturalWidth, artHeight / image.naturalHeight);
-        const sourceWidth = artWidth / scale;
-        const sourceHeight = artHeight / scale;
-        ink.drawImage(image, (image.naturalWidth - sourceWidth) / 2, (image.naturalHeight - sourceHeight) / 2,
-          sourceWidth, sourceHeight, 120, height * .24, artWidth, artHeight);
+        ink.beginPath();
+        ink.moveTo(420, height * .37);
+        ink.lineTo(660, height * .37);
+        ink.stroke();
 
+        ink.fillStyle = "#fff2df";
         ink.font = "60px Georgia";
         const lines = [""];
         for (const word of title.split(" ")) {
@@ -95,9 +93,9 @@ const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: su
           if (lines[last] && ink.measureText(next).width > 800) lines.push(word);
           else lines[last] = next;
         }
-        lines.forEach((line, index) => ink.fillText(line, 540, height * .73 + (index - (lines.length - 1) / 2) * 65, 830));
+        lines.forEach((line, index) => ink.fillText(line, 540, height * .54 + (index - (lines.length - 1) / 2) * 65, 830));
         ink.font = "32px Georgia";
-        ink.fillText(date, 540, height * .87);
+        ink.fillText(date, 540, height * .73);
 
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
         if (!blob) throw new Error("Empty card");

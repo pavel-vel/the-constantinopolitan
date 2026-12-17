@@ -148,8 +148,7 @@ const featuredPost = edition && artwork[edition.image];
 const featuredCreator = sources["byzantine-painting"].links["Contemporary Byzantine Painting"];
 const showIssue = edition && section === "issue";
 const issueUrl = showIssue ? new URL(`${root}issues/${edition.slug}/`, Astro.site).href : "";
-const coverImage = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/images/mosaic.jpg`;
-const socialImage = coverImage.replace("mosaic.jpg", "magazine-social.jpg");
+const socialImage = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/images/magazine-social.jpg`;
 const title = section === "issue" ? edition.title : labels[section];
 ---
 <!doctype html>
@@ -238,7 +237,7 @@ const title = section === "issue" ? edition.title : labels[section];
     {(section === "editions" || section === "issue") && <div class="wrap">
       {redirectToLatest ? <p><a href={latestIssuePath}>Read the latest issue</a></p> : showIssue ? <article class="edition monthly">
         <header class="edition-cover">
-          <div class="edition-share-top"><IssueShare edition={edition} url={issueUrl} cover={coverImage} compact /></div>
+          <div class="edition-share-top"><IssueShare edition={edition} url={issueUrl} compact /></div>
           <div class="edition-head">
             <p class="label">Monthly edition · {edition.date}</p>
             <h1 data-read-aloud>{edition.title}</h1>
@@ -275,7 +274,7 @@ const title = section === "issue" ? edition.title : labels[section];
           </section>)}
           <IssueExtras edition={edition} items={archiveMonths[issueMonth] ?? []} sources={sources} />
           <p class="issue-sources"><a href={`${root}news/#month-${issueMonth}`}>Sources<span class="visually-hidden"> for {issueMonthLabel} in News</span></a></p>
-          <IssueShare edition={edition} url={issueUrl} cover={coverImage} />
+          <IssueShare edition={edition} url={issueUrl} />
           <p class="issue-rights"><small>© {issueYear} Pavel Velichkov, writing for The Constantinopolitan. All rights reserved for original editorial material. Third-party material is credited to its respective rights holders. For reuse requests, <a href="mailto:theconstantinopolitan@gmail.com">contact the editor</a>.</small></p>
           <ReaderSupport />
         </div>
