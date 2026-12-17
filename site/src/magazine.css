@@ -41,6 +41,7 @@
   --field: #312930;
   --field-border: #9c7d85;
   --splash-paper: #261b26;
+  --title-art: var(--ink);
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(root),
@@ -96,7 +97,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .return-to-top svg { width: 1.85rem; height: 1.85rem; }
 .return-to-top:hover svg path:first-child { fill: color-mix(in srgb, currentColor 12%, transparent); }
 
-.wordmark { margin-right: auto; font-size: 1.24rem; font-weight: bold; text-decoration: none; }
+.wordmark { display: block; width: min(100%, 20rem); margin-inline-end: auto; color: var(--title-art, var(--porphyry)); }
 nav { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.35rem; font: 600 .8rem/1.45 var(--reading-font); }
 nav a { text-decoration: none; }
 nav a[aria-current] { text-decoration: underline; }
@@ -108,7 +109,8 @@ nav a[aria-current] { text-decoration: underline; }
     padding-block-start: 1rem;
   }
 }
-.splash h1 { font-size: clamp(2.3rem, 8.9vw, 8.8rem); margin: 0; line-height: .96; letter-spacing: -.055em; }
+.splash-content { width: min(100%, 66rem); }
+.splash h1 { margin: 0; }
 .splash p { font-size: clamp(1.05rem, 2.4vw, 1.6rem); }
 .button { display: inline-flex; align-items: center; padding: .65rem 1rem; background: var(--gold); color: #261b14; text-decoration: none; font: 700 .88rem/1.5 var(--reading-font); }
 .button:hover { background: #ffda9d; }

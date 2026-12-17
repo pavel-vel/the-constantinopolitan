@@ -1,4 +1,5 @@
 ---
+import Masthead from "../components/Masthead.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
 import automata from "../automata.png?url";
@@ -25,7 +26,7 @@ const root = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/magazine/`;
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="top">
-      <a class="wordmark" href={root}>The Constantinopolitan</a>
+      <a class="wordmark" href={root} aria-label="The Constantinopolitan home"><Masthead /></a>
     </header>
     <main id="main" class="wrap missing-page">
       <p class="error-code">404</p>

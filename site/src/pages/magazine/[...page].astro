@@ -5,6 +5,7 @@ import artwork from "../../../../data/artwork.json";
 import sources from "../../../../data/sources.json";
 import { publishedEditions } from "../../magazine-editions.mjs";
 import SourceIcon from "../../components/SourceIcon.astro";
+import Masthead from "../../components/Masthead.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
 import ThemeToggle from "../../components/ThemeToggle.astro";
 import ReaderSupport from "../../components/ReaderSupport.astro";
@@ -201,7 +202,7 @@ const title = section === "issue" ? edition.title : labels[section];
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header id="page-top" tabindex="-1" class:list={["top", { "top-home": section === "home" }]}>
-    {section !== "home" && <a class="wordmark" href={root}>The Constantinopolitan</a>}
+    {section !== "home" && <a class="wordmark" href={root} aria-label="The Constantinopolitan home"><Masthead /></a>}
     <nav aria-label="Main navigation">
       {["editions", "news", "sources"].map((page) => <a aria-current={section === page ? "page" : section === "issue" && page === "editions" ? "location" : undefined} href={page === "editions" ? latestIssuePath : `${root}${page}/`}>{labels[page]}</a>)}
       <a class="subscribe-link" href={`${latestIssuePath}#subscribe`}>Subscribe</a>
@@ -230,7 +231,7 @@ const title = section === "issue" ? edition.title : labels[section];
   <main id="main">
     {section === "home" && <section class="splash">
       <div class="splash-content">
-        <h1>The<br />Constantinopolitan</h1>
+        <h1><Masthead /></h1>
         <p>A monthly review of the Eastern Roman world</p>
         <a class="button" href={latestIssuePath}>Read the latest</a>
       </div>

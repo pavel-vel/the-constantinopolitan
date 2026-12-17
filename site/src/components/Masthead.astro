@@ -1,0 +1,18 @@
+---
+import artwork from "../masthead-artwork.png?url";
+---
+<svg class="masthead-art" viewBox="158 20 1945 212" role="img" aria-label="The Constantinopolitan" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="masthead-alpha" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -1.75 0 0 0 1.63" />
+    </filter>
+    <mask id="masthead-ink" maskUnits="userSpaceOnUse" x="158" y="20" width="1945" height="212" style="mask-type:alpha">
+      <image href={artwork} width="2172" height="724" filter="url(#masthead-alpha)" />
+    </mask>
+  </defs>
+  <rect x="158" y="20" width="1945" height="212" fill="currentColor" mask="url(#masthead-ink)" />
+</svg>
+
+<style>
+  .masthead-art { display: block; width: 100%; height: auto; overflow: hidden; }
+</style>
