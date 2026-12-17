@@ -150,7 +150,9 @@ const featuredPost = edition && artwork[edition.image];
 const featuredCreator = sources["byzantine-painting"].links["Contemporary Byzantine Painting"];
 const showIssue = edition && section === "issue";
 const issueUrl = showIssue ? new URL(`${root}issues/${edition.slug}/`, Astro.site).href : "";
-const socialImage = issueArtwork(featuredPost);
+const socialCards = import.meta.glob<{ default: import("astro").ImageMetadata }>("../../social-cards/*.jpg", { eager: true });
+const shareCard = showIssue ? socialCards[`../../social-cards/${edition.slug}.jpg`]?.default : undefined;
+const socialImage = shareCard ?? issueArtwork(featuredPost);
 const title = section === "issue" ? edition.title : labels[section];
 ---
 <!doctype html>
@@ -180,7 +182,7 @@ const title = section === "issue" ? edition.title : labels[section];
       <meta property="og:image" content={new URL(socialImage.src, Astro.site).href} />
       <meta property="og:image:width" content={String(socialImage.width)} />
       <meta property="og:image:height" content={String(socialImage.height)} />
-      <meta property="og:image:alt" content="Featured artwork by @contemporarybyzantinepainting" />
+      <meta property="og:image:alt" content={shareCard ? `${edition.title} | The Constantinopolitan. Artwork by @contemporarybyzantinepainting.` : "Featured artwork by @contemporarybyzantinepainting"} />
     </>}
   </>}
   <script is:inline define:vars={{ externalMediaPreferenceKey }}>
