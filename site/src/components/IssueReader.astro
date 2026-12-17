@@ -1,27 +1,46 @@
 <issue-reader hidden>
-  <button type="button" data-listen>Listen</button>
+  <button type="button" class="reader-button" data-listen data-state="listen" aria-label="Listen" title="Listen">
+    <svg data-icon="listen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 13v-1a8 8 0 0 1 16 0v1M4 13h2a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H4v-7Zm16 0h-2a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h2v-7Z" />
+    </svg>
+    <svg data-icon="pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+      <path d="M9 5v14m6-14v14" />
+    </svg>
+    <svg data-icon="resume" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true">
+      <path d="m8 5 12 7-12 7V5Z" />
+    </svg>
+  </button>
   <span class="stop-control" data-stop-control inert>
-    <button type="button" data-stop>Stop</button>
+    <span class="stop-button-slot"><button type="button" class="reader-button" data-stop aria-label="Stop" title="Stop">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+        <rect x="6" y="6" width="12" height="12" rx="1" />
+      </svg>
+    </button></span>
   </span>
   <span class="visually-hidden" role="status"></span>
 </issue-reader>
 
 <style>
-  issue-reader:not([hidden]) {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    margin-bottom: .75rem;
-    font: 600 .8rem/1.35 system-ui, sans-serif;
+  issue-reader:not([hidden]) { display: flex; align-items: center; }
+
+  .reader-button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0;
+    border-radius: 50%;
+    color: var(--accent);
+    background: var(--paper);
+    border: 1px solid var(--rule);
   }
 
-  button:is(:hover, :focus-visible) {
-    background: color-mix(in srgb, var(--rule) 25%, transparent);
-  }
-
-  [data-listen] {
-    min-width: 5rem;
-  }
+  .reader-button:hover { border-color: currentColor; }
+  .reader-button svg { width: 1.25rem; height: 1.25rem; }
+  [data-listen] svg { display: none; }
+  [data-listen][data-state="listen"] [data-icon="listen"],
+  [data-listen][data-state="pause"] [data-icon="pause"],
+  [data-listen][data-state="resume"] [data-icon="resume"] { display: block; }
 
   .stop-control {
     display: grid;
@@ -37,19 +56,12 @@
     margin-inline-start: .4rem;
   }
 
-  .stop-control button {
-    min-width: 0;
-    overflow: hidden;
-    transition: padding-inline .2s ease, border-inline-width .2s ease;
-  }
-
-  .stop-control[inert] button {
-    padding-inline: 0;
-    border-inline-width: 0;
-  }
+  .stop-button-slot { min-width: 0; }
+  .stop-control { overflow: clip; }
+  .stop-control:focus-within { overflow: visible; }
 
   @media (prefers-reduced-motion: reduce) {
-    .stop-control, .stop-control button { transition: none; }
+    .stop-control { transition: none; }
   }
 </style>
 
@@ -74,10 +86,15 @@
       let current: SpeechSynthesisUtterance | undefined;
       let paused = false;
 
+      const setListenState = (label: "Listen" | "Pause" | "Resume") => {
+        listen.dataset.state = label.toLowerCase();
+        listen.setAttribute("aria-label", label);
+        listen.title = label;
+      };
       const reset = (message: string) => {
         current = undefined;
         paused = false;
-        listen.textContent = "Listen";
+        setListenState("Listen");
         if (document.activeElement === stop) listen.focus();
         stopControl.inert = true;
         status.textContent = message;
@@ -109,19 +126,19 @@
 
       listen.addEventListener("click", () => {
         if (!current) {
-          listen.textContent = "Pause";
+          setListenState("Pause");
           stopControl.inert = false;
           status.textContent = "Reading this issue.";
           read(0);
         } else if (paused) {
           paused = false;
           speech.resume();
-          listen.textContent = "Pause";
+          setListenState("Pause");
           status.textContent = "Reading resumed.";
         } else {
           paused = true;
           speech.pause();
-          listen.textContent = "Resume";
+          setListenState("Resume");
           status.textContent = "Reading paused.";
         }
       });

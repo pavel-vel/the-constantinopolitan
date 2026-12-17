@@ -409,7 +409,7 @@ footer nav { justify-content: center; }
 .gallery-track figcaption a { display: block; }
 .share-actions { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-bottom: .75rem; align-items: center; }
 .gallery-controls[hidden], .share-actions [hidden], .on-this-day[hidden] { display: none; }
-:is(.share-actions, issue-reader) button { padding: .35rem .7rem; font: inherit; color: inherit; background: transparent; border: 1px solid var(--rule); cursor: pointer; }
+.share-actions button { padding: .35rem .7rem; font: inherit; color: inherit; background: transparent; border: 1px solid var(--rule); cursor: pointer; }
 .gallery-controls { position: absolute; inset: 0 0 auto; height: var(--gallery-height); display: flex; justify-content: space-between; align-items: center; pointer-events: none; }
 .gallery-controls button { display: grid; place-items: center; width: calc(var(--gallery-gutter) - .35rem); height: 2.75rem; border: 0; border-radius: 50%; background: transparent; color: var(--accent); pointer-events: auto; cursor: pointer; transition: background-color .18s ease, opacity .18s ease; }
 .gallery-controls button[aria-disabled="false"]:hover, .gallery-controls button:focus-visible { background: color-mix(in srgb, var(--rule) 35%, transparent); }
@@ -474,13 +474,15 @@ footer nav { justify-content: center; }
   .issue-share summary, .issue-share details::details-content { transition: none; }
 }
 
-.edition-share-top {
+.edition-tools {
   grid-column: 1 / -1;
   display: flex;
-  justify-content: flex-end;
-  padding: .3rem .4rem 0;
+  justify-content: space-between;
+  align-items: center;
   align-self: start;
+  padding: .3rem .4rem 0;
 }
+.edition-share-top { margin-inline-start: auto; }
 .edition-cover .instagram { padding-inline-end: 3.25rem; }
 .issue-share-compact { border: 0; margin: 0; padding: 0; position: relative; z-index: 1; }
 .issue-share-compact summary { box-sizing: border-box; display: grid; place-items: center; width: 2.5rem; height: 2.5rem; padding: 0; border: 1px solid transparent; }

@@ -237,7 +237,10 @@ const title = section === "issue" ? edition.title : labels[section];
     {(section === "editions" || section === "issue") && <div class="wrap">
       {redirectToLatest ? <p><a href={latestIssuePath}>Read the latest issue</a></p> : showIssue ? <article class="edition monthly">
         <header class="edition-cover">
-          <div class="edition-share-top"><IssueShare edition={edition} url={issueUrl} artwork={featuredPost} compact /></div>
+          <div class="edition-tools">
+            <IssueReader />
+            <div class="edition-share-top"><IssueShare edition={edition} url={issueUrl} artwork={featuredPost} compact /></div>
+          </div>
           <div class="edition-head">
             <p class="label">Monthly edition · {edition.date}</p>
             <h1 data-read-aloud>{edition.title}</h1>
@@ -266,7 +269,6 @@ const title = section === "issue" ? edition.title : labels[section];
           </figure>}
         </header>
         <div class="edition-body">
-          <IssueReader />
           {edition.stories.map((story) => <section>
             <h2 data-read-aloud>{story.title}</h2>
             {story.paragraphs.map((paragraph) => <p data-read-aloud>{paragraph}</p>)}
