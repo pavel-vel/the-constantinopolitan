@@ -1,11 +1,13 @@
 ---
 import logo from "../automata.png?url";
 import { issueArtwork } from "../issue-artwork";
-const { edition, url, artwork, compact = false } = Astro.props;
+const { edition, url, artwork, xCardVersion, compact = false } = Astro.props;
 const cardArtwork = issueArtwork(artwork)?.src;
 const subject = `${edition.title} | The Constantinopolitan`;
 const emailLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(url)}`;
-const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: subject, url })}`;
+const xShareUrl = new URL(url);
+if (xCardVersion) xShareUrl.searchParams.set("card", xCardVersion);
+const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: subject, url: xShareUrl.href })}`;
 ---
 <section id={compact ? undefined : "share"} class:list={["issue-share", { "issue-share-compact": compact }]} aria-label="Issue sharing" data-issue-share data-title={edition.title} data-date={edition.date} data-slug={edition.slug} data-logo={logo} data-artwork={cardArtwork}>
   <details>
