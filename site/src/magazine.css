@@ -1,3 +1,5 @@
+@import "./fonts/questrial.css";
+
 @property --paper { syntax: "<color>"; inherits: true; initial-value: #f5efe4; }
 @property --ink { syntax: "<color>"; inherits: true; initial-value: #241e19; }
 @property --accent { syntax: "<color>"; inherits: true; initial-value: #77382c; }
@@ -22,7 +24,9 @@
   --field: #fffaf0;
   --field-border: #947d69;
   --issue-grain: url("./grain.png");
-  font: 17px/1.6 Georgia, "Times New Roman", serif;
+  --reading-font: Questrial, var(--reading-font);
+  --title-font: Georgia, "Times New Roman", serif;
+  font: 17px/1.6 var(--reading-font);
   color: var(--ink);
   background: var(--paper);
 }
@@ -63,6 +67,7 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
+:is(h1, h2, h3, h4, h5, h6, .wordmark, .cover-masthead, .issue-cover-card strong) { font-family: var(--title-font); }
 ::selection { background-color: var(--accent); color: var(--paper); }
 a { color: inherit; text-underline-offset: .22em; }
 a:hover { color: var(--accent); }
@@ -92,7 +97,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .return-to-top:hover svg path:first-child { fill: color-mix(in srgb, currentColor 12%, transparent); }
 
 .wordmark { margin-right: auto; font-size: 1.24rem; font-weight: bold; text-decoration: none; }
-nav { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.35rem; font: 600 .8rem/1.45 system-ui, sans-serif; }
+nav { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.35rem; font: 600 .8rem/1.45 var(--reading-font); }
 nav a { text-decoration: none; }
 nav a[aria-current] { text-decoration: underline; }
 .subscribe-link { border: 1px solid var(--accent); color: var(--accent); padding: .35rem .7rem; }
@@ -105,7 +110,7 @@ nav a[aria-current] { text-decoration: underline; }
 }
 .splash h1 { font-size: clamp(2.3rem, 8.9vw, 8.8rem); margin: 0; line-height: .96; letter-spacing: -.055em; }
 .splash p { font-size: clamp(1.05rem, 2.4vw, 1.6rem); }
-.button { display: inline-flex; align-items: center; padding: .65rem 1rem; background: var(--gold); color: #261b14; text-decoration: none; font: 700 .88rem/1.5 system-ui, sans-serif; }
+.button { display: inline-flex; align-items: center; padding: .65rem 1rem; background: var(--gold); color: #261b14; text-decoration: none; font: 700 .88rem/1.5 var(--reading-font); }
 .button:hover { background: #ffda9d; }
 .wrap { width: min(100% - 2rem, 72rem); margin: 2rem auto 4rem; }
 .edition { border: 1px solid var(--rule); background: var(--issue-grain), var(--issue-body); }
@@ -115,7 +120,7 @@ nav a[aria-current] { text-decoration: underline; }
 .monthly .edition-head a:hover { color: var(--gold); }
 .edition h1, .prose h1 { font-size: clamp(2.65rem, 6vw, 5.55rem); line-height: 1.02; letter-spacing: -.05em; margin: .25em 0; }
 .deck { font-size: 1.2rem; }
-.label { font: 700 .73rem/1.45 system-ui, sans-serif; text-transform: uppercase; letter-spacing: .1em; }
+.label { font: 700 .73rem/1.45 var(--reading-font); text-transform: uppercase; letter-spacing: .1em; }
 .edition-body { max-width: 46rem; margin: auto; padding: 1.25rem clamp(1rem, 3vw, 2rem) 2rem; }
 .prose section { padding: .85rem 0 1.35rem; border-bottom: 1px solid var(--rule); }
 :where(.prose, .edition-body, .subscribe, .splash) p, .edition .deck { text-align: justify; hyphens: auto; }
@@ -171,7 +176,7 @@ button, summary { cursor: pointer; }
 .issue-sources { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--rule); }
 .month { border-bottom: 1px solid var(--rule); scroll-margin-top: 1rem; }
 .month summary { padding: .8rem 0; font-weight: bold; }
-.month-count { color: var(--accent); margin-left: .4rem; font: .78rem system-ui, sans-serif; }
+.month-count { color: var(--accent); margin-left: .4rem; font: .78rem var(--reading-font); }
 .news-week { margin-inline-start: .65rem; border-top: 1px solid var(--rule); }
 .news-week > summary { padding: .55rem .35rem; font-weight: 600; }
 .news-week[hidden] { display: none; }
@@ -208,7 +213,7 @@ button, summary { cursor: pointer; }
   display: inline-block;
   padding: .3rem .55rem;
   border: 1px solid var(--rule);
-  font: 600 .75rem/1.3 system-ui, sans-serif;
+  font: 600 .75rem/1.3 var(--reading-font);
   text-decoration: none;
 }
 .stat-action a:hover, .stat-action a:focus-visible { border-color: var(--accent); }
@@ -300,7 +305,7 @@ footer nav { justify-content: center; }
   border-radius: .6rem;
   background: var(--paper);
   box-shadow: 0 .45rem 1.4rem #241e191c;
-  font: .9rem/1.45 system-ui, sans-serif;
+  font: .9rem/1.45 var(--reading-font);
 }
 .search-field input {
   display: block;
@@ -311,7 +316,7 @@ footer nav { justify-content: center; }
   border-radius: .35rem;
   background: var(--field);
   color: var(--ink);
-  font: .84rem system-ui, sans-serif;
+  font: .84rem var(--reading-font);
 }
 .search-field input:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
 .search-status { margin: .55rem 0 0; }
@@ -347,7 +352,7 @@ footer nav { justify-content: center; }
   border: 1px solid var(--outline-rule, var(--rule));
   background: transparent;
   color: inherit;
-  font: 600 .85rem/1.5 system-ui, sans-serif;
+  font: 600 .85rem/1.5 var(--reading-font);
 }
 :is(.button.button-outline, .follow-button, .contact-form .button, .splash .button):is(:hover, :focus-visible):not(:disabled) {
   color: var(--outline-accent, var(--accent));
@@ -393,7 +398,7 @@ footer nav { justify-content: center; }
 .issue-cover-card { display: grid; align-content: start; gap: .55rem; padding: 1rem; border: 1px solid #a87b66; background: #482536; color: #fff2df; text-decoration: none; }
 .issue-cover-card:hover, .issue-cover-card:focus-visible { color: #fff2df; border-color: currentColor; }
 .issue-cover-card .label { color: #ead4bf; }
-.cover-masthead { font-family: Georgia, serif; font-size: 1.2rem; }
+.cover-masthead { font-size: 1.2rem; }
 .cover-art { display: block; position: relative; overflow: hidden; aspect-ratio: 1; background: #482536; pointer-events: none; }
 .cover-art iframe { position: absolute; inset: -3.4rem 0 0; width: 100%; height: calc(100% + 3.4rem); border: 0; }
 .issue-rights { margin-top: 1.5rem; }
