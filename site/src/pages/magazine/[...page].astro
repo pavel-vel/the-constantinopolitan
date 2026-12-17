@@ -19,6 +19,7 @@ import IssueExtras from "../../components/IssueExtras.astro";
 import { issueArtwork } from "../../issue-artwork";
 import IssueShare from "../../components/IssueShare.astro";
 import OnThisDay from "../../components/OnThisDay.astro";
+import NewsPreview from "../../components/NewsPreview.astro";
 import automata from "../../automata.png?url";
 import { monthlyVisits } from "../../monthly-visits";
 import { externalMediaPreferenceKey } from "../../external-media";
@@ -28,13 +29,14 @@ export function getStaticPaths() {
   return [
     { params: { page: undefined }, props: { section: "home" } },
     ...["news", "editions", "sources", "about", "contact", "privacy"].map((section) => ({ params: { page: section }, props: { section } })),
+    { params: { page: "news-demo" }, props: { section: "news", previewNews: true } },
     { params: { page: "newsfeed" }, props: { section: "news", legacyNews: true } },
     ...publishedEditions().map((edition) => ({ params: { page: `issues/${edition.slug}` }, props: { section: "issue", edition } })),
   ];
 }
 
 const editions = publishedEditions();
-const { section, edition = editions[0], legacyNews = false } = Astro.props;
+const { section, edition = editions[0], legacyNews = false, previewNews = false } = Astro.props;
 const analyticsBeacon = import.meta.env.PROD ? import.meta.env.CLOUDFLARE_WEB_ANALYTICS_BEACON : undefined;
 const monthlyVisitCount = section === "about" && analyticsBeacon ? await monthlyVisits() : undefined;
 const newsletterSignupUrl = import.meta.env.NEWSLETTER_SIGNUP_URL?.trim();
@@ -92,7 +94,7 @@ function newsWeeks(month, items) {
     const first = Number(start);
     const last = Math.min(first === 1 ? 7 - daysSinceMonday : first + 6, lastDay);
     const label = !first ? "Date unspecified" : first === last ? `${first} ${monthName}` : `${first}–${last} ${monthName}`;
-    return { label, items: entries };
+    return { label, start: first, items: entries };
   });
 }
 const issueMonth = edition?.slug;
@@ -209,6 +211,7 @@ const title = section === "issue" ? edition.title : labels[section];
     location.replace(newsPath + location.search + location.hash);
   </script>}
   {section === "news" && <link rel="canonical" href={new URL(`${root}news/`, Astro.site)} />}
+  {previewNews && <meta name="robots" content="noindex" />}
   <title>{section === "home" ? "The Constantinopolitan" : `${title} | The Constantinopolitan`}</title>
 </head>
 <body>
@@ -337,7 +340,33 @@ const title = section === "issue" ? edition.title : labels[section];
       </section>}
 
     </div>}
-    {section === "news" && <div class="wrap prose newsfeed">
+    {previewNews && <NewsPreview
+      root={root}
+      collectionCheck={collectionCheck}
+      collectionLabel={collectionCheckDate && Number.isFinite(collectionCheckDate.getTime()) ? collectionCheckFormat.format(collectionCheckDate) : undefined}
+      months={newsMonths.filter(([, items]) => items.length).map(([month, items]) => ({
+        label: monthFormat.format(new Date(`${month}-01T00:00:00Z`)),
+        count: items.length,
+        weeks: newsWeeks(month, items).map((week) => ({
+          key: `${month}-${String(week.start).padStart(2, "0")}`,
+          label: week.label,
+          items: week.items.map((item) => {
+            const platform = platformFor(item.url);
+            const added = /^\d{4}-\d{2}-\d{2}$/.test(item.first_seen ?? "") ? item.first_seen : undefined;
+            return {
+              title: item.title,
+              url: item.url,
+              source: sources[item.source]?.name || item.source,
+              platform,
+              sourceType: sourceTypeFor(item, platform),
+              added,
+              addedLabel: added ? addedFormat.format(new Date(added)).replace(/ \d{4}$/, "") : undefined,
+            };
+          }),
+        })),
+      }))}
+    />}
+    {section === "news" && !previewNews && <div class="wrap prose newsfeed">
       <h1>News</h1>
       {collectionCheckDate && Number.isFinite(collectionCheckDate.getTime()) &&
         <p class="news-item-meta">Last collection check <time datetime={collectionCheck}>{collectionCheckFormat.format(collectionCheckDate)} (Sofia time)</time></p>}

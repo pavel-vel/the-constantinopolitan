@@ -1,0 +1,103 @@
+---
+import OnThisDay from "./OnThisDay.astro";
+import SourceIcon from "./SourceIcon.astro";
+import "../news-preview.css";
+
+type IconProps = import("astro/types").ComponentProps<typeof SourceIcon>;
+type Props = {
+  root: string;
+  collectionCheck?: string;
+  collectionLabel?: string;
+  months: {
+    label: string;
+    count: number;
+    weeks: {
+      key: string;
+      label: string;
+      items: {
+        title: string;
+        url: string;
+        source: string;
+        platform: string;
+        added?: string;
+        addedLabel?: string;
+        sourceType?: { icon: IconProps["icon"]; label: string };
+      }[];
+    }[];
+  }[];
+};
+const { months, root, collectionCheck, collectionLabel } = Astro.props;
+const previewPath = `${root}news-demo/`;
+const weeks = months.flatMap((month) => month.weeks);
+const latest = weeks[0];
+const sourceNames = [...new Set(weeks.flatMap((week) => week.items.map((item) => item.source)))].sort((a, b) => a.localeCompare(b));
+---
+<div class="wrap prose newsfeed news-demo" data-news-preview>
+  <div class="demo-heading">
+    <h1>News</h1>
+    <a class="follow-button" href={`${root}news/#follow-news`}>Follow News</a>
+  </div>
+  <OnThisDay />
+  {latest ? <div class="demo-layout">
+    <section class="demo-feed" aria-labelledby="demo-feed-title">
+      <div class="demo-toolbar">
+        <div>
+          <h2 id="demo-feed-title" tabindex="-1">Latest updates</h2>
+          <p class="demo-date"><span id="demo-date">{latest.label}</span> · <span id="demo-count" aria-live="polite">{latest.items.length} updates</span></p>
+          <a class="demo-archive-jump" href="#demo-archive">Choose week</a>
+          <a class="demo-latest" data-week-link="" href={previewPath} hidden>Back to latest</a>
+        </div>
+        <details class="demo-filter">
+          <summary>
+            <span class="demo-filter-label">
+              <span id="demo-filter-value">All Sources</span>
+              <span id="demo-filter-extra" hidden></span>
+            </span>
+          </summary>
+          <div class="demo-filter-panel">
+            <fieldset>
+              <legend>Select sources</legend>
+              <div class="demo-source-options">
+                {sourceNames.map((name) => <label><input type="checkbox" value={name} />{name}</label>)}
+              </div>
+            </fieldset>
+            <div class="demo-filter-actions">
+              <button type="button" class="demo-clear" aria-label="Clear selected sources">Clear</button>
+            </div>
+          </div>
+        </details>
+      </div>
+      <div class="demo-empty" hidden>
+        <p>No updates from the selected sources this week.</p>
+        <button type="button">Clear filter</button>
+      </div>
+      <div class="demo-week-content"></div>
+      {weeks.map((week) => <template data-week-template={week.key}>
+        <ul class="news-list" role="list" data-label={week.label}>
+          {week.items.map((item) => <li data-source={item.source}>
+            {item.sourceType && <span class="news-source-icon" role="img" aria-label={item.sourceType.label}><SourceIcon icon={item.sourceType.icon} square /></span>}
+            <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
+            <span class="news-item-meta">
+              <strong class="demo-platform">{item.platform}</strong> · {item.source}
+              {item.added && <> · <time datetime={item.added}>{item.addedLabel}</time></>}
+            </span>
+          </li>)}
+        </ul>
+      </template>)}
+    </section>
+    <aside class="demo-archive" id="demo-archive">
+      <h2>Archive</h2>
+      {months.map((month, index) => <details class="month" open={index === 0}>
+        <summary>{month.label} <span class="month-count">{month.count}</span></summary>
+        <ul class="demo-week-links">
+          {month.weeks.map((week) => <li><a class="demo-week-link" data-week-link={week.key} href={`${previewPath}?week=${week.key}`}>{week.label}</a></li>)}
+        </ul>
+      </details>)}
+      {collectionCheck && collectionLabel && <p class="demo-check">Last collection check <time datetime={collectionCheck}>{collectionLabel} (Sofia time)</time></p>}
+    </aside>
+  </div> : <p>No updates have been published yet.</p>}
+</div>
+
+<script>
+  import "../news-preview.js";
+</script>
