@@ -1,11 +1,14 @@
 ---
 import logo from "../automata.png?url";
-const { edition, url, compact = false } = Astro.props;
+const { edition, url, artwork, compact = false } = Astro.props;
+const images = import.meta.glob<string>("../card-artwork/*.jpg", { eager: true, query: "?url", import: "default" });
+const shortcode = typeof artwork === "string" ? /^https:\/\/www\.instagram\.com\/p\/([\w-]+)\/$/.exec(artwork)?.[1] : undefined;
+const cardArtwork = shortcode && images[`../card-artwork/${shortcode}.jpg`];
 const subject = `${edition.title} | The Constantinopolitan`;
 const emailLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(url)}`;
 const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: subject, url })}`;
 ---
-<section id={compact ? undefined : "share"} class:list={["issue-share", { "issue-share-compact": compact }]} aria-label="Issue sharing" data-issue-share data-title={edition.title} data-date={edition.date} data-slug={edition.slug} data-logo={logo}>
+<section id={compact ? undefined : "share"} class:list={["issue-share", { "issue-share-compact": compact }]} aria-label="Issue sharing" data-issue-share data-title={edition.title} data-date={edition.date} data-slug={edition.slug} data-logo={logo} data-artwork={cardArtwork}>
   <details>
     <summary aria-label="Share this issue" title={compact ? "Share this issue" : undefined}>
       {compact ? <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -43,7 +46,7 @@ const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: su
   }
 
   document.querySelectorAll<HTMLElement>("[data-issue-share]").forEach((panel) => {
-    const { title, date, slug, logo } = panel.dataset;
+    const { title, date, slug, logo, artwork } = panel.dataset;
     const status = panel.querySelector<HTMLElement>("[data-share-status]");
     if (!status || !title || !date || !slug || !logo) return;
 
@@ -52,15 +55,14 @@ const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: su
       status.textContent = message;
     };
 
-    const markImage = loadImage(logo);
-    void markImage.catch(() => {});
+
     const cards = new Map<number, Promise<File>>();
 
     function cardFor(height: number) {
       const existing = cards.get(height);
       if (existing) return existing;
 
-      const card = markImage.then(async (mark) => {
+      const card = Promise.all([loadImage(logo), artwork ? loadImage(artwork) : undefined]).then(async ([mark, art]) => {
         const canvas = document.createElement("canvas");
         canvas.width = 1080;
         canvas.height = height;
@@ -75,16 +77,24 @@ const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: su
         ink.fillStyle = "#fff2df";
         ink.textAlign = "center";
         const markSize = height === 1080 ? 112 : 174;
-        ink.drawImage(mark, (1080 - markSize) / 2, height * .15, markSize, markSize);
+        ink.drawImage(mark, (1080 - markSize) / 2, height * (art ? .075 : .15), markSize, markSize);
         ink.font = "36px Georgia";
-        ink.fillText("THE CONSTANTINOPOLITAN", 540, height * .31, 870);
+        ink.fillText("THE CONSTANTINOPOLITAN", 540, height * (art ? .206 : .31), 870);
 
-        ink.beginPath();
-        ink.moveTo(420, height * .37);
-        ink.lineTo(660, height * .37);
-        ink.stroke();
+        if (art) {
+          const scale = Math.min(840 / art.naturalWidth, height * .38 / art.naturalHeight);
+          const width = art.naturalWidth * scale;
+          const artHeight = art.naturalHeight * scale;
+          ink.drawImage(art, (1080 - width) / 2, height * .23 + (height * .38 - artHeight) / 2, width, artHeight);
+          ink.font = '26px Georgia';
+          ink.fillText("Artwork by @contemporarybyzantinepainting", 540, height * .645, 830);
+        } else {
+          ink.beginPath();
+          ink.moveTo(420, height * .37);
+          ink.lineTo(660, height * .37);
+          ink.stroke();
+        }
 
-        ink.fillStyle = "#fff2df";
         ink.font = "60px Georgia";
         const lines = [""];
         for (const word of title.split(" ")) {
@@ -93,9 +103,9 @@ const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: su
           if (lines[last] && ink.measureText(next).width > 800) lines.push(word);
           else lines[last] = next;
         }
-        lines.forEach((line, index) => ink.fillText(line, 540, height * .54 + (index - (lines.length - 1) / 2) * 65, 830));
+        lines.forEach((line, index) => ink.fillText(line, 540, height * (art ? .77 : .54) + (index - (lines.length - 1) / 2) * 65, 830));
         ink.font = "32px Georgia";
-        ink.fillText(date, 540, height * .73);
+        ink.fillText(date, 540, height * (art ? .9 : .73));
 
         const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
         if (!blob) throw new Error("Empty card");
