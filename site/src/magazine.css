@@ -577,12 +577,12 @@ footer nav { justify-content: center; }
   .contact-source { transition: none; }
 }
 
-.privacy-media-demo { width: min(100%, 24rem); margin-block: 1rem; }
+.privacy-media-demo { width: min(100%, 24rem); margin: 1rem auto; text-align: center; }
 .privacy-media-demo .external-media-settings { margin: 0; padding: 1rem; }
 .privacy-media-demo .external-media-actions { justify-content: center; margin-top: .9rem; }
 .privacy-media-example { margin: 0; text-align: center; }
 .privacy-media-frame { background: var(--issue-body); overflow: hidden; }
 .privacy-media-frame [data-media-placeholder] { text-align: center; }
-.privacy-media-frame p { margin: 0; padding: 0 .75rem .75rem; font-size: .82rem; }
+.privacy-media-demo .privacy-media-frame [data-media-placeholder] p { margin: 0; padding: 0 .75rem .75rem; font-size: .82rem; text-align: center; }
 .privacy-media-frame iframe { display: block; width: 100%; height: 23rem; border: 0; }
 .privacy-media-example figcaption { margin-top: .35rem; font-size: .75rem; overflow-wrap: anywhere; }
