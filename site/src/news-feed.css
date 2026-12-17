@@ -83,3 +83,10 @@
   .news-demo .demo-week-link,
   .news-demo .demo-archive details::details-content { transition: none; }
 }
+
+.news-demo #demo-date:not([hidden])::after { content: " · "; white-space: pre; }
+.news-demo .demo-heading .follow-newsfeed { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin: 0; max-width: 22rem; }
+.news-demo .demo-heading .follow-copy { margin: 0; }
+.news-demo .demo-heading .follow-status,
+.news-demo .demo-heading .follow-help { flex-basis: 100%; }
+.news-demo [data-update-view] { font-size: .85rem; }

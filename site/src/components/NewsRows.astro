@@ -1,0 +1,29 @@
+---
+import SourceIcon from "./SourceIcon.astro";
+
+type IconProps = import("astro/types").ComponentProps<typeof SourceIcon>;
+type Props = {
+  label: string;
+  items: {
+    id: string;
+    title: string;
+    url: string;
+    source: string;
+    platform: string;
+    added?: string;
+    addedLabel?: string;
+    sourceType?: { icon: IconProps["icon"]; label: string };
+  }[];
+};
+const { items, label } = Astro.props;
+---
+<ul class="news-list" role="list" data-label={label}>
+  {items.map((item) => <li data-source={item.source} data-feed-id={item.id}>
+    {item.sourceType && <span class="news-source-icon" role="img" aria-label={item.sourceType.label}><SourceIcon icon={item.sourceType.icon} square /></span>}
+    <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
+    <span class="news-item-meta">
+      <strong class="demo-platform">{item.platform}</strong> · {item.source}
+      {item.added && <> · <time datetime={item.added}>{item.addedLabel}</time></>}
+    </span>
+  </li>)}
+</ul>

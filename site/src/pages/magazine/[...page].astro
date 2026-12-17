@@ -18,8 +18,7 @@ import IssueReader from "../../components/IssueReader.astro";
 import IssueExtras from "../../components/IssueExtras.astro";
 import { issueArtwork } from "../../issue-artwork";
 import IssueShare from "../../components/IssueShare.astro";
-import OnThisDay from "../../components/OnThisDay.astro";
-import NewsPreview from "../../components/NewsPreview.astro";
+import NewsFeed from "../../components/NewsFeed.astro";
 import automata from "../../automata.png?url";
 import { monthlyVisits } from "../../monthly-visits";
 import { externalMediaPreferenceKey } from "../../external-media";
@@ -170,7 +169,6 @@ const title = section === "issue" ? edition.title : labels[section];
   <link rel="icon" type="image/png" sizes="256x256" href={automata} />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style is:inline>
-    @view-transition { navigation: auto; }
     html:not([data-ask-external-media]) [data-early-notice] { display: none; }
   </style>
   {section !== "privacy" && <link rel="expect" href="#external-media-notice" blocking="render" />}
@@ -336,11 +334,14 @@ const title = section === "issue" ? edition.title : labels[section];
       </section>}
 
     </div>}
-    {previewNews && <NewsPreview
+    {section === "news" && <NewsFeed
       root={root}
+      preview={previewNews}
+      updates={Object.fromEntries(pushBatches.map((batch) => [batch.id, batch.items]))}
       collectionCheck={collectionCheck}
       collectionLabel={collectionCheckDate && Number.isFinite(collectionCheckDate.getTime()) ? collectionCheckFormat.format(collectionCheckDate) : undefined}
       months={newsMonths.filter(([, items]) => items.length).map(([month, items]) => ({
+        key: month,
         label: monthFormat.format(new Date(`${month}-01T00:00:00Z`)),
         count: items.length,
         weeks: newsWeeks(month, items).map((week) => ({
@@ -350,6 +351,7 @@ const title = section === "issue" ? edition.title : labels[section];
             const platform = platformFor(item.url);
             const added = /^\d{4}-\d{2}-\d{2}$/.test(item.first_seen ?? "") ? item.first_seen : undefined;
             return {
+              id: item.id,
               title: item.title,
               url: item.url,
               source: sources[item.source]?.name || item.source,
@@ -361,16 +363,11 @@ const title = section === "issue" ? edition.title : labels[section];
           }),
         })),
       }))}
-    />}
-    {section === "news" && !previewNews && <div class="wrap prose newsfeed">
-      <h1>News</h1>
-      {collectionCheckDate && Number.isFinite(collectionCheckDate.getTime()) &&
-        <p class="news-item-meta">Last collection check <time datetime={collectionCheck}>{collectionCheckFormat.format(collectionCheckDate)} (Sofia time)</time></p>}
-      <OnThisDay />
-      <div class="follow-newsfeed" data-push-app-id={pushAppId} data-push-path={pushPath}>
+    >
+      <div slot="follow" class="follow-newsfeed" data-push-app-id={pushAppId} data-push-path={pushPath}>
         <button id="follow-news" type="button" class="follow-button" aria-describedby="follow-conditions" disabled>Follow News</button>
         <div class="follow-copy">
-          <span id="follow-conditions">We’ll send you a browser notification when there are new links to explore in News, up to twice a day. Turn them off here anytime.</span>
+          <span id="follow-conditions" class="visually-hidden">We’ll send you a browser notification when there are new links to explore in News, up to twice a day. Turn them off here anytime.</span>
           <details class="follow-info">
             <summary aria-label="How to enable browser notifications">
               <svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor">
@@ -390,29 +387,7 @@ const title = section === "issue" ? edition.title : labels[section];
           <p>Privacy tools can block the notification service. To try alerts, check your privacy settings for this site and reload. You can keep your current settings and read News here anytime.</p>
         </details>
       </div>
-      <div data-newsfeed-updates={JSON.stringify(Object.fromEntries(pushBatches.map((batch) => [batch.id, batch.items])))}>
-        <p data-update-missing hidden>This alert’s links are unavailable. All published news is shown below.</p>
-        <p data-update-view hidden>Links from this alert. <a href={`${root}news/`}>Show all news links</a></p>
-      {newsMonths.map(([month, items]) => <details class="month" id={`month-${month}`} open={month === currentMonth}>
-        <summary>{monthFormat.format(new Date(`${month}-01T00:00:00Z`))} <span class="month-count">{items.length}</span></summary>
-        {items.length ? newsWeeks(month, items).map((week, index) => <details class="news-week" open={index === 0}>
-          <summary>{week.label} <span class="month-count">{week.items.length}</span></summary>
-          <ul class="news-list" role="list">{week.items.map((item) => {
-            const platform = platformFor(item.url);
-            const sourceType = sourceTypeFor(item, platform);
-            return <li data-feed-id={item.id}>
-            {sourceType && <span class="news-source-icon" role="img" aria-label={sourceType.label} title={sourceType.label}><SourceIcon icon={sourceType.icon} square /></span>}
-            <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
-            <span class="news-item-meta">
-              {sources[item.source]?.name || item.source} · {platform}
-              {/^\d{4}-\d{2}-\d{2}$/.test(item.first_seen ?? "") && <> · Added <time datetime={item.first_seen}>{addedFormat.format(new Date(item.first_seen))}</time></>}
-            </span>
-          </li>;
-          })}</ul>
-        </details>) : <p>No links have been added this month yet.</p>}
-      </details>)}
-      </div>
-    </div>}
+    </NewsFeed>}
     {section === "sources" && <div class="wrap prose sources-page">
       <h1>Sources</h1><p>The organizations, publications, and accounts behind our coverage.</p>
       {categories.map(({ title, icon, cards }) => <section><h2>{title}</h2>
@@ -559,31 +534,6 @@ const title = section === "issue" ? edition.title : labels[section];
     }
 
     setupNewsfeedPush();
-
-    function openLinkedMonth() {
-      const id = window.location.hash.slice(1);
-      const month = document.getElementById(id);
-      if (month instanceof HTMLDetailsElement) month.open = true;
-    }
-    const feed = document.querySelector<HTMLElement>("[data-newsfeed-updates]");
-    const updateId = new URLSearchParams(location.search).get("update");
-    if (feed && updateId) {
-      const updates = JSON.parse(feed.dataset.newsfeedUpdates || "{}");
-      const ids = new Set<string>(Object.hasOwn(updates, updateId) ? updates[updateId] : []);
-      const items = [...feed.querySelectorAll<HTMLElement>("[data-feed-id]")];
-      if (items.some((item) => ids.has(item.dataset.feedId || ""))) {
-        for (const item of items) item.hidden = !ids.has(item.dataset.feedId || "");
-        for (const group of feed.querySelectorAll<HTMLDetailsElement>(".month, .news-week")) {
-          group.hidden = !group.querySelector("[data-feed-id]:not([hidden])");
-          group.open = !group.hidden;
-        }
-        feed.querySelector<HTMLElement>("[data-update-view]")?.removeAttribute("hidden");
-      } else {
-        feed.querySelector<HTMLElement>("[data-update-missing]")?.removeAttribute("hidden");
-      }
-    }
-    openLinkedMonth();
-    window.addEventListener("hashchange", openLinkedMonth);
 
     function normalizeSearch(value: string) {
       return value.toLowerCase().replace(/eastern roman(?: empire| world)?|byzantine|byzantium/g, "byzantium");

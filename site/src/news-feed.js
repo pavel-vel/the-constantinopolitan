@@ -1,20 +1,24 @@
-const preview = document.querySelector("[data-news-preview]");
-if (preview?.querySelector("[data-week-template]")) {
-  const weeks = new Map([...preview.querySelectorAll('[data-week-template]')].map(template => [
+const feed = document.querySelector("[data-news-layout]");
+if (feed?.querySelector("[data-week-template]")) {
+  const weeks = new Map([...feed.querySelectorAll('[data-week-template]')].map(template => [
     template.dataset.weekTemplate, template,
   ]));
   const latest = weeks.keys().next().value;
-  const content = preview.querySelector('.demo-week-content');
-  const title = preview.querySelector('#demo-feed-title');
-  const date = preview.querySelector('#demo-date');
-  const count = preview.querySelector('#demo-count');
-  const back = preview.querySelector('.demo-latest');
-  const empty = preview.querySelector('.demo-empty');
-  const filter = preview.querySelector('.demo-filter');
-  const filterValue = preview.querySelector('#demo-filter-value');
-  const filterExtra = preview.querySelector('#demo-filter-extra');
+  const content = feed.querySelector('.demo-week-content');
+  const title = feed.querySelector('#demo-feed-title');
+  const date = feed.querySelector('#demo-date');
+  const count = feed.querySelector('#demo-count');
+  const back = feed.querySelector('.demo-latest');
+  const alertLink = feed.querySelector('[data-update-view]');
+  const alertMissing = feed.querySelector('[data-update-missing]');
+  const archiveJump = feed.querySelector('.demo-archive-jump');
+  const updates = JSON.parse(feed.dataset.updates || '{}');
+  const empty = feed.querySelector('.demo-empty');
+  const filter = feed.querySelector('.demo-filter');
+  const filterValue = feed.querySelector('#demo-filter-value');
+  const filterExtra = feed.querySelector('#demo-filter-extra');
   const checkboxes = [...filter.querySelectorAll('input[type="checkbox"]')];
-  const links = [...preview.querySelectorAll('.demo-week-link')];
+  const links = [...feed.querySelectorAll('.demo-week-link')];
   let selected = new Set();
   let currentWeek;
   let transition;
@@ -36,22 +40,45 @@ if (preview?.querySelector("[data-week-template]")) {
   }
 
   function showWeek() {
-    const key = new URL(location.href).searchParams.get('week');
-    const active = weeks.has(key) ? key : latest;
+    const params = new URLSearchParams(location.search);
+    const key = params.get('week');
+    const updateId = params.get('update');
+    const alertIds = new Set(updateId && Object.hasOwn(updates, updateId) ? updates[updateId] : []);
+    const alertRows = alertIds.size ? [...weeks.values()].flatMap(template =>
+      [...template.content.querySelectorAll('[data-feed-id]')].filter(row => alertIds.has(row.dataset.feedId))
+    ) : [];
+    const alertActive = alertRows.length > 0;
+    const active = alertActive ? `alert:${updateId}` : weeks.has(key) ? key : latest;
+    alertMissing.hidden = !updateId || alertActive;
+    alertLink.hidden = !alertActive;
+    archiveJump.hidden = alertActive;
+    filter.hidden = alertActive;
+    date.hidden = alertActive;
     if (active === currentWeek) return;
-    const animate = currentWeek !== undefined && !reducedMotion.matches;
+    const initial = currentWeek === undefined;
+    const animate = !initial && !reducedMotion.matches;
     currentWeek = active;
     transition?.cancel();
-    content.replaceChildren(weeks.get(active).content.cloneNode(true));
+    if (alertActive) {
+      const list = document.createElement('ul');
+      list.className = 'news-list';
+      list.setAttribute('role', 'list');
+      list.append(...alertRows.map(row => row.cloneNode(true)));
+      content.replaceChildren(list);
+      selected.clear();
+      checkboxes.forEach(input => { input.checked = false; });
+    } else if (!initial || active !== latest) {
+      content.replaceChildren(weeks.get(active).content.cloneNode(true));
+    }
     if (animate) {
       transition = content.animate(
         [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0)" }],
         { duration: 260, easing: "ease-out" },
       );
     }
-    title.textContent = active === latest ? 'Latest updates' : 'Weekly updates';
-    date.textContent = content.firstElementChild.dataset.label;
-    back.hidden = active === latest;
+    title.textContent = alertActive ? 'Links from this alert' : active === latest ? 'Latest updates' : 'Weekly updates';
+    date.textContent = content.firstElementChild.dataset.label ?? '';
+    back.hidden = alertActive || active === latest;
     for (const link of links) {
       if (link.dataset.weekLink === active) {
         link.setAttribute('aria-current', 'true');
@@ -65,7 +92,7 @@ if (preview?.querySelector("[data-week-template]")) {
     filterWeek();
   }
 
-  preview.addEventListener('click', event => {
+  feed.addEventListener('click', event => {
     if (!(event.target instanceof Element)) return;
     const link = event.target.closest('[data-week-link]');
     if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -81,6 +108,12 @@ if (preview?.querySelector("[data-week-template]")) {
     }
   });
   window.addEventListener('popstate', showWeek);
+  function openLinkedMonth() {
+    const month = document.getElementById(location.hash.slice(1));
+    if (month instanceof HTMLDetailsElement && feed.contains(month)) month.open = true;
+  }
+  window.addEventListener('hashchange', openLinkedMonth);
+  openLinkedMonth();
 
   filter.querySelector('.demo-source-options').addEventListener('change', () => {
     selected = new Set(checkboxes.filter(input => input.checked).map(input => input.value));

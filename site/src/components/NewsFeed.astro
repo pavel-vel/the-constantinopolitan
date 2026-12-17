@@ -1,41 +1,36 @@
 ---
 import OnThisDay from "./OnThisDay.astro";
-import SourceIcon from "./SourceIcon.astro";
-import "../news-preview.css";
+import NewsRows from "./NewsRows.astro";
+import "../news-feed.css";
 
-type IconProps = import("astro/types").ComponentProps<typeof SourceIcon>;
+type Row = import("astro/types").ComponentProps<typeof NewsRows>["items"][number];
 type Props = {
   root: string;
+  preview: boolean;
+  updates: Record<string, string[]>;
   collectionCheck?: string;
   collectionLabel?: string;
   months: {
+    key: string;
     label: string;
     count: number;
     weeks: {
       key: string;
       label: string;
-      items: {
-        title: string;
-        url: string;
-        source: string;
-        platform: string;
-        added?: string;
-        addedLabel?: string;
-        sourceType?: { icon: IconProps["icon"]; label: string };
-      }[];
+      items: Row[];
     }[];
   }[];
 };
-const { months, root, collectionCheck, collectionLabel } = Astro.props;
-const previewPath = `${root}news-demo/`;
+const { months, root, preview, updates, collectionCheck, collectionLabel } = Astro.props;
+const newsPath = `${root}${preview ? "news-demo" : "news"}/`;
 const weeks = months.flatMap((month) => month.weeks);
 const latest = weeks[0];
 const sourceNames = [...new Set(weeks.flatMap((week) => week.items.map((item) => item.source)))].sort((a, b) => a.localeCompare(b));
 ---
-<div class="wrap prose newsfeed news-demo" data-news-preview>
+<div class="wrap prose newsfeed news-demo" data-news-layout data-updates={JSON.stringify(updates)}>
   <div class="demo-heading">
     <h1>News</h1>
-    <a class="follow-button" href={`${root}news/#follow-news`}>Follow News</a>
+    <slot name="follow" />
   </div>
   <OnThisDay />
   {latest ? <div class="demo-layout">
@@ -43,9 +38,11 @@ const sourceNames = [...new Set(weeks.flatMap((week) => week.items.map((item) =>
       <div class="demo-toolbar">
         <div>
           <h2 id="demo-feed-title" tabindex="-1">Latest updates</h2>
-          <p class="demo-date"><span id="demo-date">{latest.label}</span> · <span id="demo-count" aria-live="polite">{latest.items.length} updates</span></p>
+          <p class="demo-update-message" data-update-missing hidden>This alert’s links are unavailable. All published news is shown below.</p>
+          <a data-update-view href={newsPath} hidden>Show all news links</a>
+          <p class="demo-date"><span id="demo-date">{latest.label}</span><span id="demo-count" aria-live="polite">{latest.items.length} updates</span></p>
           <a class="demo-archive-jump" href="#demo-archive">Choose week</a>
-          <a class="demo-latest" data-week-link="" href={previewPath} hidden>Back to latest</a>
+          <a class="demo-latest" data-week-link="" href={newsPath} hidden>Back to latest</a>
         </div>
         <details class="demo-filter">
           <summary>
@@ -71,26 +68,17 @@ const sourceNames = [...new Set(weeks.flatMap((week) => week.items.map((item) =>
         <p>No updates from the selected sources this week.</p>
         <button type="button">Clear filter</button>
       </div>
-      <div class="demo-week-content"></div>
+      <div class="demo-week-content"><NewsRows items={latest.items} label={latest.label} /></div>
       {weeks.map((week) => <template data-week-template={week.key}>
-        <ul class="news-list" role="list" data-label={week.label}>
-          {week.items.map((item) => <li data-source={item.source}>
-            {item.sourceType && <span class="news-source-icon" role="img" aria-label={item.sourceType.label}><SourceIcon icon={item.sourceType.icon} square /></span>}
-            <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
-            <span class="news-item-meta">
-              <strong class="demo-platform">{item.platform}</strong> · {item.source}
-              {item.added && <> · <time datetime={item.added}>{item.addedLabel}</time></>}
-            </span>
-          </li>)}
-        </ul>
+        <NewsRows items={week.items} label={week.label} />
       </template>)}
     </section>
     <aside class="demo-archive" id="demo-archive">
       <h2>Archive</h2>
-      {months.map((month, index) => <details class="month" open={index === 0}>
+      {months.map((month, index) => <details class="month" id={`month-${month.key}`} open={index === 0}>
         <summary>{month.label} <span class="month-count">{month.count}</span></summary>
         <ul class="demo-week-links">
-          {month.weeks.map((week) => <li><a class="demo-week-link" data-week-link={week.key} href={`${previewPath}?week=${week.key}`}>{week.label}</a></li>)}
+          {month.weeks.map((week) => <li><a class="demo-week-link" data-week-link={week.key} href={`${newsPath}?week=${week.key}`}>{week.label}</a></li>)}
         </ul>
       </details>)}
       {collectionCheck && collectionLabel && <p class="demo-check">Last collection check <time datetime={collectionCheck}>{collectionLabel} (Sofia time)</time></p>}
@@ -99,5 +87,5 @@ const sourceNames = [...new Set(weeks.flatMap((week) => week.items.map((item) =>
 </div>
 
 <script>
-  import "../news-preview.js";
+  import "../news-feed.js";
 </script>

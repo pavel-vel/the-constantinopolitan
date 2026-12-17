@@ -42,24 +42,10 @@
   --field-border: #9c7d85;
   --splash-paper: #261b26;
 }
-/* Keep the page canvas, header and footer opaque throughout navigation. */
-::view-transition-group(root),
-::view-transition-new(root) { animation: none; }
-::view-transition-old(root) { display: none; }
-
 @media (prefers-reduced-motion: no-preference) {
-  main > .wrap, .splash-content { view-transition-name: magazine-content; }
-  ::view-transition-group(magazine-content) { animation: none; }
-  ::view-transition-old(magazine-content) { display: none; }
-  ::view-transition-new(magazine-content) {
-    animation: page-reveal 260ms ease-out both;
-    mix-blend-mode: normal;
-  }
-  ::view-transition-group(external-media-notice) {
-    animation-duration: 440ms;
-    animation-timing-function: cubic-bezier(.22, 1, .36, 1);
-  }
-  @keyframes page-reveal { from { opacity: .9; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
+  /* Animate the arriving page content without fading the document canvas. */
+  main > .wrap, .splash-content { animation: page-reveal 320ms cubic-bezier(.22, 1, .36, 1) backwards; }
+  @keyframes page-reveal { from { opacity: .58; translate: 0 9px; } to { opacity: 1; translate: 0 0; } }
 
   :root[data-theme-transition] {
     transition-property: --paper, --ink, --accent, --rule, --issue-body, --issue-cover, --field, --field-border, --splash-paper;
@@ -80,10 +66,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .top, footer { padding: .85rem clamp(1rem, 5vw, 5rem); }
 .top { display: flex; align-items: center; padding-inline-start: clamp(.85rem, 3vw, 3rem); gap: .5rem clamp(.35rem, 1.4vw, 1rem); border-bottom: 1px solid var(--rule); }
 .top nav { flex: 0 0 auto; gap: clamp(.55rem, 1.6vw, 1.35rem); }
-.top { view-transition-name: magazine-header; }
 .top-home::before { content: "The Constantinopolitan"; visibility: hidden; }
-::view-transition-group(magazine-header), ::view-transition-new(magazine-header) { animation: none; }
-::view-transition-old(magazine-header) { display: none; }
 .return-to-top {
   position: fixed;
   inset-block-start: max(.75rem, env(safe-area-inset-top));
