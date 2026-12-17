@@ -178,7 +178,7 @@ button, summary { cursor: pointer; }
 .month ul { padding-left: 1.35rem; margin-top: 0; }
 .month .news-list { list-style: none; padding-inline-start: 1.9rem; }
 .news-list > li { position: relative; }
-.news-source-icon { position: absolute; inset-inline-start: -1.75rem; inset-block-start: 50%; transform: translateY(-50%); width: 1.15rem; height: 1.15rem; color: var(--accent); }
+.news-source-icon { position: absolute; inset-inline-start: -1.75rem; inset-block-start: 50%; transform: translateY(-50%); width: 1.35rem; height: 1.35rem; color: var(--accent); }
 .news-source-icon svg { display: block; width: 100%; height: 100%; }
 .month li { padding: .35rem 0; }
 .month li .label { display: block; margin-top: .12rem; }
