@@ -941,5 +941,19 @@
       "first_seen": "2026-12-17"
     },
     "state": "pending"
+  },
+  "67aec343e7116d0f44cf": {
+    "item": {
+      "source": "bogazici-byzantine-studies",
+      "title": "CALL FOR APPLICATIONS: Postdoctoral Research Affiliate Program 2027",
+      "category": "announcement",
+      "url": "https://byzantinestudies.bogazici.edu.tr/en/events/call-for-applications-postdoctoral-research-a/17023",
+      "description": "Event from the Byzantine Studies Research Center at Boğaziçi University.",
+      "published": null,
+      "event": "2027-01-10",
+      "id": "67aec343e7116d0f44cf",
+      "first_seen": "2026-12-17"
+    },
+    "state": "pending"
   }
 }
