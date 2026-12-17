@@ -927,5 +927,19 @@
     "state": "rejected",
     "thread": "1797496996.894569",
     "message": "1797496997.982939"
+  },
+  "092cd32e7b16642dcea0": {
+    "item": {
+      "source": "byzantine-legacy",
+      "title": "The Byzantine Legacy: Orthodox Church History Beyond Time and Borders",
+      "category": "announcement",
+      "url": "https://www.facebook.com/byzants/posts/pfbid0LThfgMp2shriafxD28dMcH6XfM2yNq9rXucDjtPkgTbvFFjypSqFB3upe2fPoJ6Hl",
+      "description": "Original Facebook post.",
+      "published": "2026-12-17",
+      "event": null,
+      "id": "092cd32e7b16642dcea0",
+      "first_seen": "2026-12-17"
+    },
+    "state": "pending"
   }
 }
