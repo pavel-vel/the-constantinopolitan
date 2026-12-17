@@ -41,7 +41,6 @@
   --field: #312930;
   --field-border: #9c7d85;
   --splash-paper: #261b26;
-  --title-art: var(--ink);
 }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(root),
@@ -80,7 +79,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .top { display: flex; align-items: center; padding-inline-start: clamp(.85rem, 3vw, 3rem); gap: .5rem clamp(.35rem, 1.4vw, 1rem); border-bottom: 1px solid var(--rule); }
 .top nav { flex: 0 0 auto; gap: clamp(.55rem, 1.6vw, 1.35rem); }
 .top { view-transition-name: magazine-header; }
-.top-home::before { content: ""; width: min(100%, 20rem); aspect-ratio: 1945 / 212; margin-inline-end: auto; }
+.top-home::before { content: "The Constantinopolitan"; visibility: hidden; }
 ::view-transition-group(magazine-header), ::view-transition-new(magazine-header) { animation: none; }
 ::view-transition-old(magazine-header) { display: none; }
 .return-to-top {
@@ -100,7 +99,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .return-to-top svg { width: 1.85rem; height: 1.85rem; }
 .return-to-top:hover svg path:first-child { fill: color-mix(in srgb, currentColor 12%, transparent); }
 
-.wordmark { display: block; align-self: center; width: min(100%, 20rem); margin-inline-end: auto; color: var(--title-art, var(--porphyry)); }
+.wordmark, .top-home::before { margin-inline-end: auto; font: bold 1.24rem/1.6 var(--title-font); text-decoration: none; }
 nav { display: flex; align-items: center; flex-wrap: wrap; gap: .6rem 1.35rem; font: 600 .8rem/1.45 var(--reading-font); }
 nav a { text-decoration: none; }
 nav a[aria-current] { text-decoration: underline; }
@@ -112,20 +111,9 @@ nav a[aria-current] { text-decoration: underline; }
     padding-block-start: 1rem;
   }
 }
-.splash-content {
-  /* Align the subtitle and button with the lower left serif of the T. */
-  --splash-text-inset: calc(2.2% - .54rem);
-  width: min(100%, 66rem);
-}
-.splash h1 { margin: 0; margin-inline-start: -.55rem; }
-.splash-content > p {
-  margin-block: clamp(-1.6rem, -2.25vw, -.4rem) clamp(.85rem, 1.6vw, 1.15rem);
-  margin-inline-start: var(--splash-text-inset);
-  font-size: clamp(1rem, 2vw, 1.35rem);
-  text-align: start;
-  text-wrap: balance;
-}
-.splash-content > .button { margin-inline-start: var(--splash-text-inset); }
+.splash h1 { font-size: clamp(1.65rem, 8.9vw, 8.8rem); margin: 0; line-height: .96; letter-spacing: -.055em; }
+.splash p { font-size: clamp(1.05rem, 2.4vw, 1.6rem); }
+.button { margin-inline-start: var(--splash-text-inset); }
 .button { display: inline-flex; align-items: center; padding: .65rem 1rem; background: var(--gold); color: #261b14; text-decoration: none; font: 700 .88rem/1.5 var(--reading-font); }
 .button:hover { background: #ffda9d; }
 .wrap { width: min(100% - 2rem, 72rem); margin: 2rem auto 4rem; }
@@ -350,7 +338,6 @@ footer nav { justify-content: center; }
   .instagram { padding: 0 1rem 1rem; }
 }
 @media (max-width: 34rem) {
-  .top .wordmark, .top-home::before { width: min(20rem, calc(100% - 3.25rem)); }
   .top .header-search { margin-inline-start: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
