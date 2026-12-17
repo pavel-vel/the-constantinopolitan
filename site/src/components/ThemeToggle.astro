@@ -47,12 +47,14 @@ const { splash = false } = Astro.props;
 
 <script>
   const page = document.documentElement;
+  const colorScheme = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
   for (const toggle of document.querySelectorAll<HTMLButtonElement>(".theme-toggle")) {
     toggle.setAttribute("aria-pressed", String(page.dataset.theme === "dark"));
     toggle.addEventListener("click", () => {
       const dark = page.dataset.theme !== "dark";
       page.setAttribute("data-theme-transition", "");
       page.dataset.theme = dark ? "dark" : "light";
+      if (colorScheme) colorScheme.content = dark ? "only dark" : "only light";
       toggle.setAttribute("aria-pressed", String(dark));
       try {
         localStorage.setItem("constantinopolitan-theme", page.dataset.theme);

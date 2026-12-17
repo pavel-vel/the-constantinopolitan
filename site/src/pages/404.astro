@@ -1,6 +1,7 @@
 ---
 import SiteFooter from "../components/SiteFooter.astro";
 import ThemeToggle from "../components/ThemeToggle.astro";
+import ThemeHead from "../components/ThemeHead.astro";
 import automata from "../automata.png?url";
 import "../magazine.css";
 
@@ -10,17 +11,11 @@ const root = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/magazine/`;
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    <ThemeHead />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <link rel="icon" type="image/png" sizes="256x256" href={automata} />
     <title>Page not found | The Constantinopolitan</title>
-    <script is:inline>
-      try {
-        if (localStorage.getItem("constantinopolitan-theme") === "dark") {
-          document.documentElement.dataset.theme = "dark";
-        }
-      } catch {}
-    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

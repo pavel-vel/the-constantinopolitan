@@ -11,7 +11,7 @@
 @property --splash-paper { syntax: "<color>"; inherits: true; initial-value: #432536; }
 
 :root {
-  color-scheme: light;
+  color-scheme: only light;
   --paper: #f5efe4;
   --ink: #241e19;
   --accent: #77382c;
@@ -31,7 +31,7 @@
   background: var(--paper);
 }
 :root[data-theme="dark"] {
-  color-scheme: dark;
+  color-scheme: only dark;
   --paper: #221e22;
   --ink: #f0e4d7;
   --accent: #efb4a1;
@@ -42,14 +42,16 @@
   --field-border: #9c7d85;
   --splash-paper: #261b26;
 }
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(root),
-  ::view-transition-old(root),
-  ::view-transition-new(root) { animation-duration: 0s; }
-}
+/* Keep the page canvas, header and footer opaque throughout navigation. */
+::view-transition-group(root),
+::view-transition-new(root) { animation: none; }
+::view-transition-old(root) { display: none; }
+
 @media (prefers-reduced-motion: no-preference) {
-  ::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-  ::view-transition-new(root) {
+  main > .wrap, .splash-content { view-transition-name: magazine-content; }
+  ::view-transition-group(magazine-content) { animation: none; }
+  ::view-transition-old(magazine-content) { display: none; }
+  ::view-transition-new(magazine-content) {
     animation: page-reveal 260ms ease-out both;
     mix-blend-mode: normal;
   }
@@ -57,7 +59,7 @@
     animation-duration: 440ms;
     animation-timing-function: cubic-bezier(.22, 1, .36, 1);
   }
-  @keyframes page-reveal { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes page-reveal { from { opacity: .9; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
 
   :root[data-theme-transition] {
     transition-property: --paper, --ink, --accent, --rule, --issue-body, --issue-cover, --field, --field-border, --splash-paper;

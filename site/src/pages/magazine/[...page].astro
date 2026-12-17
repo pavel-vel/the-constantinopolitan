@@ -7,6 +7,7 @@ import { publishedEditions } from "../../magazine-editions.mjs";
 import SourceIcon from "../../components/SourceIcon.astro";
 import SiteFooter from "../../components/SiteFooter.astro";
 import ThemeToggle from "../../components/ThemeToggle.astro";
+import ThemeHead from "../../components/ThemeHead.astro";
 import ReaderSupport from "../../components/ReaderSupport.astro";
 import MediaPlaceholder from "../../components/MediaPlaceholder.astro";
 import MosaicLoader from "../../components/MosaicLoader.astro";
@@ -165,6 +166,7 @@ const title = section === "issue" ? edition.title : labels[section];
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <ThemeHead />
   <link rel="icon" type="image/png" sizes="256x256" href={automata} />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style is:inline>
@@ -200,11 +202,6 @@ const title = section === "issue" ? edition.title : labels[section];
     let mediaChoice;
     try { mediaChoice = localStorage.getItem(externalMediaPreferenceKey); } catch {}
     document.documentElement.toggleAttribute("data-ask-external-media", mediaChoice !== "allow" && mediaChoice !== "block");
-    try {
-      if (localStorage.getItem("constantinopolitan-theme") === "dark") {
-        document.documentElement.dataset.theme = "dark";
-      }
-    } catch {}
   </script>
   {legacyNews && <script is:inline define:vars={{ newsPath: `${root}news/` }}>
     location.replace(newsPath + location.search + location.hash);
