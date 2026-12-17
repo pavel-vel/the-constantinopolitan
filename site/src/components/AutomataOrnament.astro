@@ -1,4 +1,14 @@
-<span class="automata-ornament" aria-hidden="true"></span>
+---
+import automata from "../automata.png?url";
+
+const maskId = `automata-${crypto.randomUUID()}`;
+---
+<svg class="automata-ornament" viewBox="0 0 256 256" aria-hidden="true" focusable="false">
+  <mask id={maskId} x="0" y="0" width="256" height="256" maskUnits="userSpaceOnUse" style="mask-type: alpha">
+    <image href={automata} width="256" height="256" />
+  </mask>
+  <rect width="256" height="256" mask={`url(#${maskId})`} />
+</svg>
 
 <style>
   .automata-ornament {
@@ -6,7 +16,6 @@
     flex: none;
     width: 3.75rem;
     aspect-ratio: 1;
-    background: var(--accent, currentColor);
-    mask: url("../automata.png") center / contain no-repeat;
+    fill: var(--accent, currentColor);
   }
 </style>
