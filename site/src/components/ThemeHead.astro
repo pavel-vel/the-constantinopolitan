@@ -1,3 +1,4 @@
+<meta name="darkreader-lock" />
 <meta name="color-scheme" content="only light" />
 <script is:inline>
   try {
@@ -6,4 +7,18 @@
       document.querySelector('meta[name="color-scheme"]').content = "only dark";
     }
   } catch {}
+
+  // Older Dark Reader forks inject a fallback before reading the opt-out.
+  const disableFallback = (node) => {
+    if (node instanceof HTMLStyleElement && node.classList.contains("darkreader--fallback")) {
+      node.media = "not all";
+    }
+  };
+  document.querySelectorAll("style.darkreader--fallback").forEach(disableFallback);
+  const observer = new MutationObserver((changes) => {
+    for (const change of changes) change.addedNodes.forEach(disableFallback);
+  });
+  const options = { childList: true };
+  observer.observe(document.documentElement, options);
+  observer.observe(document.head, options);
 </script>
