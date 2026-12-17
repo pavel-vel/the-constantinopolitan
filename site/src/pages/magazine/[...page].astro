@@ -325,8 +325,8 @@ const title = section === "issue" ? edition.title : labels[section];
       {collectionCheckDate && Number.isFinite(collectionCheckDate.getTime()) &&
         <p class="news-item-meta">Last collection check <time datetime={collectionCheck}>{collectionCheckFormat.format(collectionCheckDate)} (Sofia time)</time></p>}
       <OnThisDay />
-      <div id="follow-news" class="follow-newsfeed" data-push-app-id={pushAppId} data-push-path={pushPath}>
-        <button type="button" class="follow-button" aria-describedby="follow-conditions" disabled>Follow News</button>
+      <div class="follow-newsfeed" data-push-app-id={pushAppId} data-push-path={pushPath}>
+        <button id="follow-news" type="button" class="follow-button" aria-describedby="follow-conditions" disabled>Follow News</button>
         <div class="follow-copy">
           <span id="follow-conditions">We’ll send you a browser notification when there are new links to explore in News, up to twice a day. Turn them off here anytime.</span>
           <details class="follow-info">

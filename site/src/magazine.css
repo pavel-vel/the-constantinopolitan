@@ -354,6 +354,8 @@ footer nav { justify-content: center; }
   border-color: var(--outline-accent, var(--accent));
 }
 .search-panel [data-clear-search][hidden] { display: none; }
+.follow-button { scroll-margin-block-start: 2rem; }
+.follow-button:target { outline: 2px solid var(--accent); outline-offset: 4px; }
 .follow-button:disabled { cursor: default; opacity: .7; }
 .follow-newsfeed p { margin: .4rem 0; font-size: .88rem; }
 .follow-copy { position: relative; margin: .4rem 0; font-size: .88rem; }
