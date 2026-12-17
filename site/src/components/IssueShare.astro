@@ -129,14 +129,46 @@ const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: su
     const options = panel.querySelector<HTMLDetailsElement>("details");
     const trigger = options?.querySelector("summary");
     if (options && trigger) {
+      let closeTimer: number | undefined;
+      const menuItems = options.querySelectorAll<HTMLElement>(".share-platforms > :is(a, button)");
+      const close = () => {
+        window.clearTimeout(closeTimer);
+        if (!options.open) return;
+        const restoreFocus = options.contains(document.activeElement);
+        options.open = false;
+        if (restoreFocus) requestAnimationFrame(() => { if (!options.open) trigger.focus({ preventScroll: true }); });
+      };
+      const scheduleClose = () => {
+        window.clearTimeout(closeTimer);
+        if (!options.open) return;
+        closeTimer = window.setTimeout(() => {
+          if (![...menuItems].some((item) => item.matches(":hover, :focus-visible"))) close();
+        }, 5000);
+      };
+
       trigger.addEventListener("click", (event) => {
         if (options.open) return;
         event.preventDefault();
         options.open = true;
-        options.querySelector<HTMLAnchorElement>(".share-platforms a")?.focus({ preventScroll: true });
+        if (event.detail === 0) menuItems[0]?.focus({ preventScroll: true });
+        scheduleClose();
         void cardFor(1920).catch(() => {});
       });
-      window.addEventListener("pageshow", () => { options.open = false; });
+      for (const item of menuItems) {
+        item.addEventListener("pointerenter", () => window.clearTimeout(closeTimer));
+        item.addEventListener("pointerleave", scheduleClose);
+      }
+      options.addEventListener("focusout", scheduleClose);
+      options.addEventListener("keydown", (event) => {
+        if (event.key === "Escape" && options.open) {
+          event.preventDefault();
+          close();
+        }
+      });
+      document.addEventListener("click", (event) => {
+        if (event.target instanceof Node && !options.contains(event.target)) close();
+      });
+      window.addEventListener("pageshow", close);
     }
 
     panel.querySelectorAll<HTMLButtonElement>("[data-card], [data-story-share]").forEach((button) => {
