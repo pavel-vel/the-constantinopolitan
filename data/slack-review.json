@@ -890,9 +890,10 @@
       "id": "4e0a9748908c6d6e7faa",
       "first_seen": "2026-12-16"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797438004.963769",
-    "message": "1797438006.063729"
+    "message": "1797438006.063729",
+    "receipt_sent": true
   },
   "8c9ce12a03f722addbc8": {
     "item": {
@@ -906,8 +907,25 @@
       "id": "8c9ce12a03f722addbc8",
       "first_seen": "2026-12-16"
     },
-    "state": "pending",
+    "state": "rejected",
     "thread": "1797438004.963769",
-    "message": "1797438007.176549"
+    "message": "1797438007.176549",
+    "receipt_sent": true
+  },
+  "e6b3a7c45e9091d5c891": {
+    "item": {
+      "source": "byzantine-legacy",
+      "title": "Late Antique ambo (pulpit) from the bishop's church at Priene, an Ionian city on the eastern coast of the Aegean (modern...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/byzants/posts/pfbid02j4srANG3Snrvfc5QXy3Me3pGiSnYzeFGd9c2xeLiTy5qyuioCmqrWwsWvjUi8SR7l",
+      "description": "Original Facebook post.",
+      "published": "2026-12-16",
+      "event": null,
+      "id": "e6b3a7c45e9091d5c891",
+      "first_seen": "2026-12-17"
+    },
+    "state": "pending",
+    "thread": "1797496996.894569",
+    "message": "1797496997.982939"
   }
 }
