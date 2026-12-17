@@ -941,7 +941,7 @@
       "id": "092cd32e7b16642dcea0",
       "first_seen": "2026-12-17"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797524406.295729",
     "message": "1797524407.387089"
   },
@@ -957,8 +957,50 @@
       "id": "67aec343e7116d0f44cf",
       "first_seen": "2026-12-17"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797524406.295729",
     "message": "1797524408.493709"
+  },
+  "2de3a4c5cc06ccdeca3f": {
+    "item": {
+      "source": "byzantine-time-traveller",
+      "title": "💠 The Late Byzantine Court and Military Structure * ✍️ Here's one of my latest projects featuring a chart of the Late...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid0saQ7xgSr27i9XbadEEQsdq5tPkasbqG35iY216VUgHj4ndrEJJdvzY7maR97D5Pjl",
+      "description": "Original Facebook post.",
+      "published": "2026-12-17",
+      "event": null,
+      "id": "2de3a4c5cc06ccdeca3f",
+      "first_seen": "2026-12-17"
+    },
+    "state": "pending"
+  },
+  "6015009cfd057f03ee37": {
+    "item": {
+      "source": "byzantine-legacy",
+      "title": "Hagia Sophia in \"Bilder aus dem türkischen Volksleben\" (c. 1590) / Codex Vindobonensis 8626 at Österreichische Nationalb...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/byzants/posts/pfbid02WLj7DmeSSAAWrskRd2oNh8Hr3EFiVsiVkZuUVmkqum5ucLgqcjCtcNjbUG3zGoD6l",
+      "description": "Original Facebook post.",
+      "published": "2026-12-17",
+      "event": null,
+      "id": "6015009cfd057f03ee37",
+      "first_seen": "2026-12-17"
+    },
+    "state": "pending"
+  },
+  "c8eaedc3703780fc1571": {
+    "item": {
+      "source": "spbs",
+      "title": "Dear friends, ADALYA, the international-indexed scholarly journal published by Koç University’s Suna & İnan Kıraç Resea...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/TheByzantineSociety/posts/pfbid02rUjEKJY5MCjon5eWcdDWVNKhtFSJ4cANq9CvQbXzCRTC3xDLcXwpBi8qQpzYqSjql",
+      "description": "Original Facebook post.",
+      "published": "2026-12-17",
+      "event": null,
+      "id": "c8eaedc3703780fc1571",
+      "first_seen": "2026-12-17"
+    },
+    "state": "pending"
   }
 }
