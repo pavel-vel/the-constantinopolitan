@@ -926,7 +926,8 @@
     },
     "state": "rejected",
     "thread": "1797496996.894569",
-    "message": "1797496997.982939"
+    "message": "1797496997.982939",
+    "receipt_sent": true
   },
   "092cd32e7b16642dcea0": {
     "item": {
@@ -940,7 +941,9 @@
       "id": "092cd32e7b16642dcea0",
       "first_seen": "2026-12-17"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797524406.295729",
+    "message": "1797524407.387089"
   },
   "67aec343e7116d0f44cf": {
     "item": {
@@ -954,6 +957,8 @@
       "id": "67aec343e7116d0f44cf",
       "first_seen": "2026-12-17"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797524406.295729",
+    "message": "1797524408.493709"
   }
 }
