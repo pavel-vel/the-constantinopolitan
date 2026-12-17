@@ -401,7 +401,7 @@ footer nav { justify-content: center; }
 .issue-gallery, .issue-list, .issue-share { padding-top: 1rem; margin-top: 2rem; border-top: 1px solid var(--rule); }
 .gallery-carousel { --gallery-gutter: clamp(2.4rem, 8cqw, 3.5rem); --gallery-height: min(65cqw, 30rem); position: relative; container-type: inline-size; }
 .gallery-carousel:has(.gallery-controls:not([hidden])) .gallery-track { margin-inline: var(--gallery-gutter); }
-.gallery-track { display: flex; position: relative; overflow-x: auto; gap: 1rem; align-items: flex-start; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.gallery-track { display: flex; position: relative; overflow-x: auto; overscroll-behavior-x: contain; gap: 1rem; align-items: flex-start; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .gallery-track figure { flex: 0 0 100%; min-width: 0; margin: 0 0 .75rem; scroll-snap-align: start; }
 .gallery-image { height: var(--gallery-height); }
 .gallery-image img:not([hidden]) { display: block; width: 100%; height: 100%; object-fit: contain; }
