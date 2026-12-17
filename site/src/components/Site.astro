@@ -40,7 +40,6 @@ const dateFormat = (value) => {
 const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 const name = "The Constantinopolitan";
 const repository = "https://github.com/pavel-vel/the-constantinopolitan";
-const artwork = "https://www.metmuseum.org/art/collection/search/466653";
 const home = preview ? `${base}/preview/` : `${base}/`;
 const podcast = catalog["byzantium-and-friends"];
 const latestEpisode = preview ? items.find((item) => item.category === "podcast" && item.source === "byzantium-and-friends") : undefined;
@@ -76,9 +75,6 @@ const latestEpisode = preview ? items.find((item) => item.category === "podcast"
 
     <main class="wrap">
       <section class="hero" aria-labelledby="headline">
-        <div class="hero-image" aria-hidden="true">
-          <img src={`${base}/images/mosaic.jpg`} width="1200" height="1031" alt="" fetchpriority="high" />
-        </div>
         <div class="hero-content">
           <h1 id="headline">All things Byzantine,<br class="hero-break" /> <em>in one place.</em></h1>
           <p>{preview
@@ -175,7 +171,6 @@ const latestEpisode = preview ? items.find((item) => item.category === "podcast"
     <SiteFooter root={`${base}/magazine/`}>
       <div class="wrap footer-inner">
         <span class="footer-brand">{name}</span>
-        <a href={artwork}>Mosaic courtesy of The Met, public domain</a>
         <a href={repository}>Project on GitHub <span aria-hidden="true">↗</span></a>
       </div>
     </SiteFooter>

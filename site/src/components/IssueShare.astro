@@ -1,9 +1,8 @@
 ---
 import logo from "../automata.png?url";
+import { issueArtwork } from "../issue-artwork";
 const { edition, url, artwork, compact = false } = Astro.props;
-const images = import.meta.glob<string>("../card-artwork/*.jpg", { eager: true, query: "?url", import: "default" });
-const shortcode = typeof artwork === "string" ? /^https:\/\/www\.instagram\.com\/p\/([\w-]+)\/$/.exec(artwork)?.[1] : undefined;
-const cardArtwork = shortcode && images[`../card-artwork/${shortcode}.jpg`];
+const cardArtwork = issueArtwork(artwork)?.src;
 const subject = `${edition.title} | The Constantinopolitan`;
 const emailLink = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(url)}`;
 const xLink = `https://twitter.com/intent/tweet?${new URLSearchParams({ text: subject, url })}`;

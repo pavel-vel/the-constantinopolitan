@@ -15,6 +15,7 @@ import ExternalMediaSettings from "../../components/ExternalMediaSettings.astro"
 import SpotifyEpisode from "../../components/SpotifyEpisode.astro";
 import IssueReader from "../../components/IssueReader.astro";
 import IssueExtras from "../../components/IssueExtras.astro";
+import { issueArtwork } from "../../issue-artwork";
 import IssueShare from "../../components/IssueShare.astro";
 import OnThisDay from "../../components/OnThisDay.astro";
 import automata from "../../automata.png?url";
@@ -148,7 +149,7 @@ const featuredPost = edition && artwork[edition.image];
 const featuredCreator = sources["byzantine-painting"].links["Contemporary Byzantine Painting"];
 const showIssue = edition && section === "issue";
 const issueUrl = showIssue ? new URL(`${root}issues/${edition.slug}/`, Astro.site).href : "";
-const socialImage = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/images/magazine-social.jpg`;
+const socialImage = issueArtwork(featuredPost);
 const title = section === "issue" ? edition.title : labels[section];
 ---
 <!doctype html>
@@ -174,10 +175,12 @@ const title = section === "issue" ? edition.title : labels[section];
     <meta property="og:description" content={edition.intro} />
     <meta property="og:url" content={issueUrl} />
     <meta property="og:site_name" content="The Constantinopolitan" />
-    <meta property="og:image" content={new URL(socialImage, Astro.site).href} />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="The Constantinopolitan masthead, mechanical bird emblem, and a mosaic detail" />
+    {socialImage && <>
+      <meta property="og:image" content={new URL(socialImage.src, Astro.site).href} />
+      <meta property="og:image:width" content={String(socialImage.width)} />
+      <meta property="og:image:height" content={String(socialImage.height)} />
+      <meta property="og:image:alt" content="Featured artwork by @contemporarybyzantinepainting" />
+    </>}
   </>}
   <script is:inline define:vars={{ externalMediaPreferenceKey }}>
     let mediaChoice;

@@ -25,11 +25,6 @@
   border-radius: .65rem;
   background: #26242b;
 }
-.preview .hero-image { inset-inline-start: 49%; background: #30272c; }
-.preview .hero-image img { opacity: .73; object-position: 50% 40%; }
-.preview .hero-image::after {
-  background: linear-gradient(90deg, #26242b 0%, #26242b66 44%, #241b2408 88%);
-}
 .preview .hero-content { padding: clamp(1.8rem, 5vw, 3.75rem); }
 .preview .hero h1 {
   font-size: clamp(2.6rem, 5.2vw, 4.65rem);
@@ -132,8 +127,6 @@
   .preview nav { gap: .95rem; }
   .preview nav a:last-child { padding-left: .65rem; }
   .preview .hero { min-height: 280px; margin-block: 18px 22px; }
-  .preview .hero-image { inset-inline-start: 30%; }
-  .preview .hero-image img { opacity: .45; }
   .preview .hero-content { padding: 1.4rem; }
   .preview .panel-content { padding-inline: .9rem; }
   .preview .player-frame { margin-inline: -.65rem; }

@@ -37,9 +37,6 @@ nav a { text-decoration: none; }
 nav a:hover, .source-name:hover, .facebook:hover { color: var(--accent); text-decoration: underline; }
 
 .hero { position: relative; isolation: isolate; overflow: hidden; min-height: 347px; margin-block: 34px 55px; display: flex; align-items: center; background: var(--violet); color: #fffaf0; }
-.hero-image { position: absolute; z-index: -1; inset: 0 0 0 47%; background: #36243a; }
-.hero-image img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 43%; opacity: .83; }
-.hero-image::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--violet) 0%, #30243c5e 33%, #30243c00 78%); }
 .hero-content { padding: clamp(2.1rem, 6vw, 4.1rem); }
 .hero h1 { margin: 0; font: 430 clamp(2.8rem, 5.65vw, 5.2rem)/.97 var(--serif); letter-spacing: -.049em; text-wrap: balance; }
 .hero h1 em { font-weight: 420; color: var(--gold); }
@@ -103,7 +100,6 @@ footer a:hover { color: var(--accent); }
   .content { grid-template-columns: minmax(0, 1fr); }
   .source-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.4rem; }
   .hero { min-height: 325px; margin-block: 26px 43px; }
-  .hero-image { inset-inline-start: 40%; }
 }
 
 @media (max-width: 500px) {
@@ -113,9 +109,6 @@ footer a:hover { color: var(--accent); }
   nav { gap: .85rem; font-size: .78rem; }
   .hero { min-height: 315px; margin-block: 19px 36px; }
   .hero-content { padding: 1.5rem 1.25rem; }
-  .hero-image { inset-inline-start: 24%; }
-  .hero-image img { opacity: .42; }
-  .hero-image::after { background: linear-gradient(90deg, var(--violet), #30243c52); }
   .hero h1 { font-size: clamp(2.54rem, 11vw, 3.5rem); }
   .hero-break { display: none; }
   .hero-content p { font-size: .87rem; max-width: 22rem; }

@@ -72,10 +72,6 @@ The source keys live in `data/sources.json`. Use `lecture`, `conference`, `publi
 
 Google Cloud Scheduler triggers collection at 10:42 and 18:19 in Europe/Sofia. In Cloud Scheduler, check the last attempt for the midday or evening job. In GitHub Actions, a scheduled dispatch runs Collect and publish with **Send the real collection result to Slack** enabled. The Slack receipt includes the result even when zero links were found.
 
-## Artwork
-
-The cover uses a detail from [*Mosaic with a Peacock and Flowers*](https://www.metmuseum.org/art/collection/search/466653), an Open Access public-domain image from The Metropolitan Museum of Art.
-
 ## News browser alerts
 
 Configure a dedicated OneSignal Web Push app using Custom Code and the GitHub Pages origin. Set the repository Actions variable `PUBLIC_ONESIGNAL_APP_ID` and the Actions secret `ONESIGNAL_REST_API_KEY`. The app ID is public. Keep the REST key in Actions secrets. Deploy once to serve the worker at `/the-constantinopolitan/push/OneSignalSDKWorker.js`, then opt in from News on the deployed site. The preview shows the opt-in copy without requesting a browser permission when the app ID is absent.
