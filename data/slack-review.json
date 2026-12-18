@@ -975,9 +975,10 @@
       "id": "2de3a4c5cc06ccdeca3f",
       "first_seen": "2026-12-17"
     },
-    "state": "pending",
+    "state": "rejected",
     "thread": "1797583440.173549",
-    "message": "1797583441.257619"
+    "message": "1797583441.257619",
+    "receipt_sent": true
   },
   "6015009cfd057f03ee37": {
     "item": {
@@ -991,9 +992,10 @@
       "id": "6015009cfd057f03ee37",
       "first_seen": "2026-12-17"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797583440.173549",
-    "message": "1797583442.364889"
+    "message": "1797583442.364889",
+    "receipt_sent": true
   },
   "c8eaedc3703780fc1571": {
     "item": {
@@ -1007,8 +1009,25 @@
       "id": "c8eaedc3703780fc1571",
       "first_seen": "2026-12-17"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797583440.173549",
-    "message": "1797583443.456469"
+    "message": "1797583443.456469",
+    "receipt_sent": true
+  },
+  "43d3ebd0ed1f731e72da": {
+    "item": {
+      "source": "byzantine-legacy",
+      "title": "Hagia Sophia in Bizye (modern Vize) in Eastern Thrace was probably the city’s cathedral. It seems to have been the buria...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/byzants/posts/pfbid0wpfjcw1jLC7HMDo9S4ibVAsifAs9v6tQX1aF6HUPd3BCawXQHPTeSoD4PvwxCHkal",
+      "description": "Original Facebook post.",
+      "published": "2026-12-18",
+      "event": null,
+      "id": "43d3ebd0ed1f731e72da",
+      "first_seen": "2026-12-18"
+    },
+    "state": "pending",
+    "thread": "1797610815.587679",
+    "message": "1797610816.694719"
   }
 }
