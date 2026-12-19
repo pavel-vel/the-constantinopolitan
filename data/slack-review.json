@@ -1026,8 +1026,9 @@
       "id": "43d3ebd0ed1f731e72da",
       "first_seen": "2026-12-18"
     },
-    "state": "pending",
+    "state": "rejected",
     "thread": "1797610815.587679",
-    "message": "1797610816.694719"
+    "message": "1797610816.694719",
+    "receipt_sent": true
   }
 }
