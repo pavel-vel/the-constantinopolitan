@@ -76,7 +76,7 @@ if (feed?.querySelector("[data-week-template]")) {
         { duration: 260, easing: "ease-out" },
       );
     }
-    title.textContent = alertActive ? 'Links from this alert' : active === latest ? 'Latest updates' : 'Weekly updates';
+    title.textContent = alertActive ? 'Stories from this alert' : active === latest ? 'Latest updates' : 'Weekly updates';
     date.textContent = content.firstElementChild.dataset.label ?? '';
     back.hidden = alertActive || active === latest;
     for (const link of links) {

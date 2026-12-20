@@ -38,8 +38,8 @@ const sourceNames = [...new Set(weeks.flatMap((week) => week.items.map((item) =>
       <div class="demo-toolbar">
         <div>
           <h2 id="demo-feed-title" tabindex="-1">Latest updates</h2>
-          <p class="demo-update-message" data-update-missing hidden>This alert’s links are unavailable. All published news is shown below.</p>
-          <a data-update-view href={newsPath} hidden>Show all news links</a>
+          <p class="demo-update-message" data-update-missing hidden>This alert’s stories are unavailable. Showing the latest updates.</p>
+          <a data-update-view href={newsPath} hidden>Show all news</a>
           <p class="demo-date"><span id="demo-date">{latest.label}</span><span id="demo-count" aria-live="polite">{latest.items.length} updates</span></p>
           <a class="demo-archive-jump" href="#demo-archive">Choose week</a>
           <a class="demo-latest" data-week-link="" href={newsPath} hidden>Back to latest</a>

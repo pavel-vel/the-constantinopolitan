@@ -72,6 +72,12 @@ The source keys live in `data/sources.json`. Use `lecture`, `conference`, `publi
 
 Google Cloud Scheduler triggers collection at 10:42 and 18:19 in Europe/Sofia. In Cloud Scheduler, check the last attempt for the midday or evening job. In GitHub Actions, a scheduled dispatch runs Collect and publish with **Send the real collection result to Slack** enabled. The Slack receipt includes the result even when zero links were found.
 
+## News stories
+
+The Magazine News page and site search use the archive from December 2026 onward. An item's publication date determines whether it predates the cutoff. Without one, the site checks the event date, then the date added. Weeks and months follow the date added. Older records stay in the collector for matching and for earlier Magazine issues.
+
+To edit a story, find its ID in `data/archive.json` and add a single `headline` and optional `summary` under that ID in `data/news-copy.json`. Keep review notes private. The source name links to the original URL. New stories without an edit use their collected title and description, skipping duplicate or placeholder text. A normal site build picks up changes. Run `node --test site/test/news-items.test.mjs` with Node 24 to check the copy and archive rules.
+
 ## News browser alerts
 
 Configure a dedicated OneSignal Web Push app using Custom Code and the GitHub Pages origin. Set the repository Actions variable `PUBLIC_ONESIGNAL_APP_ID` and the Actions secret `ONESIGNAL_REST_API_KEY`. The app ID is public. Keep the REST key in Actions secrets. Deploy once to serve the worker at `/the-constantinopolitan/push/OneSignalSDKWorker.js`, then opt in from News on the deployed site. The preview shows the opt-in copy without requesting a browser permission when the app ID is absent.

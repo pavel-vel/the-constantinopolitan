@@ -18,6 +18,8 @@ import IssueReader from "../../components/IssueReader.astro";
 import IssueExtras from "../../components/IssueExtras.astro";
 import { issueArtwork } from "../../issue-artwork";
 import IssueShare from "../../components/IssueShare.astro";
+import newsCopy from "../../../../data/news-copy.json";
+import { newsForSite, platformFor } from "../../news-items.mjs";
 import NewsFeed from "../../components/NewsFeed.astro";
 import automata from "../../automata.png?url";
 import { monthlyVisits } from "../../monthly-visits";
@@ -58,18 +60,8 @@ const feedItems = archive.items.filter((item) => feedDate(item) >= "2026")
   .sort((a, b) => feedDate(b).localeCompare(feedDate(a)));
 const archiveMonths = Object.groupBy(feedItems, (item) => feedDate(item).slice(0, 7));
 archiveMonths[currentMonth] ??= [];
-const matchesHost = (host, domain) => host === domain || host.endsWith(`.${domain}`);
-const platformFor = (url) => {
-  const host = new URL(url).hostname;
-  if (matchesHost(host, "bsky.app") || matchesHost(host, "bsky.social")) return "Bluesky";
-  if (matchesHost(host, "facebook.com") || host === "fb.watch" || host === "fb.com") return "Facebook";
-  if (matchesHost(host, "instagram.com")) return "Instagram";
-  if (matchesHost(host, "x.com") || matchesHost(host, "twitter.com") || host === "t.co") return "X";
-  if (matchesHost(host, "spotify.com")) return "Spotify";
-  return "Website";
-};
-const newsItems = feedItems.filter((item) => platformFor(item.url) !== "Bluesky");
-const newsArchiveMonths = Object.groupBy(newsItems, (item) => feedDate(item).slice(0, 7));
+const newsItems = newsForSite(archive.items, newsCopy);
+const newsArchiveMonths = Object.groupBy(newsItems, (item) => item.first_seen.slice(0, 7));
 newsArchiveMonths[currentMonth] ??= [];
 const newsMonths = Object.entries(newsArchiveMonths).sort(([a], [b]) => b.localeCompare(a));
 const collectionCheck = import.meta.env.NEWS_COLLECTION_CHECKED_AT;
@@ -85,7 +77,7 @@ function newsWeeks(month, items) {
   const daysSinceMonday = (monthStart.getUTCDay() + 6) % 7;
   const monthName = monthNameFormat.format(monthStart);
   const byWeek = Object.groupBy(items, (item) => {
-    const date = feedDate(item);
+    const date = item.first_seen;
     const day = date.length === 10 ? Number(date.slice(8)) : 0;
     return day > 0 ? Math.max(1, day - ((daysSinceMonday + day - 1) % 7)) : 0;
   });
@@ -105,7 +97,7 @@ const topicRules = {
   Art: /\bart\b|mosaic|painting|iconograph|manuscript/i,
 };
 const topicsFor = (item) => Object.entries(topicRules)
-  .filter(([, pattern]) => pattern.test(`${item.title} ${item.description || ""}`))
+  .filter(([, pattern]) => pattern.test(`${item.title} ${item.summary || ""}`))
   .map(([topic]) => topic);
 const tag = { lecture: "Lecture", publication: "Publication", conference: "Conference", call: "Call for papers", podcast: "Podcast", announcement: "Announcement" };
 const socialProfiles = [
@@ -124,7 +116,7 @@ const categories = [
 ] as const;
 const sourceTypeFor = (item: (typeof newsItems)[number], platform: string) => {
   if (item.category === "podcast" || platform === "Spotify") return { icon: "podcast" as const, label: "Podcast" };
-  if (platform !== "Website") return { icon: "social" as const, label: "Social media" };
+  if (platform !== "Web") return { icon: "social" as const, label: "Social media" };
   const source = sources[item.source];
   const category = categories.find(({ cards }) => cards.some((card) => card === source));
   return category && { icon: category.icon, label: category.title };
@@ -142,9 +134,9 @@ const searchIndex = [
     title: source.name, label: "Source", href: source.url, external: true,
     keywords: [source.fullName, source.coverage, ...Object.keys(source.links || {})].join(" "),
   })),
-  ...archive.items.filter((item) => platformFor(item.url) !== "Bluesky").map((item) => ({
+  ...newsItems.map((item) => ({
     title: item.title, label: tag[item.category] || item.category, href: item.url, external: true,
-    keywords: [item.description, sources[item.source]?.name, ...topicsFor(item)].join(" "),
+    keywords: [item.summary, sources[item.source]?.name, ...topicsFor(item)].join(" "),
   })),
 ];
 const featuredPost = edition && artwork[edition.image];
@@ -288,7 +280,7 @@ const title = section === "issue" ? edition.title : labels[section];
             {story.spotifyEpisodes?.map((episode) => <SpotifyEpisode {...episode} />)}
           </section>)}
           <IssueExtras edition={edition} items={archiveMonths[issueMonth] ?? []} sources={sources} />
-          <p class="issue-sources"><a href={`${root}news/#month-${issueMonth}`}>Sources<span class="visually-hidden"> for {issueMonthLabel} in News</span></a></p>
+          {newsArchiveMonths[issueMonth]?.length > 0 && <p class="issue-sources"><a href={`${root}news/#month-${issueMonth}`}>Sources<span class="visually-hidden"> for {issueMonthLabel} in News</span></a></p>}
           <IssueShare edition={edition} url={issueUrl} artwork={featuredPost} xCardVersion={xCardVersion} />
           <p class="issue-rights"><small>© {issueYear} Pavel Velichkov, writing for The Constantinopolitan. All rights reserved for original editorial material. Third-party material is credited to its respective rights holders. For reuse requests, <a href="mailto:theconstantinopolitan@gmail.com">contact the editor</a>.</small></p>
           <ReaderSupport />
@@ -330,7 +322,7 @@ const title = section === "issue" ? edition.title : labels[section];
             <a href={artwork[issue.image]} target="_blank" rel="noopener noreferrer">Original post</a>
           </div>}
           </div>
-        ))}</div> : <p>{edition.date} is the earliest published issue for {issueYear}. <a href={`${root}news/`}>News</a> has links from earlier months.</p>}
+        ))}</div> : <p>{edition.date} is the earliest published issue for {issueYear}. <a href={`${root}news/`}>News</a> has the latest updates.</p>}
       </section>}
 
     </div>}
@@ -353,6 +345,7 @@ const title = section === "issue" ? edition.title : labels[section];
             return {
               id: item.id,
               title: item.title,
+              summary: item.summary,
               url: item.url,
               source: sources[item.source]?.name || item.source,
               platform,
@@ -367,7 +360,7 @@ const title = section === "issue" ? edition.title : labels[section];
       <div slot="follow" class="follow-newsfeed" data-push-app-id={pushAppId} data-push-path={pushPath}>
         <button id="follow-news" type="button" class="follow-button" aria-describedby="follow-conditions" disabled>Follow News</button>
         <div class="follow-copy">
-          <span id="follow-conditions" class="visually-hidden">We’ll send you a browser notification when there are new links to explore in News, up to twice a day. Turn them off here anytime.</span>
+          <span id="follow-conditions" class="visually-hidden">We’ll send you a browser notification when there are new stories in News, up to twice a day. Turn them off here anytime.</span>
           <details class="follow-info">
             <summary aria-label="How to enable browser notifications">
               <svg aria-hidden="true" viewBox="0 0 12 12" fill="currentColor">
@@ -405,7 +398,7 @@ const title = section === "issue" ? edition.title : labels[section];
       <p>The Constantinopolitan brings the month’s news, research, discoveries, and cultural coverage of the Eastern Roman Empire into a single issue, alongside original articles and interviews.</p>
       <p>This is an independent, non-commercial project. The site runs without ads and gives everyone who cares about the Eastern Roman world one place to follow the field, with credit and links to the people behind the work.</p>
       <p>Website by Pavel Velichkov.</p>
-      <p><a href={`${root}news/`}>News</a> collects links from across the field as they’re published. <a href={`${root}news/#follow-news`}>Follow News</a> to get a browser notification when new links are added, up to twice a day.</p>
+      <p><a href={`${root}news/`}>News</a> brings together short summaries from across the field. Follow the source name beneath each story to read the original. <a href={`${root}news/#follow-news`}>Follow News</a> to get a browser notification when new links are added, up to twice a day.</p>
       <p><a href={latestIssuePath}>Magazine</a> brings the month’s developments together in an edited article, with links to the original sources if you want to read further. Every issue is free to read. <a href={`${latestIssuePath}#subscribe`}>Subscribe to the free newsletter</a> to get each monthly issue in your inbox and catch up in one reading.</p>
       <ReaderSupport />
       <section>

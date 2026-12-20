@@ -7,6 +7,7 @@ type Props = {
   items: {
     id: string;
     title: string;
+    summary?: string;
     url: string;
     source: string;
     platform: string;
@@ -20,10 +21,13 @@ const { items, label } = Astro.props;
 <ul class="news-list" role="list" data-label={label}>
   {items.map((item) => <li data-source={item.source} data-feed-id={item.id}>
     {item.sourceType && <span class="news-source-icon" role="img" aria-label={item.sourceType.label}><SourceIcon icon={item.sourceType.icon} square /></span>}
-    <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a>
+    <h3 class="story-heading">{item.title}</h3>
+    {item.summary && <p class="story-summary">{item.summary}</p>}
     <span class="news-item-meta">
-      <strong class="demo-platform">{item.platform}</strong> · {item.source}
-      {item.added && <> · <time datetime={item.added}>{item.addedLabel}</time></>}
+      <strong class="demo-platform">{item.platform}</strong> ·
+      <a href={item.url} target="_blank" rel="noopener noreferrer"
+        aria-label={`${item.source} — ${item.title} (opens in a new tab)`}>{item.source}<span class="story-arrow" aria-hidden="true">↗</span></a>
+      {item.added && <> · <span class="added-date">Added <time datetime={item.added}>{item.addedLabel}</time></span></>}
     </span>
   </li>)}
 </ul>
