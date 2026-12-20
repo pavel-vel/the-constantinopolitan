@@ -191,6 +191,11 @@ class Editor:
             data = payload(item, source, body)
             self.remaining -= 1
             response = request_draft(self.key, data)
+            usage = response.get("usage") or {}
+            for field in ("input_tokens", "output_tokens"):
+                count = usage.get(field)
+                if isinstance(count, int):
+                    logging.info("OpenAI %s = %d", field, count)
             return extract_copy(response, data)
         except HTTPError as error:
             error.close()
@@ -239,6 +244,7 @@ def main():
     key = os.environ.get("OPENAI_API_KEY", "").strip()
     if not key:
         parser.error("Set OPENAI_API_KEY in the environment to test one draft.")
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
     draft = Editor(key, {}, sources, 1).draft(item)
     if not draft:
         parser.error("No validated draft. The source may be too thin or the request failed.")

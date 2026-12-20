@@ -59,6 +59,14 @@ class NewsEditorTests(unittest.TestCase):
             self.assertNotIn(word, body["input"])
 
     @patch.object(news, "request_draft")
+    def test_usage_log_only_reports_token_counts(self, api):
+        api.return_value = {**response(), "usage": {"input_tokens": 400, "output_tokens": 102, "detail": TEXT}}
+        with self.assertLogs(level="INFO") as logs:
+            draft = news.Editor("secret-key", {STORY["url"]: TEXT}, SOURCES).draft(STORY)
+        self.assertEqual(draft, COPY)
+        self.assertEqual(logs.output, ["INFO:root:OpenAI input_tokens = 400", "INFO:root:OpenAI output_tokens = 102"])
+
+    @patch.object(news, "request_draft")
     def test_no_draft_for_weak_or_malformed_responses(self, api):
         for result in [response(status="hold"), response(summary=COPY["summary"] + " This costs 900 euros."),
                        response(excerpt="A different source"), response(summary=COPY["summary"] + " See https://fake.example"),
