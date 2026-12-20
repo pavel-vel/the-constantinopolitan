@@ -60,6 +60,13 @@
 }
 .news-demo #demo-feed-title { scroll-margin-block-start: 1.1rem; }
 .news-demo .demo-latest, .news-demo .demo-archive-jump { font-size: .85rem; margin-inline-end: .65rem; }
+@media (width > 48rem) {
+  /* Keep the same toolbar rows with or without the return link. */
+  .news-demo .demo-toolbar > div { flex: 1 1 20rem; }
+  .news-demo .demo-filter { flex: 1 1 9rem; max-width: 15.5rem; }
+  .news-demo .demo-date:has(#demo-date:not([hidden])) { display: inline-block; }
+  .news-demo .demo-latest { margin-inline: .8rem 0; white-space: nowrap; }
+}
 .news-demo .demo-archive .demo-week-links { list-style: none; padding: 0 0 .45rem .7rem; margin: 0; }
 .news-demo .demo-week-links li { padding: .08rem 0; }
 .news-demo .demo-week-link { border-inline-start: 2px solid transparent; transition: background-color .22s ease, color .22s ease, border-color .22s ease; display: block; padding: .3rem .42rem; text-decoration: none; font-size: .85rem; }

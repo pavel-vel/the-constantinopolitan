@@ -72,7 +72,7 @@ if (feed?.querySelector("[data-week-template]")) {
     }
     if (animate) {
       transition = content.animate(
-        [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "translateY(0)" }],
+        [{ opacity: 0 }, { opacity: 1 }],
         { duration: 260, easing: "ease-out" },
       );
     }
@@ -100,11 +100,10 @@ if (feed?.querySelector("[data-week-template]")) {
     const url = new URL(link.href);
     if (url.href !== location.href) history.pushState({}, '', url);
     showWeek();
-    if (matchMedia('(max-width: 48rem)').matches) {
-      title.focus({ preventScroll: true });
+    const fromMobileArchive = link !== back && matchMedia('(max-width: 48rem)').matches;
+    if (link === back || fromMobileArchive) title.focus({ preventScroll: true });
+    if (fromMobileArchive) {
       title.scrollIntoView({ behavior: reducedMotion.matches ? "instant" : "smooth" });
-    } else if (link === back) {
-      title.focus({ preventScroll: true });
     }
   });
   window.addEventListener('popstate', showWeek);
