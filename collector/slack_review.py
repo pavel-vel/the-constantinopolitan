@@ -2,7 +2,8 @@
 
 import argparse
 from datetime import datetime, timedelta, timezone
-from html import unescape
+from hashlib import sha256
+from html import escape, unescape
 import json
 import logging
 import os
@@ -15,6 +16,7 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 from .archive import DATA, Entry, canonical, merge, plain, read_json, url_key, write_json
+from .news_editor import configured_editor
 from .slack import slack_link
 
 QUEUE = DATA / "slack-review.json"
@@ -26,6 +28,13 @@ REJECT = {"x", "negative_squared_cross_mark", "cross_mark"}
 
 class SlackError(RuntimeError):
     pass
+
+
+def draft_hash(item, draft):
+    # The repository is public. Keep pending copy in Slack and bind the reviewed
+    # text to the original item and destination before accepting a reaction.
+    fields = [item["id"], item["url"], draft["headline"], draft["summary"]]
+    return sha256(json.dumps(fields).encode()).hexdigest()
 
 
 class Slack:
@@ -62,10 +71,17 @@ class Slack:
             return result
         raise SlackError(f"{method} was rate-limited")
 
-    def post(self, text, thread=None):
+    def post(self, text, thread=None, *, draft=None):
         time.sleep(max(0, self.next_post - time.monotonic()))
         self.next_post = time.monotonic() + 1.1
         fields = {"channel": self.channel, "text": text, "unfurl_links": False, "unfurl_media": False}
+        if draft:
+            # Notifications and screen readers use text rather than the visual blocks.
+            fields["text"] = "\n".join([escape(draft[key], quote=False) for key in ("headline", "summary")] + [text])
+            fields["blocks"] = [
+                {"type": "section", "text": {"type": "plain_text", "text": draft[key], "emoji": False}}
+                for key in ("headline", "summary")
+            ] + [{"type": "section", "text": {"type": "mrkdwn", "text": text, "verbatim": True}}]
         if thread:
             fields["thread_ts"] = thread
         return self.request("chat.postMessage", fields, post=True)["ts"]
@@ -83,9 +99,32 @@ class Slack:
                 return
             fields["cursor"] = cursor
 
+    def reaction_message(self, timestamp):
+        result = self.request("reactions.get", {"channel": self.channel, "timestamp": timestamp, "full": "true"})
+        return result["message"]
+
     def decision(self, message):
-        result = self.request("reactions.get", {"channel": self.channel, "timestamp": message, "full": "true"})
-        votes = {reaction["name"] for reaction in result["message"].get("reactions", [])
+        return self.vote(self.reaction_message(message))
+
+    def draft_decision(self, record):
+        message = self.reaction_message(record.get("edit_message") or record["message"])
+        state = self.vote(message)
+        if state != "approved":
+            return state, None
+        try:
+            headline, summary = [block["text"]["text"] for block in message["blocks"][:2]]
+            # Slack can return ampersands escaped as HTML entities.
+            for title, body in ((headline, summary), (unescape(headline), unescape(summary))):
+                draft = {"headline": title, "summary": body}
+                if draft_hash(record["item"], draft) == record["draft_hash"]:
+                    return state, draft
+        except (ValueError, KeyError, TypeError, AttributeError):
+            pass
+        logging.warning("Draft missing or changed for %s. Approval deferred.", record["item"]["id"])
+        return None, None
+
+    def vote(self, message):
+        votes = {reaction["name"] for reaction in message.get("reactions", [])
                  if self.editor in reaction.get("users", [])}
         approve, reject = bool(votes & APPROVE), bool(votes & REJECT)
         if approve != reject:
@@ -190,6 +229,8 @@ def review_submissions(slack, queue, published):
 def review(slack):
     """Stage newly found items and allow only editor-approved items into News."""
     queue = load_queue()
+    copy_path = DATA / "news-copy.json"
+    copy = read_json(copy_path) if copy_path.exists() else {}
     old = json.loads(subprocess.check_output(["git", "show", "HEAD:data/archive.json"]))["items"]
     existing = {item["id"] for item in old}
     manual_urls = {url_key(canonical(item["url"])) for item in read_json(DATA / "manual.json")}
@@ -204,17 +245,22 @@ def review(slack):
             if record is None:
                 queue[key] = {"item": item, "state": "pending"}
                 new_count += 1
-            elif record["state"] == "pending":
+            elif record["state"] == "pending" and not record.get("draft_hash"):
                 record["item"] = {**item, "first_seen": record["item"]["first_seen"]}
 
     for record in queue.values():
         key = record["item"]["id"]
         if key in published or record["state"] != "pending" or not record.get("message"):
             continue
+        draft = None
         try:
-            decision = slack.decision(record["message"])
+            if record.get("draft_hash"):
+                decision, draft = slack.draft_decision(record)
+            else:
+                decision = slack.decision(record["message"])
         except SlackError as error:
             if str(error) == "reactions.get: message_not_found":
+                record.pop("draft_hash", None)
                 record.pop("message", None)
                 record.pop("thread", None)
                 continue
@@ -233,11 +279,33 @@ def review(slack):
                         record["state"] = "duplicate"
                     else:
                         published[key] = record["item"]
+                        if draft:
+                            copy.setdefault(key, draft)
 
     # Preserve previously approved entries if an earlier run recorded a review before publishing.
     published.update({record["item"]["id"]: record["item"] for record in queue.values()
                       if record["state"] == "approved" and record["item"]["id"] not in published})
     review_submissions(slack, queue, published)
+    # An editor-submitted episode keeps its original approval/removal workflow.
+    # A reply can add reviewed copy later without publishing a second link.
+    for record in queue.values():
+        if not record.get("edit_message") or record["state"] != "approved":
+            continue
+        key = record["item"]["id"]
+        try:
+            state, draft = slack.draft_decision(record)
+        except SlackError as error:
+            if str(error) != "reactions.get: message_not_found":
+                logging.warning("Episode draft review deferred.")
+                continue
+            state, draft = "rejected", None
+        if state in {"approved", "rejected"}:
+            if draft and key in published:
+                copy.setdefault(key, draft)
+            record.pop("edit_message")
+            record.pop("draft_hash", None)
+    if copy:
+        write_json(copy_path, copy)
     write_json(ARCHIVE, {"items": sorted(published.values(), key=lambda item: item["id"])})
     write_json(QUEUE, queue)
     print(f"Slack review staged {new_count} new links.")
@@ -245,11 +313,29 @@ def review(slack):
 
 def notify(slack, *, receipt):
     queue = load_queue()
+    editor = configured_editor()
+    copy_path = DATA / "news-copy.json"
+    existing = read_json(copy_path) if copy_path.exists() else {}
+
+    def propose(record):
+        item = record["item"]
+        if not editor or item["id"] in existing or record.get("draft_checked"):
+            return None
+        if (item["first_seen"] < "2026-12"
+                or (item.get("published") or item.get("event") or item["first_seen"]) < "2026-12"
+                or urlsplit(item["url"]).hostname in {"bsky.app", "bsky.social"}):
+            return None
+        record["draft_checked"] = True
+        return editor.draft(item)
+
     unsent = [record for record in queue.values() if record["state"] == "pending" and not record.get("message")]
     new = [record for record in unsent if not record.get("thread")]
     if new:
         noun = "item" if len(new) == 1 else "items"
-        thread = slack.post(f"Found {len(new)} new {noun}. Review each link in this thread with ✅ to publish it in News or ❌ to decline.")
+        instructions = "Review each link in this thread with ✅ to publish it in News or ❌ to decline."
+        if editor:
+            instructions += " Approving a draft also approves its headline and summary."
+        thread = slack.post(f"Found {len(new)} new {noun}. {instructions}")
         for record in new:
             record["thread"] = thread
         write_json(QUEUE, queue)
@@ -264,7 +350,15 @@ def notify(slack, *, receipt):
             "instagram.com": "Instagram",
             "bsky.app": "Bluesky",
         }.get(host.removeprefix("www.").removeprefix("m."), "Web")
-        record["message"] = slack.post(f"*{platform}* · {slack_link(item)}", record["thread"])
+        text = f"*{platform}* · {slack_link(item)}"
+        draft = propose(record)
+        if draft:
+            record["message"] = slack.post(text, record["thread"], draft=draft)
+            record["draft_hash"] = draft_hash(item, draft)
+        else:
+            if editor:
+                text += " · No draft"
+            record["message"] = slack.post(text, record["thread"])
         write_json(QUEUE, queue)
 
     for record in queue.values():
@@ -275,6 +369,18 @@ def notify(slack, *, receipt):
             record["conflict_sent"] = True
         elif record["state"] != "pending" and not record.get("receipt_sent"):
             state = record["state"]
+            item = record["item"]
+            if (state == "approved" and record.get("submitted")
+                    and re.match(r"^https://open[.]spotify[.]com/episode/[A-Za-z0-9]{22}(?:[/?#]|$)", item["url"])):
+                draft = propose(record)
+                if draft:
+                    record["edit_message"] = slack.post(
+                        "Spotify · Link approved. ✅ to use this copy or ❌ to keep the original link.",
+                        record["thread"], draft=draft)
+                    record["draft_hash"] = draft_hash(item, draft)
+                    record["receipt_sent"] = True
+                    write_json(QUEUE, queue)
+                    continue
             if state == "duplicate":
                 text = f"Already in News: {slack_link(record['item'])}."
             elif state == "removed":

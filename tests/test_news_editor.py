@@ -1,0 +1,256 @@
+import json
+import os
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+from urllib.error import HTTPError
+
+from collector import __main__ as collect, news_editor as news, slack_review as review
+from collector.adapters import spbs_rss
+from collector.archive import read_json, write_json
+from collector.instagram import parse_posts
+
+STORY = {
+    "id": "story", "url": "https://example.org/article", "title": "Original announcement",
+    "source": "spbs", "category": "lecture", "first_seen": "2026-12-17",
+}
+SOURCES = {"spbs": {"name": "SPBS"}, "editorial": {"name": "Editorial picks"}}
+TEXT = ("The exhibition Books & Buildings in Oxford explores Byzantine manuscripts. "
+        "Visitors can compare the illustrations with photographs of the buildings they depict.")
+COPY = {"headline": "Books & Buildings opens in Oxford",
+        "summary": "Visitors can compare the illustrations in Byzantine manuscripts with photographs of the buildings they depict."}
+
+
+def response(**changes):
+    result = {**COPY, "status": "ready", "excerpt": "explores Byzantine manuscripts", **changes}
+    return {"status": "completed", "output": [
+        {"type": "reasoning"},
+        {"type": "message", "content": [{"type": "output_text", "text": json.dumps(result)}]},
+    ]}
+
+
+class NewsEditorTests(unittest.TestCase):
+    def test_explicit_opt_in(self):
+        for env in ({}, {"OPENAI_API_KEY": "test"}, {"OPENAI_NEWS_ENABLED": "true"},
+                    {"OPENAI_NEWS_ENABLED": "false", "OPENAI_API_KEY": "test"}):
+            with patch.dict(os.environ, env, clear=True):
+                self.assertIsNone(news.configured_editor())
+        with patch.dict(os.environ, {"OPENAI_API_KEY": "test", "OPENAI_NEWS_ENABLED": "true"}, clear=True):
+            self.assertIsInstance(news.configured_editor(), news.Editor)
+
+    @patch.object(news, "build_opener")
+    def test_request_has_only_public_evidence_and_no_credentials_in_body(self, opener):
+        request = opener.return_value.open
+        request.return_value.__enter__.return_value.read.return_value = json.dumps(response()).encode()
+        raw = TEXT + " https://example.com/?token=private contact@example.com " + "Ω" * 8000
+        editor = news.Editor("secret-key", {STORY["url"]: raw}, SOURCES)
+        self.assertEqual(editor.draft(STORY), COPY)
+        sent = request.call_args.args[0]
+        self.assertEqual(sent.full_url, "https://api.openai.com/v1/responses")
+        self.assertEqual(sent.get_header("Authorization"), "Bearer secret-key")
+        body = json.loads(sent.data)
+        self.assertIs(body["store"], False)
+        self.assertIs(body["text"]["format"]["strict"], True)
+        self.assertEqual(body["model"], news.MODEL)
+        self.assertEqual(body["max_output_tokens"], 450)
+        self.assertLessEqual(len(json.loads(body["input"])["evidence"].encode()), 6500)
+        for word in ("secret-key", "private", "example.com", STORY["url"]):
+            self.assertNotIn(word, body["input"])
+
+    @patch.object(news, "request_draft")
+    def test_no_draft_for_weak_or_malformed_responses(self, api):
+        for result in [response(status="hold"), response(summary=COPY["summary"] + " This costs 900 euros."),
+                       response(excerpt="A different source"), response(summary=COPY["summary"] + " See https://fake.example"),
+                       response(headline=COPY["summary"]), response(summary="x" * 401),
+                       {"status": "incomplete"}, {"status": "completed", "output": []},
+                       {"status": "completed", "output": [{"type": "message", "content": [{"type": "refusal"}]}]},
+                       {"status": "completed", "output": [{"type": "message", "content": [{"type": "output_text", "text": "garbage"}]}]}]:
+            with self.subTest(result=result):
+                api.return_value = result
+                self.assertIsNone(news.Editor("key", {STORY["url"]: TEXT}, SOURCES).draft(STORY))
+
+    @patch.object(news, "request_draft", return_value=response())
+    def test_skips_thin_evidence_and_caps_requests(self, api):
+        editor = news.Editor("key", {}, SOURCES)
+        self.assertIsNone(editor.draft({**STORY, "description": "Original Facebook post."}))
+        self.assertIsNone(editor.draft({**STORY, "title": TEXT, "description": TEXT}))
+        api.assert_not_called()
+        for _ in range(10):
+            editor.draft({**STORY, "description": TEXT})
+        self.assertEqual(api.call_count, 5)
+
+    @patch.object(news, "request_draft")
+    def test_rate_limit_stops_other_attempts(self, api):
+        api.side_effect = HTTPError(news.ENDPOINT, 429, "busy", {}, None)
+        editor = news.Editor("key", {STORY["url"]: TEXT}, SOURCES)
+        with self.assertLogs(level="WARNING"):
+            self.assertIsNone(editor.draft(STORY))
+            self.assertIsNone(editor.draft(STORY))
+        api.assert_called_once()
+
+    def test_feed_and_instagram_use_long_text_without_changing_archive(self):
+        cache = {}
+        story, = spbs_rss(f"""<rss version="2.0"><channel><item>
+            <title>New exhibition</title><link>https://www.byzantium.ac.uk/show/</link>
+            <description><![CDATA[<p>{TEXT}</p>]]></description>
+            <pubDate>Sun, 20 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>""".encode(), cache)
+        self.assertEqual(cache[story.url], TEXT)
+        self.assertNotIn(TEXT, story.description)
+        post = {"permalink": "https://www.instagram.com/p/ABC/", "timestamp": "2026-12-18T00:00:00Z",
+                "caption": "New exhibition\n" + TEXT * 4}
+        data = {"business_discovery": {"username": "artist", "media": {"data": [post]}}}
+        picture, = parse_posts(json.dumps(data).encode(), "artist", "artist", cache)
+        self.assertEqual(len(picture.description), 400)
+        self.assertTrue(cache[picture.url].endswith(TEXT))
+        self.assertGreater(len(cache[picture.url]), 400)
+
+    def test_collection_passes_facebook_body_to_editor_only_through_temp_file(self):
+        def facebook_only(today, evidence):
+            return tuple(route for route in real_routes(today, evidence) if route[0] == "spbs" and route[1] == "Facebook RSS")
+
+        real_routes = collect.routes
+        xml = f"""<rss version="2.0"><channel><item>
+            <title>New exhibition</title><link>https://m.facebook.com/TheByzantineSociety/posts/1234</link>
+            <description><![CDATA[<p>{TEXT}</p>]]></description>
+            <pubDate>Sun, 20 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>""".encode()
+        with tempfile.TemporaryDirectory() as directory:
+            data = Path(directory)
+            write_json(data / "archive.json", {"items": []})
+            write_json(data / "manual.json", [])
+            write_json(data / "sources.json", SOURCES)
+            env = {"OPENAI_NEWS_ENABLED": "true", "NEWS_EVIDENCE_FILE": str(data / "temp.json")}
+            with (patch.dict(os.environ, env, clear=True), patch("sys.argv", ["collector"]),
+                  patch.multiple(collect, DATA=data, routes=facebook_only),
+                  patch.object(collect.Fetcher, "get", return_value=xml),
+                  patch.object(news, "request_draft", return_value=response()) as api):
+                self.assertEqual(collect.main(), 0)
+                api.assert_not_called()
+                item, = read_json(data / "archive.json")["items"]
+                self.assertNotIn(TEXT, json.dumps(item))
+                self.assertEqual(item["url"], "https://www.facebook.com/TheByzantineSociety/posts/1234")
+                os.environ["OPENAI_API_KEY"] = "test"
+                self.assertEqual(news.configured_editor().draft(item), COPY)
+                self.assertEqual(json.loads(api.call_args.args[1]["input"])["evidence"], TEXT)
+
+    def test_website_is_filtered_and_other_hosts_never_fetched(self):
+        fetcher = Mock()
+        fetcher.get.return_value = f"<main><nav>Menu</nav><p>{TEXT}</p><script>noise</script></main>".encode()
+        self.assertEqual(news.source_text(STORY, {}, fetcher), "")
+        fetcher.get.assert_not_called()
+        web = {**STORY, "url": "https://www.byzantium.ac.uk/story/"}
+        self.assertEqual(news.source_text(web, {}, fetcher), TEXT)
+        fetcher.get.assert_called_once_with(web["url"])
+        self.assertFalse(news.article_text(b"<title>Just a moment</title><main>" + b"!" * 150 + b"</main>"))
+        self.assertFalse(news.article_text(fetcher.get.return_value, episode=True))
+
+
+class ApprovalTests(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        data = Path(directory.name)
+        self.edits = data / "news-copy.json"
+        self.archive = data / "archive.json"
+        self.queue = data / "slack-review.json"
+        write_json(self.archive, {"items": [STORY]})
+        write_json(data / "sources.json", SOURCES)
+        write_json(data / "manual.json", [])
+        self.enterContext(patch.multiple(review, DATA=data, QUEUE=self.queue, ARCHIVE=self.archive))
+        self.enterContext(patch.object(review.time, "sleep"))
+        self.enterContext(patch.object(review.subprocess, "check_output", return_value=b'{"items": []}'))
+        self.enterContext(patch.dict(os.environ, {"SLACK_BOT_TOKEN": "fake", "SLACK_EDITOR_USER_ID": "editor",
+                                                  "SLACK_CHANNEL_ID": "channel"}))
+        self.slack = review.Slack()
+        self.slack.editor_posts = Mock(return_value=[])
+        self.slack.request = Mock(return_value={"ts": "2.0"})
+        self.editor = news.Editor("test", {STORY["url"]: TEXT}, SOURCES)
+        self.enterContext(patch.object(review, "configured_editor", return_value=self.editor))
+        self.api = self.enterContext(patch.object(news, "request_draft", return_value=response()))
+
+    def send(self):
+        review.review(self.slack)
+        review.notify(self.slack, receipt=True)
+        return self.slack.request.call_args.args[1]
+
+    def vote(self, blocks, vote="white_check_mark", user="editor"):
+        self.slack.request.return_value = {"message": {
+            "blocks": blocks, "reactions": [{"name": vote, "users": [user]}]}}
+        review.review(self.slack)
+
+    def test_only_exact_approved_copy_reaches_site(self):
+        sent = self.send()
+        self.assertIn(STORY["url"], sent["text"])
+        self.assertEqual(sent["blocks"][0]["text"]["text"], COPY["headline"])
+        self.assertEqual(sent["blocks"][1]["text"]["text"], COPY["summary"])
+        self.assertNotIn(COPY["headline"], self.queue.read_text())
+        self.assertFalse(self.edits.exists())
+        review.notify(self.slack, receipt=False)
+        self.api.assert_called_once()
+        self.assertEqual(self.slack.request.call_count, 2)
+        self.vote(sent["blocks"], user="reader")
+        self.vote([])
+        changed = json.loads(json.dumps(sent["blocks"]))
+        changed[0]["text"]["text"] = "Different title"
+        self.vote(changed)
+        self.assertFalse(self.edits.exists())
+        self.assertEqual(read_json(self.archive)["items"], [])
+        sent["blocks"][0]["text"]["text"] = COPY["headline"].replace("&", "&amp;")
+        self.vote(sent["blocks"])
+        self.assertEqual(read_json(self.edits), {"story": COPY})
+        self.assertEqual(read_json(self.archive)["items"], [STORY])
+
+    def test_declined_draft_never_publishes(self):
+        self.vote(self.send()["blocks"], vote="x")
+        self.assertEqual(read_json(self.queue)["story"]["state"], "rejected")
+        self.assertEqual(read_json(self.archive)["items"], [])
+        self.assertFalse(self.edits.exists())
+
+    def test_existing_edit_wins_over_pending_draft(self):
+        sent = self.send()
+        manual = {"story": {"headline": "Edited by hand"}}
+        write_json(self.edits, manual)
+        self.vote(sent["blocks"])
+        self.assertEqual(read_json(self.edits), manual)
+
+    def test_no_backfill_or_bill_for_prior_review_and_older_items(self):
+        write_json(self.queue, {
+            "old": {"state": "pending", "message": "1.0", "item": {**STORY, "id": "old"}},
+            "prior": {"state": "pending", "item": {**STORY, "id": "prior", "published": "2026-11-30"}},
+        })
+        review.notify(self.slack, receipt=False)
+        self.api.assert_not_called()
+        self.assertEqual(read_json(self.queue)["old"]["message"], "1.0")
+
+    def test_timeout_keeps_original_approval_working(self):
+        self.api.side_effect = TimeoutError
+        sent = self.send()
+        self.assertNotIn("blocks", sent)
+        self.assertIn("No draft", sent["text"])
+        self.vote([])
+        self.assertEqual(read_json(self.archive)["items"], [STORY])
+        self.assertFalse(self.edits.exists())
+
+    def test_manual_episode_uses_public_notes_and_separate_approval(self):
+        url = "https://open.spotify.com/episode/6RUHrBGZRc5RVDskySwXas"
+        episode = {**STORY, "url": url + "?si=tracking", "title": "private label", "source": "editorial"}
+        record = {"state": "approved", "submitted": True, "message": "1.0", "thread": "1.0", "item": episode}
+        write_json(self.queue, {"story": record})
+        write_json(self.archive, {"items": [episode]})
+        self.editor.fetcher = Mock()
+        self.editor.fetcher.get.return_value = (
+            f'<meta name="description" content="This episode explores Byzantine manuscripts. {TEXT}">'
+            '<meta property="og:description" content="Show · Episode">').encode()
+        review.notify(self.slack, receipt=False)
+        self.editor.fetcher.get.assert_called_once_with(url)
+        body = self.api.call_args.args[1]["input"]
+        self.assertNotIn("private label", body)
+        self.assertNotIn("tracking", body)
+        self.assertEqual(json.loads(body)["category"], "podcast")
+        self.assertFalse(self.edits.exists())
+        sent = self.slack.request.call_args.args[1]
+        self.assertEqual(sent["thread_ts"], "1.0")
+        self.vote(sent["blocks"])
+        self.assertEqual(read_json(self.edits), {"story": COPY})
+        self.assertEqual(read_json(self.archive)["items"], [episode])
+        self.assertNotIn("edit_message", read_json(self.queue)["story"])

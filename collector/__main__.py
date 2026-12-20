@@ -3,6 +3,7 @@ import logging
 import os
 from datetime import datetime, timezone
 from itertools import islice
+from pathlib import Path
 
 from .adapters import checked, routes
 from .archive import DATA, Entry, merge, read_json, write_json
@@ -24,7 +25,10 @@ def main():
     today = datetime.now(timezone.utc).date()
     fetcher = Fetcher()
     entries, failures = [], 0
-    inputs = routes(today) + instagram_routes(os.environ.get("INSTAGRAM_ACCESS_TOKEN"))
+    # Longer captions and RSS bodies are only for this run, never the tracked archive.
+    path = os.environ.get("NEWS_EVIDENCE_FILE")
+    evidence = {} if path and os.environ.get("OPENAI_NEWS_ENABLED") == "true" else None
+    inputs = routes(today, evidence) + instagram_routes(os.environ.get("INSTAGRAM_ACCESS_TOKEN"), evidence)
     for source, channel, request, parse in inputs:
         try:
             results = parse(request() if callable(request) else fetcher.get(request))
@@ -43,6 +47,8 @@ def main():
         return 1
     if not args.dry_run:
         write_json(archive_path, {"items": merged})
+        if evidence is not None:
+            write_json(Path(path), evidence)
     return 0
 
 

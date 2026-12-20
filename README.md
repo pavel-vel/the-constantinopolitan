@@ -67,7 +67,7 @@ The source keys live in `data/sources.json`. Use `lecture`, `conference`, `publi
 - Python fetches allowlisted HTTPS origins with the `ByzNews` user agent. It checks each origin’s `robots.txt`, honors crawl delays, and checks redirect destinations. An unavailable robots file caused by a server or connection error skips the channel for that run.
 - Each channel in `collector/adapters.py` returns the same `Entry` fields. The archive merges canonical URLs and matching dated titles, preserves existing records after source failures, and strips common tracking parameters. Metadata includes the first date a record was collected when its original date is unavailable.
 - To add a source, register its origin in `collector/transport.py`, add its metadata to `data/sources.json`, and add a route and parser in `collector/adapters.py`. Include a small offline parsing fixture or test. Check the source policies before enabling automated collection.
-- GitHub Actions runs at **04:19 and 16:19 UTC**, on pushes to `main`, and on manual runs. The job tests collection, refreshes the archive, builds Astro, and publishes to Pages. It commits the archive only when its content changes. The workflow uses GitHub’s automatically issued credentials.
+- GitHub Actions runs on pushes to `main` and workflow dispatches from Cloud Scheduler or a maintainer. The job tests collection, refreshes the archive, builds Astro, and publishes to Pages. It commits the archive only when its content changes. The workflow uses GitHub’s automatically issued credentials.
 - In GitHub, look under **Actions → Collect and publish** for per-channel item counts and warnings. An empty parse for a normally populated website is reported as a channel failure. A Bluesky feed with accessible posts can legitimately yield no relevant announcements. Use `python -m collector --dry-run --strict` for a live check, and run the workflow manually to recover a delayed or skipped collection.
 
 Google Cloud Scheduler triggers collection at 10:42 and 18:19 in Europe/Sofia. In Cloud Scheduler, check the last attempt for the midday or evening job. In GitHub Actions, a scheduled dispatch runs Collect and publish with **Send the real collection result to Slack** enabled. The Slack receipt includes the result even when zero links were found.
@@ -77,6 +77,22 @@ Google Cloud Scheduler triggers collection at 10:42 and 18:19 in Europe/Sofia. I
 The Magazine News page and site search use the archive from December 2026 onward. An item's publication date determines whether it predates the cutoff. Without one, the site checks the event date, then the date added. Weeks and months follow the date added. Older records stay in the collector for matching and for earlier Magazine issues.
 
 To edit a story, find its ID in `data/archive.json` and add a single `headline` and optional `summary` under that ID in `data/news-copy.json`. Keep review notes private. The source name links to the original URL. New stories without an edit use their collected title and description, skipping duplicate or placeholder text. A normal site build picks up changes. Run `node --test site/test/news-items.test.mjs` with Node 24 to check the copy and archive rules.
+
+## Automated News drafts
+
+The existing collection runs can request one headline and one short summary per new link from GPT-5.4 mini via the OpenAI Responses API. Drafting is off by default.
+
+1. In GitHub Actions, add a project API key as the repository secret `OPENAI_API_KEY`. Never save a key in the repository or a workflow input.
+2. Run **Test News editor** to check the workflow offline. Check **Allow one billable OpenAI request** only when ready for a paid test. This validates a single published story and prints no draft in the public logs. Neither test sends Slack messages, changes the archive or publishes the site.
+3. Set the repository Actions variable `OPENAI_NEWS_ENABLED` to `true` to enable drafts on real collection receipts. Remove the variable to stop new calls. Decisions on existing drafts still work. Ordinary pushes and site builds make no OpenAI requests.
+
+Each collection receipt can make up to five OpenAI calls. Total charges depend on token usage. The editor sends up to 6,500 bytes of public evidence per story, plus the instructions and source details. It requests up to 450 output tokens with `store: false`. Longer RSS entries and captions are held in a temporary runner file. For suitable pages the collector can read the original article under its existing host and robots rules. Links already sent for review are skipped. No audio, Slack discussions or approval history go to the model.
+
+- Review the draft against the original link in Slack. ✅ accepts the link and its exact draft at the next review. ❌ declines both. The public queue holds a fingerprint of the draft until review. Only approved copy goes into `data/news-copy.json`. An existing hand edit wins.
+- **No draft** means the original link can still be approved. This happens for thin evidence, failed validation, service errors or the per-run limit. An excerpt check and a check for unsupported numbers help catch errors. The editor still needs to check the facts.
+- For Spotify, approve an episode link in the News channel as usual. Where public episode notes are available, a separate reply may offer copy. React to the reply with ✅ to use it or ❌ to keep the original listing.
+
+For a local preview, run `python -m collector.news_editor 4e0a9748908c6d6e7faa` to see the request using the archived description offline. Add `--live` with `OPENAI_API_KEY` in your environment to generate one billable draft in your terminal. Neither command changes files or sends messages.
 
 ## News browser alerts
 

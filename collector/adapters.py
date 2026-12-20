@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit
 import feedparser
 from bs4 import BeautifulSoup
 
-from .archive import Entry, plain
+from .archive import Entry, canonical, plain
 from .transport import CollectionError
 
 
@@ -82,7 +82,17 @@ def aieb_home(body):
                     f"AIEB’s international congress. {place_and_date}.", event=event)
 
 
-def spbs_rss(body):
+def remember_feed_text(evidence, url, item):
+    if evidence is None:
+        return
+    parts = [piece.get("value", "") for piece in item.get("content", [])]
+    parts.append(item.get("summary", ""))
+    body = text(BeautifulSoup(max(parts, key=len), "html.parser"))
+    if body:
+        evidence[canonical(url)] = body[:6500]
+
+
+def spbs_rss(body, evidence=None):
     feed = feedparser.parse(body)
     for item in feed.entries:
         title = plain(BeautifulSoup(item.get("title", ""), "html.parser").get_text(" ", strip=True))
@@ -100,6 +110,7 @@ def spbs_rss(body):
         ]
         if specifics:
             description += f" Topics include {', '.join(specifics[:2])}."
+        remember_feed_text(evidence, link, item)
         yield Entry("spbs", title, category, link, description, date(*published[:3]).isoformat())
 
 
@@ -274,7 +285,7 @@ FACEBOOK_FEEDS = (
 )
 
 
-def facebook_rss(body, source, page):
+def facebook_rss(body, source, page, evidence=None):
     post_path = re.compile(rf"/{re.escape(page)}/posts/[A-Za-z0-9]+/?", re.I)
     feed = feedparser.parse(body)
     for item in feed.entries:
@@ -298,6 +309,7 @@ def facebook_rss(body, source, page):
         if not title:
             continue
         category = category_for(title) if source == "spbs" else "announcement"
+        remember_feed_text(evidence, url, item)
         yield Entry(source, title[:400], category, url,
                     "Original Facebook post.", date(*published[:3]).isoformat())
 
@@ -307,12 +319,13 @@ BOGAZICI = "https://byzantinestudies.bogazici.edu.tr/en/events_all"
 MAINZ = "https://www.byzanz-mainz.de/en/news"
 
 
-def oxford_bulletins(body):
+def oxford_bulletins(body, evidence=None):
     for item in feedparser.parse(body).entries:
         link = item.get("link", "")
         published = item.get("published_parsed")
         title = text(BeautifulSoup(item.get("title", ""), "html.parser"))
         if title and published and urlsplit(link).hostname == urlsplit(OXFORD).hostname:
+            remember_feed_text(evidence, link, item)
             yield Entry("oxford-byzantine-society", title, "announcement", link,
                         "Weekly bulletin from the Oxford University Byzantine Society.",
                         date(*published[:3]).isoformat())
@@ -349,13 +362,13 @@ def mainz_news(body):
                     "News from Leibniz ScienceCampus Byzantium in Mainz and Frankfurt.", published)
 
 
-def routes(today):
+def routes(today, evidence=None):
     return (
-        ("oxford-byzantine-society", "Weekly bulletin RSS", OXFORD, oxford_bulletins),
+        ("oxford-byzantine-society", "Weekly bulletin RSS", OXFORD, partial(oxford_bulletins, evidence=evidence)),
         ("bogazici-byzantine-studies", "Recent and upcoming events", BOGAZICI, partial(bogazici_events, today=today)),
         ("mainz-sciencecampus-byzantium", "News listings", MAINZ, mainz_news),
         ("aieb", "Congress announcements", AIEB, aieb_home),
-        ("spbs", "News RSS", SPBS, spbs_rss),
+        ("spbs", "News RSS", SPBS, partial(spbs_rss, evidence=evidence)),
         ("srsb", "Event listings", f"{SRSB}events/",
          lambda body: (entry for entry in srsb_events(body) if entry.event >= f"{today.year - 1}-01-01")),
         ("srsb", "Journal volumes", f"{SRSB}ebpb/",
@@ -366,6 +379,6 @@ def routes(today):
         ("doaks", "Byzantine Greek catalog", DO_BOOKS, do_books),
     ) + tuple(
         (source, "Facebook RSS", f"https://rss.app/feeds/{feed_id}.xml?date={today.isoformat()}",
-         partial(facebook_rss, source=source, page=page))
+         partial(facebook_rss, source=source, page=page, evidence=evidence))
         for source, page, feed_id in FACEBOOK_FEEDS
     )

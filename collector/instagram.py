@@ -5,7 +5,7 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, build_opener
 
-from .archive import Entry, plain
+from .archive import Entry, canonical, plain
 from .transport import CollectionError, NoRedirect
 
 
@@ -41,7 +41,7 @@ def fetch_posts(token, username):
         raise CollectionError("Instagram Graph API request failed") from None
 
 
-def parse_posts(body, username, source):
+def parse_posts(body, username, source, evidence=None):
     if len(body) > 512_000:
         raise CollectionError("Instagram Graph API response exceeded 512 KB")
     account = json.loads(body)["business_discovery"]
@@ -56,6 +56,8 @@ def parse_posts(body, username, source):
             raise CollectionError("Instagram Graph API returned an unexpected permalink")
         date = datetime.fromisoformat(post["timestamp"]).date().isoformat()
         caption = (post.get("caption") or "").strip()
+        if caption and evidence is not None:
+            evidence[canonical(url)] = plain(caption)[:6500]
         title = plain(caption.splitlines()[0]) if caption else f"Instagram post by @{username}"
         description = plain(caption) or f"Original Instagram post by @{username}."
         yield Entry(source, title[:159].rstrip() + "…" if len(title) > 160 else title,
@@ -63,11 +65,11 @@ def parse_posts(body, username, source):
                     description[:399].rstrip() + "…" if len(description) > 400 else description, date)
 
 
-def instagram_routes(token):
+def instagram_routes(token, evidence=None):
     if not token:
         return ()
     return tuple(
         (source, f"Instagram @{username}", partial(fetch_posts, token, username),
-         partial(parse_posts, username=username, source=source))
+         partial(parse_posts, username=username, source=source, evidence=evidence))
         for source, username in SOURCES
     )

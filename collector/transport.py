@@ -20,6 +20,8 @@ HOSTS = {
     "rss.app",
     "srsb.ro",
     "www.byzantium.ac.uk",
+    "byzantium.ac.uk",
+    "open.spotify.com",
 }
 
 
