@@ -105,6 +105,9 @@ def source_text(item, evidence, fetcher):
         return clean_text(supplied)
     # Never send arbitrary Slack submissions, URL slugs, or generic collector labels.
     description = item.get("description", "")
+    if description.endswith("…") and len(description) >= 395:
+        # A clipped archive caption is not a substitute for the original post.
+        return ""
     if item["source"] == "editorial" or description.startswith((
         "Weekly bulletin from ", "Original ", "Update shared by ", "Event from the Byzantine Studies Research Center",
         "News from Leibniz ScienceCampus", "Source: ", "Volume in the Romanian Society",
@@ -142,17 +145,21 @@ def request_draft(key, request_body):
 
 def extract_copy(response, request_body):
     if response.get("status") != "completed":
+        logging.info("OpenAI did not complete the draft.")
         return None
     content = [part for message in response["output"] if message.get("type") == "message"
                for part in message.get("content", [])]
     if len(content) != 1 or content[0].get("type") != "output_text":
+        logging.info("OpenAI returned no single text response.")
         return None
     result = json.loads(content[0]["text"])
     if result.get("status") != "ready":
+        logging.info("The model withheld the draft after reviewing the evidence.")
         return None
     facts = json.loads(request_body["input"])
     quote = plain(result["excerpt"])
     if len(quote) < 12 or quote not in facts["evidence"]:
+        logging.info("The supporting excerpt did not match the evidence.")
         return None
     title, summary = plain(result["headline"]), plain(result["summary"])
     if not (0 < len(title) <= 160 and 0 < len(summary) <= 400) or title.casefold() == summary.casefold():
@@ -184,8 +191,10 @@ class Editor:
         try:
             body = source_text(item, self.evidence, self.fetcher)
             if len(body) < 90 or time.monotonic() >= self.deadline:
+                logging.info("No usable source text in time. No API request made.")
                 return None
             if item["source"] != "editorial" and body.casefold() == item["title"].casefold():
+                logging.info("Only the original title was available. No API request made.")
                 return None
             source = self.sources[item["source"]]["name"]
             data = payload(item, source, body)
@@ -247,7 +256,7 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     draft = Editor(key, {}, sources, 1).draft(item)
     if not draft:
-        parser.error("No validated draft. The source may be too thin or the request failed.")
+        parser.error("No draft passed the News checks. Nothing was saved or posted.")
     print(json.dumps(draft, ensure_ascii=False, indent=2))
 
 

@@ -92,7 +92,7 @@ Each collection receipt can make up to five OpenAI calls. Total charges depend o
 - **No draft** means the original link can still be approved. This happens for thin evidence, failed validation, service errors or the per-run limit. An excerpt check and a check for unsupported numbers help catch errors. The editor still needs to check the facts.
 - For Spotify, approve an episode link in the News channel as usual. Where public episode notes are available, a separate reply may offer copy. React to the reply with ✅ to use it or ❌ to keep the original listing.
 
-For a local preview, run `python -m collector.news_editor 4e0a9748908c6d6e7faa` to see the request using the archived description offline. Add `--live` with `OPENAI_API_KEY` in your environment to generate one billable draft in your terminal. Neither command changes files or sends messages.
+For a local preview, run `python -m collector.news_editor 4e0a9748908c6d6e7faa` to see the request using the archived description offline. To test with a full university announcement, set `OPENAI_API_KEY` in your environment and run `python -m collector.news_editor eb475e9f733b56689c69 --live` for one billable draft in your terminal. Neither command changes files or sends messages.
 
 ## News browser alerts
 

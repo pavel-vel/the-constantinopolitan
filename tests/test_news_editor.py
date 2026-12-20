@@ -66,6 +66,18 @@ class NewsEditorTests(unittest.TestCase):
         self.assertEqual(draft, COPY)
         self.assertEqual(logs.output, ["INFO:root:OpenAI input_tokens = 400", "INFO:root:OpenAI output_tokens = 102"])
 
+    @patch.object(news, "request_draft", return_value=response(status="hold"))
+    def test_hold_is_distinct_from_a_skipped_request(self, api):
+        item = {**STORY, "description": "x" * 399 + "…"}
+        with self.assertLogs(level="INFO") as logs:
+            self.assertIsNone(news.Editor("key", {}, SOURCES).draft(item))
+            api.assert_not_called()
+            self.assertIsNone(news.Editor("key", {STORY["url"]: TEXT}, SOURCES).draft(item))
+            api.assert_called_once()
+        self.assertIn("No API request made", logs.output[0])
+        self.assertIn("withheld the draft", logs.output[1])
+        self.assertNotIn(TEXT, str(logs.output))
+
     @patch.object(news, "request_draft")
     def test_no_draft_for_weak_or_malformed_responses(self, api):
         for result in [response(status="hold"), response(summary=COPY["summary"] + " This costs 900 euros."),

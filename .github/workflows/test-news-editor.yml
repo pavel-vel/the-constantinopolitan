@@ -31,5 +31,6 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
-          python -m collector.news_editor 4e0a9748908c6d6e7faa --live > /dev/null
+          # Use a full Boğaziçi lecture announcement, not a clipped archive caption.
+          python -m collector.news_editor eb475e9f733b56689c69 --live > /dev/null
           echo "One draft passed validation. Nothing was posted or saved."
