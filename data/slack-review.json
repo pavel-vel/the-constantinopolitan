@@ -1030,5 +1030,19 @@
     "thread": "1797610815.587679",
     "message": "1797610816.694719",
     "receipt_sent": true
+  },
+  "5cec154ea0562391b693": {
+    "item": {
+      "source": "byzantine-painting",
+      "title": "⬛️ The legendary Psarantonis (Antonis Xylouris) passed away just a few hours ago, at the age of 89.",
+      "category": "announcement",
+      "url": "https://www.instagram.com/p/DhKv2X_n3Pu/",
+      "description": "⬛️ The legendary Psarantonis (Antonis Xylouris) passed away just a few hours ago, at the age of 89. 👤 Born in 1937 in Anogeia, Crete, Psarantonis was a living legend of Cretan music, renowned for his extraordinary voice, his unique and powerful style of playing the Cretan lyra, and his bold improvisations. The younger brother of Nikos Xylouris, another colossal figure of Greek music, he carried t…",
+      "published": "2026-12-20",
+      "event": null,
+      "id": "5cec154ea0562391b693",
+      "first_seen": "2026-12-20"
+    },
+    "state": "pending"
   }
 }
