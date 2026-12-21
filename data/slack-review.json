@@ -1060,9 +1060,10 @@
       "id": "03301879b2f84253a53f",
       "first_seen": "2026-12-21"
     },
-    "state": "pending",
+    "state": "rejected",
     "thread": "1797842588.779619",
-    "message": "1797842589.878759"
+    "message": "1797842589.878759",
+    "receipt_sent": true
   },
   "52699b82cd8c5c22fb93": {
     "item": {
@@ -1076,9 +1077,10 @@
       "id": "52699b82cd8c5c22fb93",
       "first_seen": "2026-12-21"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797842588.779619",
-    "message": "1797842590.984569"
+    "message": "1797842590.984569",
+    "receipt_sent": true
   },
   "b03a33c02c8ee3e43567": {
     "item": {
@@ -1092,8 +1094,9 @@
       "id": "b03a33c02c8ee3e43567",
       "first_seen": "2026-12-21"
     },
-    "state": "pending",
+    "state": "approved",
     "thread": "1797842588.779619",
-    "message": "1797842592.071329"
+    "message": "1797842592.071329",
+    "receipt_sent": true
   }
 }
