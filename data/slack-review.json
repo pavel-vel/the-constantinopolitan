@@ -1043,8 +1043,57 @@
       "id": "5cec154ea0562391b693",
       "first_seen": "2026-12-20"
     },
-    "state": "pending",
+    "state": "rejected",
     "thread": "1797783621.934769",
-    "message": "1797783623.030909"
+    "message": "1797783623.030909",
+    "receipt_sent": true
+  },
+  "03301879b2f84253a53f": {
+    "item": {
+      "source": "byzantine-time-traveller",
+      "title": "💠 Emperor Leo I the Thracian- The Forgotten Legacy * 📖 Certain Byzantine or rather Late Roman emperors have left behi...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid0iRrk34W7MqY9khvc5pzUxdTeuHzRBd8Ha1ef599M1NuNChk8LTL94CCaP2rPLyQLl",
+      "description": "Original Facebook post.",
+      "published": "2026-12-20",
+      "event": null,
+      "id": "03301879b2f84253a53f",
+      "first_seen": "2026-12-21"
+    },
+    "state": "pending",
+    "thread": "1797842588.779619",
+    "message": "1797842589.878759"
+  },
+  "52699b82cd8c5c22fb93": {
+    "item": {
+      "source": "byzantine-painting",
+      "title": "🌍 After travelling around the world, visiting Byzantine art exhibitions across Europe, the USA, and Australia, it's time for us to return to the historic heart…",
+      "category": "announcement",
+      "url": "https://www.instagram.com/p/DhNBtrIADj7/",
+      "description": "🌍 After travelling around the world, visiting Byzantine art exhibitions across Europe, the USA, and Australia, it's time for us to return to the historic heart of the Byzantine world: Constantinople! 🤩 Recently inaugurated, \"The Splendor of the Phanar: Treasures of Byzantine and Post-Byzantine Art\" brings together 40 remarkable works from the Icon Treasury of the Ecumenical Patriarchate, spanning…",
+      "published": "2026-12-21",
+      "event": null,
+      "id": "52699b82cd8c5c22fb93",
+      "first_seen": "2026-12-21"
+    },
+    "state": "pending",
+    "thread": "1797842588.779619",
+    "message": "1797842590.984569"
+  },
+  "b03a33c02c8ee3e43567": {
+    "item": {
+      "source": "byzantine-legacy",
+      "title": "Zeyrek Mosque, formerly the Pantokrator Monastery at sunset This imperial monastery was built by John Komnenos and Eiren...",
+      "category": "announcement",
+      "url": "https://www.facebook.com/byzants/posts/pfbid02Az3mjHXgA2Z4nA4iZmqYtFLm8ryMacMQ59CjqsJ39CQwX2NWbDhSLbucx3J9Fc4Ul",
+      "description": "Original Facebook post.",
+      "published": "2026-12-20",
+      "event": null,
+      "id": "b03a33c02c8ee3e43567",
+      "first_seen": "2026-12-21"
+    },
+    "state": "pending",
+    "thread": "1797842588.779619",
+    "message": "1797842592.071329"
   }
 }
