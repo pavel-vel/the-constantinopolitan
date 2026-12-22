@@ -1078,10 +1078,13 @@
       "first_seen": "2026-12-21"
     },
     "state": "approved",
-    "request_edit": true,
     "thread": "1797842588.779619",
     "message": "1797842590.984569",
-    "receipt_sent": true
+    "receipt_sent": true,
+    "draft_checked": true,
+    "edit_message": "1797928367.270989",
+    "draft_hash": "3dfb6989fbbbfab07642b45f65260164193baeceabe24c7c317e4158238f551d",
+    "calendar_preview": true
   },
   "b03a33c02c8ee3e43567": {
     "item": {
@@ -1096,10 +1099,10 @@
       "first_seen": "2026-12-21"
     },
     "state": "approved",
-    "request_edit": true,
     "thread": "1797842588.779619",
     "message": "1797842592.071329",
-    "receipt_sent": true
+    "receipt_sent": true,
+    "draft_checked": true
   },
   "e8ec57ee5f0f19d08858": {
     "item": {
@@ -1113,6 +1116,9 @@
       "id": "e8ec57ee5f0f19d08858",
       "first_seen": "2026-12-22"
     },
-    "state": "pending"
+    "state": "pending",
+    "thread": "1797928363.597499",
+    "draft_checked": true,
+    "message": "1797928364.692759"
   }
 }
