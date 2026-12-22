@@ -40,6 +40,7 @@ const editions = publishedEditions();
 const { section, edition = editions[0], legacyNews = false, previewNews = false } = Astro.props;
 const analyticsBeacon = import.meta.env.PROD ? import.meta.env.CLOUDFLARE_WEB_ANALYTICS_BEACON : undefined;
 const monthlyVisitCount = section === "about" && analyticsBeacon ? await monthlyVisits() : undefined;
+const contactEmail = "hello@theconstantinopolitan.com";
 const newsletterSignupUrl = import.meta.env.NEWSLETTER_SIGNUP_URL?.trim();
 const newsletterSignup = newsletterSignupUrl && URL.canParse(newsletterSignupUrl)
   && new URL(newsletterSignupUrl).protocol === "https:" ? newsletterSignupUrl : undefined;
@@ -283,7 +284,7 @@ const title = section === "issue" ? edition.title : labels[section];
           <IssueExtras edition={edition} items={archiveMonths[issueMonth] ?? []} sources={sources} />
           {newsArchiveMonths[issueMonth]?.length > 0 && <p class="issue-sources"><a href={`${root}news/#month-${issueMonth}`}>Sources<span class="visually-hidden"> for {issueMonthLabel} in News</span></a></p>}
           <IssueShare edition={edition} url={issueUrl} artwork={featuredPost} xCardVersion={xCardVersion} />
-          <p class="issue-rights"><small>© {issueYear} Pavel Velichkov, writing for The Constantinopolitan. All rights reserved for original editorial material. Third-party material is credited to its respective rights holders. For reuse requests, <a href="mailto:theconstantinopolitan@gmail.com">contact the editor</a>.</small></p>
+          <p class="issue-rights"><small>© {issueYear} Pavel Velichkov, writing for The Constantinopolitan. All rights reserved for original editorial material. Third-party material is credited to its respective rights holders. For reuse requests, <a href={`mailto:${contactEmail}`}>contact the editor</a>.</small></p>
           <ReaderSupport />
         </div>
       </article> : <section class="prose">
@@ -454,10 +455,10 @@ const title = section === "issue" ? edition.title : labels[section];
         <div class="contact-feedback">
           <p role="status" data-contact-status hidden></p>
           <p role="alert" data-contact-error hidden></p>
-          <a data-contact-fallback hidden>Email this draft</a>
+          <a data-contact-fallback={contactEmail} hidden>Email this draft</a>
         </div>
       </form>
-      <p class="contact-email-note">You can also email <a href="mailto:theconstantinopolitan@gmail.com">theconstantinopolitan@gmail.com</a></p>
+      <p class="contact-email-note">You can also email <a href={`mailto:${contactEmail}`}>{contactEmail}</a></p>
     </div>}
     {section === "privacy" && <div class="wrap prose information-page">
       <h1>Privacy Policy</h1>
@@ -468,7 +469,7 @@ const title = section === "issue" ? edition.title : labels[section];
       </section>
       <section>
         <h2>Contacting us</h2>
-        <p>If you contact us, we use your email address and the information you choose to share to respond and handle your inquiry. <a href="https://formspree.io/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">Formspree</a> delivers messages from the contact form to our <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Gmail</a> inbox. Supplying an email address is necessary for us to reply. We handle correspondence based on our legitimate interest in responding to readers and keep it for as long as needed to resolve the inquiry and retain any necessary record of our response.</p>
+        <p>If you contact us, we use your email address and the information you choose to share to respond and handle your inquiry. <a href="https://formspree.io/legal/privacy-policy/" target="_blank" rel="noopener noreferrer">Formspree</a> delivers messages from the contact form to our <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Gmail</a> inbox. If you email us directly, <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer">Cloudflare</a> forwards your message to the same inbox. Supplying an email address is necessary for us to reply. We handle correspondence based on our legitimate interest in responding to readers and keep it for as long as needed to resolve the inquiry and retain any necessary record of our response.</p>
       </section>
       <section>
         <h2>Alerts and the newsletter</h2>
@@ -500,7 +501,7 @@ const title = section === "issue" ? edition.title : labels[section];
         <h2>Your rights</h2>
         <p>You can ask to access, correct, or delete your personal data, restrict or object to its use, or receive a portable copy where those rights apply. You can withdraw consent at any time. You can also complain to your local data protection authority or to <a href="https://cpdp.bg/en/lodging-complaints-and-alerts/">Bulgaria’s Commission for Personal Data Protection</a>.</p>
       </section>
-      <p>Pavel Velichkov runs The Constantinopolitan and is responsible for how it handles personal data. For privacy questions or requests, email <a href="mailto:theconstantinopolitan@gmail.com">theconstantinopolitan@gmail.com</a>.</p>
+      <p>Pavel Velichkov runs The Constantinopolitan and is responsible for how it handles personal data. For privacy questions or requests, email <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.</p>
     </div>}
 
   </main>
@@ -660,7 +661,7 @@ const title = section === "issue" ? edition.title : labels[section];
             fields.get("name") && `Name: ${fields.get("name")}`,
             `Reply to: ${fields.get("email")}`,
           ].filter(Boolean).join("\n\n");
-          contactFallback.href = `mailto:theconstantinopolitan@gmail.com?subject=${encodeURIComponent(String(fields.get("topic") ?? "Contact The Constantinopolitan"))}&body=${encodeURIComponent(body)}`;
+          contactFallback.href = `mailto:${contactFallback.dataset.contactFallback}?subject=${encodeURIComponent(String(fields.get("topic") ?? "Contact The Constantinopolitan"))}&body=${encodeURIComponent(body)}`;
           contactFallback.hidden = false;
         } finally {
           contactButton.disabled = false;

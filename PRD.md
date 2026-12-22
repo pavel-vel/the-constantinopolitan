@@ -44,7 +44,7 @@ Send one email per month with the latest Magazine edition.
 ## Sources and contact
 
 - Publish a Sources page listing the organizations and publications we follow and what each contributes. Include a “Suggest a source” invitation for universities, societies, and independent publishers.
-- List `theconstantinopolitan@gmail.com` on Contact Us and invite people to send a website or feed URL and a short description.
+- List `hello@theconstantinopolitan.com` on Contact Us and invite people to send a website or feed URL and a short description.
 
 ## News
 
