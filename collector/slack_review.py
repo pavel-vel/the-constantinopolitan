@@ -17,6 +17,7 @@ from zoneinfo import ZoneInfo
 
 from .archive import DATA, Entry, canonical, merge, plain, read_json, url_key, write_json
 from .news_editor import configured_editor
+from .news_dates import calendar_text, parse_calendar, CHOICES
 from .slack import slack_link
 
 QUEUE = DATA / "slack-review.json"
@@ -34,6 +35,8 @@ def draft_hash(item, draft):
     # The repository is public. Keep pending copy in Slack and bind the reviewed
     # text to the original item and destination before accepting a reaction.
     fields = [item["id"], item["url"], draft["headline"], draft["summary"]]
+    if preview := calendar_text(draft):
+        fields.append(preview)
     return sha256(json.dumps(fields).encode()).hexdigest()
 
 
@@ -77,10 +80,15 @@ class Slack:
         fields = {"channel": self.channel, "text": text, "unfurl_links": False, "unfurl_media": False}
         if draft:
             # Notifications and screen readers use text rather than the visual blocks.
-            fields["text"] = "\n".join([escape(draft[key], quote=False) for key in ("headline", "summary")] + [text])
+            paragraphs = [draft["headline"], draft["summary"]]
+            if preview := calendar_text(draft):
+                paragraphs.append(preview)
+            if draft.get("dates"):
+                text += "\n" + CHOICES
+            fields["text"] = "\n".join([escape(line, quote=False) for line in paragraphs] + [text])
             fields["blocks"] = [
-                {"type": "section", "text": {"type": "plain_text", "text": draft[key], "emoji": False}}
-                for key in ("headline", "summary")
+                {"type": "section", "text": {"type": "plain_text", "text": line, "emoji": False}}
+                for line in paragraphs
             ] + [{"type": "section", "text": {"type": "mrkdwn", "text": text, "verbatim": True}}]
         if thread:
             fields["thread_ts"] = thread
@@ -108,25 +116,33 @@ class Slack:
 
     def draft_decision(self, record):
         message = self.reaction_message(record.get("edit_message") or record["message"])
-        state = self.vote(message)
-        if state != "approved":
+        state = self.vote(message, news_only=record.get("calendar_preview", False))
+        if state not in ("approved", "news-only"):
             return state, None
         try:
-            headline, summary = [block["text"]["text"] for block in message["blocks"][:2]]
-            # Slack can return ampersands escaped as HTML entities.
-            for title, body in ((headline, summary), (unescape(headline), unescape(summary))):
+            count = 3 if record.get("calendar_preview") else 2
+            texts = [block["text"]["text"] for block in message["blocks"][:count]]
+            # Slack can echo HTML entities even in plain-text blocks.
+            for decode in (lambda value: value, unescape):
+                title, body, *dates = map(decode, texts)
                 draft = {"headline": title, "summary": body}
+                if dates:
+                    draft.update(parse_calendar(dates[0]))
                 if draft_hash(record["item"], draft) == record["draft_hash"]:
-                    return state, draft
+                    if state == "news-only":
+                        draft.pop("dates", None)
+                    return "approved", draft
         except (ValueError, KeyError, TypeError, AttributeError):
             pass
         logging.warning("Draft missing or changed for %s. Approval deferred.", record["item"]["id"])
         return None, None
 
-    def vote(self, message):
+    def vote(self, message, *, news_only=False):
         votes = {reaction["name"] for reaction in message.get("reactions", [])
                  if self.editor in reaction.get("users", [])}
         approve, reject = bool(votes & APPROVE), bool(votes & REJECT)
+        if news_only and votes & {"newspaper", "rolled_up_newspaper"}:
+            return "conflict" if approve or reject else "news-only"
         if approve != reject:
             return "approved" if approve else "rejected"
         return "conflict" if approve else None
@@ -226,6 +242,20 @@ def review_submissions(slack, queue, published):
         logging.warning("Slack link submissions deferred: %s", error)
 
 
+def remember_draft(record, draft):
+    record["draft_hash"] = draft_hash(record["item"], draft)
+    if calendar_text(draft):
+        record["calendar_preview"] = True
+
+
+def accept_draft(copy, record, draft):
+    key = record["item"]["id"]
+    copy.setdefault(key, {k: draft[k] for k in ("headline", "summary")})
+    if draft.get("dates"):
+        # Pending text stays in Slack. Only exact, approved rows reach the private importer.
+        record["calendar"] = draft["dates"]
+
+
 def review(slack):
     """Stage newly found items and allow only editor-approved items into News."""
     queue = load_queue()
@@ -261,6 +291,7 @@ def review(slack):
         except SlackError as error:
             if str(error) == "reactions.get: message_not_found":
                 record.pop("draft_hash", None)
+                record.pop("calendar_preview", None)
                 record.pop("message", None)
                 record.pop("thread", None)
                 continue
@@ -280,7 +311,7 @@ def review(slack):
                     else:
                         published[key] = record["item"]
                         if draft:
-                            copy.setdefault(key, draft)
+                            accept_draft(copy, record, draft)
 
     # Preserve previously approved entries if an earlier run recorded a review before publishing.
     published.update({record["item"]["id"]: record["item"] for record in queue.values()
@@ -296,13 +327,14 @@ def review(slack):
             state, draft = slack.draft_decision(record)
         except SlackError as error:
             if str(error) != "reactions.get: message_not_found":
-                logging.warning("Episode draft review deferred.")
+                logging.warning("News draft review deferred.")
                 continue
             state, draft = "rejected", None
         if state in {"approved", "rejected"}:
             if draft and key in published:
-                copy.setdefault(key, draft)
+                accept_draft(copy, record, draft)
             record.pop("edit_message")
+            record.pop("calendar_preview", None)
             record.pop("draft_hash", None)
     if copy:
         write_json(copy_path, copy)
@@ -328,7 +360,23 @@ def notify(slack, *, receipt):
         record["draft_checked"] = True
         return editor.draft(item)
 
+    def attribution(item, edited=False):
+        host = urlsplit(item["url"]).hostname or ""
+        platform = {
+            "facebook.com": "Facebook",
+            "instagram.com": "Instagram",
+            "bsky.app": "Bluesky",
+        }.get(host.removeprefix("www.").removeprefix("m."), "Web")
+        if edited:
+            credit = editor.sources[item["source"]]["name"]
+            link = slack_link({**item, "title": credit})
+            return f"*{platform}* · {link} · Added {item['first_seen']}"
+        return f"*{platform}* · {slack_link(item)}"
+
     unsent = [record for record in queue.values() if record["state"] == "pending" and not record.get("message")]
+    if editor:
+        # Leave overflow for the next receipt instead of permanently posting unedited links.
+        unsent = unsent[:editor.remaining]
     new = [record for record in unsent if not record.get("thread")]
     if new:
         noun = "item" if len(new) == 1 else "items"
@@ -343,29 +391,41 @@ def notify(slack, *, receipt):
         slack.post("The Constantinopolitan collection check completed. 0 new links were found.")
 
     for record in unsent:
+        if editor and (not editor.remaining or time.monotonic() >= editor.deadline):
+            logging.warning("Deferring remaining links until the next editorial run.")
+            break
         item = record["item"]
-        host = urlsplit(item["url"]).hostname or ""
-        platform = {
-            "facebook.com": "Facebook",
-            "instagram.com": "Instagram",
-            "bsky.app": "Bluesky",
-        }.get(host.removeprefix("www.").removeprefix("m."), "Web")
-        text = f"*{platform}* · {slack_link(item)}"
+        text = attribution(item)
         draft = propose(record)
         if draft:
-            record["message"] = slack.post(text, record["thread"], draft=draft)
-            record["draft_hash"] = draft_hash(item, draft)
+            record["message"] = slack.post(attribution(item, True), record["thread"], draft=draft)
+            remember_draft(record, draft)
         else:
             if editor:
-                text += " · No draft"
+                text += " · No draft. " + (editor.reason or "Outside the editorial coverage window.")
             record["message"] = slack.post(text, record["thread"])
         write_json(QUEUE, queue)
 
     for record in queue.values():
         if not record.get("thread"):
             continue
+        if (record.get("request_edit") and record["state"] == "approved" and editor
+                and editor.remaining and not record.get("edit_message")):
+            item = record["item"]
+            if item["id"] in existing:
+                record.pop("request_edit")
+            elif draft := propose(record):
+                record["edit_message"] = slack.post(
+                    f"Updated draft · {attribution(item, True)}\n✅ Use this copy or ❌ keep the existing story.",
+                    record["thread"], draft=draft)
+                remember_draft(record, draft)
+                record.pop("request_edit")
+            else:
+                logging.warning("Requested edit not available for %s. %s", item["id"], editor.reason)
+                record.pop("request_edit")
+            write_json(QUEUE, queue)
         if record.get("conflict") and not record.get("conflict_sent"):
-            slack.post(f"Both ✅ and ❌ were registered for {slack_link(record['item'])}. Leave one reaction to decide.", record["thread"])
+            slack.post(f"Conflicting reactions were registered for {slack_link(record['item'])}. Leave one reaction to decide.", record["thread"])
             record["conflict_sent"] = True
         elif record["state"] != "pending" and not record.get("receipt_sent"):
             state = record["state"]
@@ -377,7 +437,7 @@ def notify(slack, *, receipt):
                     record["edit_message"] = slack.post(
                         "Spotify · Link approved. ✅ to use this copy or ❌ to keep the original link.",
                         record["thread"], draft=draft)
-                    record["draft_hash"] = draft_hash(item, draft)
+                    remember_draft(record, draft)
                     record["receipt_sent"] = True
                     write_json(QUEUE, queue)
                     continue
@@ -388,6 +448,8 @@ def notify(slack, *, receipt):
             else:
                 explanation = "Queued for News." if state == "approved" else "It will stay out of News."
                 text = f"{state.capitalize()} {slack_link(record['item'])}. {explanation}"
+            if state == "approved" and record.get("calendar"):
+                text += f" {len(record['calendar'])} calendar entries queued for duplicate checks."
             slack.post(text, record["thread"])
             record["receipt_sent"] = True
         else:
@@ -400,6 +462,7 @@ def main():
     parser.add_argument("phase", choices=("review", "notify"))
     parser.add_argument("--receipt", action="store_true", help="Send a receipt even when no new links are found.")
     args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
         slack = Slack()
         if args.phase == "review":

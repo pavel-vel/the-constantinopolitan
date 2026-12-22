@@ -53,7 +53,7 @@ class NewsEditorTests(unittest.TestCase):
         self.assertIs(body["store"], False)
         self.assertIs(body["text"]["format"]["strict"], True)
         self.assertEqual(body["model"], news.MODEL)
-        self.assertEqual(body["max_output_tokens"], 450)
+        self.assertEqual(body["max_output_tokens"], 900)
         self.assertLessEqual(len(json.loads(body["input"])["evidence"].encode()), 6500)
         for word in ("secret-key", "private", "example.com", STORY["url"]):
             self.assertNotIn(word, body["input"])
@@ -274,3 +274,60 @@ class ApprovalTests(unittest.TestCase):
         self.assertEqual(read_json(self.edits), {"story": COPY})
         self.assertEqual(read_json(self.archive)["items"], [episode])
         self.assertNotIn("edit_message", read_json(self.queue)["story"])
+
+
+class CalendarReviewTests(unittest.TestCase):
+    def setUp(self):
+        ApprovalTests.setUp(self)
+        self.quote = "Abstract deadline 10 January 2027 for the Athens conference."
+        self.editor.evidence[STORY["url"]] = TEXT + " " + self.quote + " The conference will be held 15–16 April 2027."
+        self.row = dict(label="Abstract deadline", title="Athens & Byzantium", start="2027-01-10",
+                        end="2027-01-10", location="", quote=self.quote)
+        self.event = dict(self.row, label="Conference", start="2027-04-15", end="2027-04-16",
+                          quote="The conference will be held 15–16 April 2027.")
+        self.api.return_value = response(dates=[self.row, self.event])
+        # These fixtures remain future-dated regardless of when CI runs.
+        from datetime import datetime
+        mocked = self.enterContext(patch.object(news, "datetime"))
+        mocked.now.return_value = datetime(2026, 12, 22)
+
+    send = ApprovalTests.send
+    vote = ApprovalTests.vote
+
+    def test_calendar_is_approved_with_news_only_after_review(self):
+        sent = self.send()
+        self.assertIn("2027-04-15 to 2027-04-16", sent["text"])
+        self.assertNotIn("Athens", self.queue.read_text())
+        self.vote(sent["blocks"])
+        dates = read_json(self.queue)["story"]["calendar"]
+        self.assertEqual(len(dates), 2)
+        self.assertNotIn("quote", dates[0])
+        self.assertEqual(read_json(self.edits), {"story": COPY})
+
+    def test_news_only_and_changed_dates(self):
+        sent = self.send()
+        blocks = json.loads(json.dumps(sent["blocks"]))
+        blocks[2]["text"]["text"] = blocks[2]["text"]["text"].replace("2027", "2030")
+        self.vote(blocks)
+        self.assertEqual(read_json(self.queue)["story"]["state"], "pending")
+        self.vote(sent["blocks"], vote="newspaper")
+        self.assertNotIn("calendar", read_json(self.queue)["story"])
+        self.assertEqual(read_json(self.edits), {"story": COPY})
+
+    def test_unsupported_date_cannot_publish(self):
+        self.api.return_value = response(dates=[dict(self.row, start="2027-01-11", end="2027-01-11")])
+        sent = self.send()
+        self.assertIn("Unconfirmed", sent["text"])
+        self.vote(sent["blocks"])
+        self.assertNotIn("calendar", read_json(self.queue)["story"])
+
+    def test_request_edit_is_a_single_reply_not_a_new_story(self):
+        write_json(self.queue, {"story": {"state": "approved", "message": "1.1", "thread": "1.0",
+                                          "item": STORY, "receipt_sent": True, "request_edit": True}})
+        review.notify(self.slack, receipt=False)
+        review.notify(self.slack, receipt=False)
+        self.assertEqual(self.slack.request.call_count, 1)
+        self.assertFalse(self.edits.exists())
+        self.vote(self.slack.request.call_args.args[1]["blocks"])
+        self.assertEqual(read_json(self.edits), {"story": COPY})
+        self.assertEqual(len(read_json(self.archive)["items"]), 1)

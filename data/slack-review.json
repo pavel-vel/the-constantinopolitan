@@ -1078,6 +1078,7 @@
       "first_seen": "2026-12-21"
     },
     "state": "approved",
+    "request_edit": true,
     "thread": "1797842588.779619",
     "message": "1797842590.984569",
     "receipt_sent": true
@@ -1095,6 +1096,7 @@
       "first_seen": "2026-12-21"
     },
     "state": "approved",
+    "request_edit": true,
     "thread": "1797842588.779619",
     "message": "1797842592.071329",
     "receipt_sent": true

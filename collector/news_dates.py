@@ -1,0 +1,129 @@
+"""Only publish source-backed calendar rows the editor actually saw in Slack."""
+import calendar
+from datetime import date
+import re
+
+LABELS = ("Conference", "Congress", "Workshop", "Lecture", "Seminar", "Exhibition",
+          "Course", "Symposium", "Event", "Application deadline", "Registration deadline",
+          "Submission deadline", "Proposal deadline", "Abstract deadline", "Reference deadline")
+FIELDS = ("label", "title", "start", "end", "location", "quote")
+SCHEMA = {
+    "type": "array", "items": {
+        "type": "object", "additionalProperties": False, "required": list(FIELDS),
+        "properties": {k: {"type": "string"} for k in FIELDS}
+        | {"label": {"type": "string", "enum": list(LABELS)}},
+    },
+}
+PROMPT = """
+Also propose calendar dates supported directly by evidence. Return dates=[] when none.
+Only include upcoming, explicitly dated public lectures, conferences, workshops, exhibitions,
+courses and real submission, application or registration deadlines. Never use publication dates,
+historical anniversaries, funding periods, possible visit windows or a review start as a deadline.
+A call can have BOTH a deadline and a later event. Give each a separate row with the same concise
+official title, plus venue or city if stated (otherwise empty). Use YYYY-MM-DD with inclusive
+end, equal to start for one day. Copy a short verbatim quote with the date, year and purpose
+for each row. Omit links, contact details, guest lists, joining details and access codes.
+Include any stated time and time zone in the News summary. Use at most four dates. Set
+check_dates=true for uncertain, incomplete, conflicting or additional dates. Never guess."""
+CHECK = "Check dates in the source. Unconfirmed dates will stay off the calendar."
+HEADING = "Suggested calendar entries"
+CHOICES = "✅ News and dates   ·   📰 News only   ·   ❌ Decline"
+
+
+def date_in_quote(day, text, end):
+    """Match the actual date, including English month-first and shared ranges."""
+    if re.search(rf"(?<!\d){day}(?!\d)", text):
+        return True
+    month = rf"(?:{calendar.month_name[day.month]}|{calendar.month_abbr[day.month]}\.?)"
+    number = rf"0?{day.day}(?:st|nd|rd|th)?"
+    sep = r"\s*(?:[-–—]|to|through)\s*"
+    before = after = ""
+    if day < end and day.year == end.year:
+        last = rf"0?{end.day}(?:st|nd|rd|th)?"
+        other = rf"(?:{calendar.month_name[end.month]}|{calendar.month_abbr[end.month]}\.?)"
+        if day.month == end.month:
+            before = rf"(?:{sep}{last})?"
+            after = before
+        else:
+            after = rf"(?:{sep}(?:{last} {other}|{other} {last}))?"
+    lead = rf"(?:{number}{before} {month}|{month} {number})"
+    # Accept the last day of a month-first range, e.g. April 15–16, 2027.
+    if day == end:
+        lead = rf"(?:{lead}|{month} \d{{1,2}}{sep}{number})"
+    return bool(re.search(rf"\b{lead}{after},? {day.year}\b", text, re.I))
+
+
+def supported(row, evidence, today):
+    label, title, first, last, location, quote = (row[k] for k in FIELDS)
+    if not all(isinstance(row[k], str) for k in FIELDS):
+        return False
+    start, end = date.fromisoformat(first), date.fromisoformat(last)
+    if not (label in LABELS and 3 <= len(title) <= 135 and len(location) <= 90
+            and today <= start <= end and (end-start).days <= 365
+            and first == str(start) and last == str(end) and 12 <= len(quote) <= 450
+            and quote in evidence and date_in_quote(start, quote, end) and date_in_quote(end, quote, end)):
+        return False
+    if re.search(r"[<>\n\r@|·]|https?:|www\.|zoom\.|meet\.google|passcode|password|meeting ID",
+                 title + " " + location, re.I):
+        return False
+    if re.search(r"\b(?:cancelled|canceled|postponed|published on|TBC|tentative)\b", quote, re.I):
+        return False
+    if label.endswith("deadline"):
+        return start == end and re.search(
+            r"deadlin|due\b|clos(?:e|ing)|apply|applicat|submit|proposals?|abstracts?|register|submiss|references?", quote, re.I)
+    return re.search(r"lecture|present|seminar|symposium|congress|conference|meeting|workshop|colloqu|"
+                     r"course|school|exhibition|webinar|event|talk|take place|held|programme|roundtable", quote, re.I)
+
+
+def suggestions(result, facts):
+    rows = result.get("dates", [])
+    check = result.get("check_dates", False)
+    out = []
+    if not isinstance(rows, list) or len(rows) > 4:
+        return {"check_dates": True}
+    for row in rows:
+        try:
+            if supported(row, facts["evidence"], date.fromisoformat(facts["today_sofia"])):
+                public = {k: row[k] for k in FIELDS if k != "quote"}
+                if public not in out:
+                    out.append(public)
+                continue
+        except (TypeError, ValueError, KeyError):
+            pass
+        check = True
+    return ({"dates": out} if out else {}) | ({"check_dates": True} if check else {})
+
+
+def calendar_text(draft):
+    lines = []
+    if draft.get("dates"):
+        lines.append(HEADING)
+        for row in draft["dates"]:
+            span = row["start"]
+            if row["end"] != span:
+                span += " to " + row["end"]
+            lines.append(" · ".join(filter(None, (span, row["label"], row["title"], row["location"]))))
+    if draft.get("check_dates"):
+        lines.append(CHECK)
+    return "\n".join(lines)
+
+
+def parse_calendar(text):
+    """Parse only the canonical display format. Caller checks its recorded hash."""
+    lines = text.splitlines()
+    result = {}
+    if lines and lines[-1] == CHECK:
+        lines.pop()
+        result["check_dates"] = True
+    if lines:
+        if not (2 <= len(lines) <= 5 and lines[0] == HEADING):
+            raise ValueError("Invalid calendar preview")
+        result["dates"] = []
+        for line in lines[1:]:
+            span, label, title, *location = line.split(" · ")
+            first, _, last = span.partition(" to ")
+            result["dates"].append(dict(label=label, title=title, start=first, end=last or first,
+                                        location=location[0] if location else ""))
+    if calendar_text(result) != text:
+        raise ValueError("Calendar preview changed")
+    return result
