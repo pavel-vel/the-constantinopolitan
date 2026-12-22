@@ -16,6 +16,7 @@ HOSTS = {
     "dopapers.org",
     "feed.podbean.com",
     "www.dopapers.org",
+    "www.doaks.org",
     "public.api.bsky.app",
     "rss.app",
     "srsb.ro",
@@ -42,7 +43,11 @@ class Fetcher:
 
     def _request(self, url, *, robots=False, redirects=3):
         target = urlsplit(url)
-        if target.scheme != "https" or target.netloc.lower() not in HOSTS:
+        # Only the public metadata search is needed. Keep archive.org out of
+        # the general list of story hosts the editorial assistant can visit.
+        archive_search = (target.netloc == "archive.org"
+                          and target.path == ("/robots.txt" if robots else "/advancedsearch.php"))
+        if target.scheme != "https" or (target.netloc.lower() not in HOSTS and not archive_search):
             raise CollectionError(f"Destination is outside the configured origins: {url}")
 
         origin = f"{target.scheme}://{target.netloc}"

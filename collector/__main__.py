@@ -4,11 +4,31 @@ import os
 from datetime import datetime, timezone
 from itertools import islice
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from .adapters import checked, routes
 from .archive import DATA, Entry, merge, read_json, write_json
 from .instagram import instagram_routes
 from .transport import CollectionError, Fetcher
+
+
+def collect_channel(fetcher, channel, request, parse):
+    """Treat alternate locations for the same publication as a single channel."""
+    locations = request if isinstance(request, tuple) else (request,)
+    for index, location in enumerate(locations):
+        try:
+            body = location() if callable(location) else fetcher.get(location)
+            results = parse(body)
+            if channel.endswith(("volumes", "catalog")):
+                results = islice(results, 4)
+            entries = checked(results, channel)
+            if index:
+                logging.info("%s: recovered from %s", channel, urlsplit(location).hostname)
+            return entries
+        except CollectionError as error:
+            if index + 1 == len(locations):
+                raise
+            logging.info("%s: %s. Trying alternate source.", channel, error)
 
 
 def main():
@@ -31,9 +51,7 @@ def main():
     inputs = routes(today, evidence) + instagram_routes(os.environ.get("INSTAGRAM_ACCESS_TOKEN"), evidence)
     for source, channel, request, parse in inputs:
         try:
-            results = parse(request() if callable(request) else fetcher.get(request))
-            found = list(islice(results, 4)) if channel.endswith("volumes") or channel.endswith("catalog") else list(results)
-            checked(found, channel)
+            found = collect_channel(fetcher, channel, request, parse)
             entries.extend([entry.clean(sources) for entry in found])
             logging.info("%s / %s: %d items", source, channel, len(found))
         except (CollectionError, ValueError, TypeError, KeyError) as error:

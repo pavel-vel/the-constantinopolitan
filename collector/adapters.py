@@ -15,6 +15,12 @@ AIEB = "https://aiebnet.gr/"
 SPBS = "https://www.byzantium.ac.uk/feed/"
 SRSB = "https://srsb.ro/"
 DO_PAPERS = "https://www.dopapers.org/for-readers/current-issue"
+DO_MIRROR = "https://www.doaks.org/resources/publications/series/dopapers/for-readers/current-issue"
+DO_ARCHIVE = "https://archive.org/advancedsearch.php?" + urlencode({
+    "q": "collection:dumbarton-oaks-papers-collection AND mediatype:texts",
+    "fl[]": ["identifier", "title", "year", "publisher"],
+    "sort[]": ["date desc", "identifier asc"], "rows": 60, "output": "json",
+}, doseq=True)
 DO_BOOKS = "https://domedieval.org/volumes/byzantine-greek/"
 MONTH = r"January|February|March|April|May|June|July|August|September|October|November|December"
 ENGLISH_DATE = re.compile(rf"({MONTH})\s+(\d{{1,2}})(?:\s*[–-]\s*\d{{1,2}})?,\s*(\d{{4}})", re.I)
@@ -184,15 +190,54 @@ def srsb_volumes(body, series, url):
         yield Entry("srsb", title, "publication", linked_heading(url, volume), description, year[1])
 
 
-def do_papers(body):
-    page = markup(body)
-    for heading in page.select("h1"):
-        label = text(heading)
-        match = re.fullmatch(r"Volume\s+\d+\s+\((\d{4})\)", label, re.I)
-        if match:
-            title = f"Dumbarton Oaks Papers, {label}"
-            yield Entry("doaks", title, "publication", linked_heading(DO_PAPERS, label),
-                        "Annual journal issue with research articles in Byzantine Studies.", match[1])
+def archived_papers(body):
+    # The journal links each article to its own record in this collection.
+    # Require corroborating records for the newest year, never a back issue.
+    try:
+        docs = json.loads(body)["response"]["docs"]
+    except (ValueError, KeyError, TypeError) as error:
+        raise CollectionError("Invalid Dumbarton Oaks Papers metadata") from error
+    if not docs or not isinstance(docs, list) or not all(isinstance(d, dict) for d in docs):
+        raise CollectionError("Missing Dumbarton Oaks Papers records")
+    year = str(docs[0].get("year"))  # The search sorts by publication date, newest first.
+    articles = {}
+    volumes = set()
+    for doc in docs:
+        if str(doc.get("year")) != year:
+            continue
+        match = re.fullmatch(r"DOP([1-9]\d*)_(\d+)_\S+", str(doc.get("identifier")))
+        if (match and doc.get("publisher") == "Washington, DC: Dumbarton Oaks, Trustees for Harvard University"
+                and isinstance(doc.get("title"), str) and doc["title"].strip()):
+            volumes.add(match[1])
+            articles[int(match[2])] = plain(doc["title"])
+    if (not re.fullmatch(r"[1-9]\d{3}", year) or len(volumes) != 1
+            or 1 not in articles or len(set(articles.values())) < 2):
+        raise CollectionError("Cannot verify the latest Dumbarton Oaks Papers volume")
+    return volumes.pop(), year, [articles[n] for n in sorted(articles)]
+
+
+def do_papers(body, evidence=None):
+    if body.lstrip().startswith(b"{"):
+        volume, year, articles = archived_papers(body)
+    else:
+        page = markup(body)
+        for heading in page.select("h1"):
+            match = re.fullmatch(r"Volume\s+([1-9]\d*)\s+\(([1-9]\d{3})\)", text(heading), re.I)
+            if match:
+                volume, year = match.groups()
+                break
+        else:
+            return
+        articles = [text(node) for node in page.select("#content p > strong:first-child")]
+
+    # All three sources must produce the same archive ID and Slack decision.
+    label = f"Volume {volume} ({year})"
+    title = f"Dumbarton Oaks Papers, {label}"
+    url = linked_heading(DO_PAPERS, label)
+    if evidence is not None and articles:
+        evidence[url] = title + ". Articles include " + " / ".join(articles)
+    yield Entry("doaks", title, "publication", url,
+                "Annual journal issue with research articles in Byzantine Studies.", year)
 
 
 def do_books(body):
@@ -375,7 +420,8 @@ def routes(today, evidence=None):
          lambda body: srsb_volumes(body, "Études byzantines et post-byzantines", f"{SRSB}ebpb/")),
         ("srsb", "Supplement volumes", f"{SRSB}sebpb/",
          lambda body: srsb_volumes(body, "Supplementa Études byzantines et post-byzantines", f"{SRSB}sebpb/")),
-        ("doaks", "Current journal issue", DO_PAPERS, do_papers),
+        ("doaks", "Current journal issue", (DO_PAPERS, DO_MIRROR, DO_ARCHIVE),
+         partial(do_papers, evidence=evidence)),
         ("doaks", "Byzantine Greek catalog", DO_BOOKS, do_books),
     ) + tuple(
         (source, "Facebook RSS", f"https://rss.app/feeds/{feed_id}.xml?date={today.isoformat()}",
