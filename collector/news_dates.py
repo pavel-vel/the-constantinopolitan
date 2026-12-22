@@ -22,7 +22,9 @@ courses and real submission, application or registration deadlines. Never use pu
 historical anniversaries, funding periods, possible visit windows or a review start as a deadline.
 A call can have BOTH a deadline and a later event. Give each a separate row with the same concise
 official title, plus venue or city if stated (otherwise empty). Use YYYY-MM-DD with inclusive
-end, equal to start for one day. Copy a short verbatim quote with the date, year and purpose
+end, equal to start for one day. Include separate deadlines for different rounds with the round
+in each title. If a single heading covers two dates, reuse the full passage including that heading
+in BOTH quotes. Copy a short verbatim quote with the date, year and purpose
 for each row. Omit links, contact details, guest lists, joining details and access codes.
 Include any stated time and time zone in the News summary. Use at most four dates. Set
 check_dates=true for uncertain, incomplete, conflicting or additional dates. Never guess."""

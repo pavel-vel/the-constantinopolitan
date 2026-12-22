@@ -3,6 +3,10 @@ name: Test News editor
 on:
   workflow_dispatch:
     inputs:
+      calendar_case:
+        description: Test two application deadlines in place of the lecture (requires live)
+        type: boolean
+        default: false
       live:
         description: Allow one billable OpenAI request for a published story
         type: boolean
@@ -27,10 +31,37 @@ jobs:
       - name: Check drafting and approval offline
         run: python -m unittest discover -s tests -p test_news_editor.py -v
       - name: Validate one paid draft without displaying it in the public logs
-        if: inputs.live
+        if: inputs.live && !inputs.calendar_case
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
         run: |
           # Use a full Boğaziçi lecture announcement, not a clipped archive caption.
           python -m collector.news_editor eb475e9f733b56689c69 --live > /dev/null
           echo "One draft passed validation. Nothing was posted or saved."
+
+      - name: Validate two dates in a single paid draft without publishing
+        if: inputs.live && inputs.calendar_case
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+        run: |
+          python - <<'PY'
+          from datetime import datetime
+          import logging, os
+          from unittest.mock import patch
+          from collector import news_editor as editor
+          from collector.archive import DATA, read_json
+          logging.basicConfig(level=logging.INFO, format="%(message)s")
+          item = next(i for i in read_json(DATA / "archive.json")["items"] if i["id"] == "67aec343e7116d0f44cf")
+          with patch.object(editor, "datetime") as clock:
+              clock.now.return_value = datetime(2026, 12, 22)
+              draft = editor.Editor(os.environ["OPENAI_API_KEY"], {}, read_json(DATA / "sources.json"), 1).draft(item)
+          if not draft:
+              raise SystemExit("Draft unavailable")
+          rows = draft.get("dates", [])
+          print(len(rows), "date candidates validated")
+          assert sorted((r["label"],r["start"],r["end"]) for r in rows) == [
+              ("Application deadline","2027-01-10","2027-01-10"),
+              ("Application deadline","2027-05-03","2027-05-03"),
+          ], "Expected the two application deadlines only"
+          print("Both deadlines passed. No Slack or calendar writes.")
+          PY

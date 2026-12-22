@@ -354,3 +354,15 @@ class CalendarReviewTests(unittest.TestCase):
         self.assertNotIn("edit_message", read_json(self.queue)["story"])
         self.vote(self.slack.request.call_args.args[1]["blocks"])
         self.assertEqual(read_json(self.edits), {"story": COPY})
+
+    def test_separate_rounds_with_shared_heading(self):
+        quote = ("Application deadlines: 10 January 2027 for Spring Semester 2027 "
+                 "(1 February-31 May 2027) 3 May 2027 for Summer 2027 (1 June-31 August 2027)")
+        self.editor.evidence[STORY["url"]] = TEXT + " " + quote
+        self.api.return_value = response(dates=[
+            dict(self.row, quote=quote, label="Application deadline", title="Athens, spring"),
+            dict(self.row, quote=quote, label="Application deadline", title="Athens, summer",
+                 start="2027-05-03", end="2027-05-03")])
+        self.vote(self.send()["blocks"])
+        dates = read_json(self.queue)["story"]["calendar"]
+        self.assertEqual([r["start"] for r in dates], ["2027-01-10", "2027-05-03"])
