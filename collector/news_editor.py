@@ -38,7 +38,10 @@ Make the story stand alone. Identify the institution, place, speaker or research
 Keep publication, event and deadline dates distinct. Include verified deadlines and material
 eligibility or fees when relevant. Compare with today in Sofia. For past events report what was
 scheduled unless the source confirms what happened. Distinguish a modern edition from its subject.
-Treat a social caption as an attribution, never claim to have seen the image. For a podcast credit
+For a social post, credit the account and describe what its caption documents. A brief,
+specific catalogue description of an artwork or monument can support a concise attributed
+story even if original_title is clipped. Do not claim to have seen the image or add facts.
+When a source only gives a title with no further evidence, hold. For a podcast credit
 the host or guest and explain the question using the show notes only. Never imply you listened.
 For excerpt copy 5–12 consecutive words EXACTLY from evidence, in its original language, to
 support a detail. Do not copy from original_title, translate, paraphrase or combine passages.
@@ -128,7 +131,7 @@ def payload(item, source, body):
         "published": item.get("published"),
         "event_or_deadline": item.get("event"), "evidence": body,
     }
-    if item["source"] != "editorial":
+    if item["source"] != "editorial" and not item["title"].endswith(("…", "...")):
         facts["original_title"] = clean_text(item["title"])[:400]
     return {
         "model": MODEL, "store": False, "max_output_tokens": MAX_OUTPUT,

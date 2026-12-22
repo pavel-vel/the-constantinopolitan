@@ -358,7 +358,16 @@ def notify(slack, *, receipt):
                 or urlsplit(item["url"]).hostname in {"bsky.app", "bsky.social"}):
             return None
         record["draft_checked"] = True
-        return editor.draft(item)
+        reference = record.get("reference")
+        if reference:
+            # Editor-checked facts can supplement sparse public captions. Do not fetch
+            # arbitrary URLs or send the editor's Slack comments to the model.
+            caption = editor.evidence.get(item["url"], "")
+            editor.evidence[item["url"]] = (caption + " " + reference["facts"]).strip()
+        draft = editor.draft(item)
+        if not draft:
+            record.pop("draft_checked", None)
+        return draft
 
     def attribution(item, edited=False):
         host = urlsplit(item["url"]).hostname or ""
@@ -409,15 +418,22 @@ def notify(slack, *, receipt):
     for record in queue.values():
         if not record.get("thread"):
             continue
-        if (record.get("request_edit") and record["state"] == "approved" and editor
-                and editor.remaining and not record.get("edit_message")):
+        if (record.get("request_edit") and record["state"] in {"approved", "pending"} and editor
+                and editor.remaining and not record.get("draft_hash") and record.get("message")
+                and not record.get("conflict")):
             item = record["item"]
             if item["id"] in existing:
                 record.pop("request_edit")
             elif draft := propose(record):
-                record["edit_message"] = slack.post(
-                    f"Updated draft · {attribution(item, True)}\n✅ Use this copy or ❌ keep the existing story.",
-                    record["thread"], draft=draft)
+                approved = record["state"] == "approved"
+                instruction = ("✅ Use this copy or ❌ keep the existing story." if approved else
+                               "Please review this draft in place of the earlier link. ✅ Publish or ❌ decline.")
+                credit = attribution(item, True)
+                if reference := record.get("reference"):
+                    credit += " · " + slack_link({"url": reference["url"], "title": "Supporting source"})
+                timestamp = slack.post(f"Updated draft · {credit}\n{instruction}", record["thread"], draft=draft)
+                # Reactions on the old plain link must never approve unseen copy.
+                record["edit_message" if approved else "message"] = timestamp
                 remember_draft(record, draft)
                 record.pop("request_edit")
             else:

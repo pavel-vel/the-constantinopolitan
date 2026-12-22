@@ -339,3 +339,18 @@ class CalendarReviewTests(unittest.TestCase):
         self.assertFalse(match("Fee 1500", "Fee 15.00"))
         self.assertFalse(match("15–16 April", "15–17 April"))
         self.assertFalse(match("Registration required", "Registration is not required"))
+
+
+    def test_caption_recovery_keeps_one_vote_target_and_only_sends_public_facts(self):
+        record = {"state": "pending", "message": "1.1", "thread": "1.0", "item": STORY,
+                  "request_edit": True, "reference": {"url": "https://example.org/catalogue",
+                                                      "facts": "Verified public catalogue details."}}
+        write_json(self.queue, {"story": record})
+        review.notify(self.slack, receipt=False)
+        self.assertIn("Verified public catalogue details", self.api.call_args.args[1]["input"])
+        self.assertNotIn("https://example.org/catalogue", self.api.call_args.args[1]["input"])
+        self.assertIn("Supporting source", self.slack.request.call_args.args[1]["text"])
+        self.assertEqual(read_json(self.queue)["story"]["message"], "2.0")
+        self.assertNotIn("edit_message", read_json(self.queue)["story"])
+        self.vote(self.slack.request.call_args.args[1]["blocks"])
+        self.assertEqual(read_json(self.edits), {"story": COPY})
