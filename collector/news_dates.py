@@ -88,6 +88,52 @@ def supported(row, evidence, today):
                      r"course|school|exhibition|webinar|event|talk|take place|held|programme|roundtable", quote, re.I)
 
 
+# If one explicit heading governs several rounds, the second quoted fragment
+# may lack the word "deadline". Match only contiguous dated rows with named
+# rounds. Parenthesised study periods are never themselves application dates.
+_MONTHS = "|".join(calendar.month_name[1:])
+_ROUND = re.compile(
+    rf"(\d{{1,2}}) ({_MONTHS}) (\d{{4}}) for (?:the )?"
+    r"((?:spring|summer|autumn|fall|winter|first|second|third|final)"
+    r"(?: semester| term| session| round| intake| call)?(?: \d{4})?)"
+    r"(?=\s|[.,;)]|$)(?: \([^()]{1,90}\))?(?:[,;.]?\s*(?:and )?)", re.I)
+
+
+def complete_rounds(facts, validated):
+    if not any(row["label"] == "Application deadline" for row in validated):
+        return validated
+    body = facts["evidence"]
+    heading = re.search(r"\bapplication deadlines\s*:\s*", body, re.I)
+    title = re.sub(r"^call for applications\s*:\s*", "", facts.get("original_title", ""), flags=re.I)
+    if not heading or not title:
+        return validated
+    offset = heading.end()
+    rounds = {}
+    while match := _ROUND.match(body, offset):
+        day, month, year, term = match.groups()
+        try:
+            when = date(int(year), list(calendar.month_name).index(month.title()), int(day)).isoformat()
+        except ValueError:
+            return validated
+        if when in rounds or term.casefold() in rounds.values():
+            return validated
+        rounds[when] = term.casefold()
+        offset = match.end()
+    known = [row for row in validated if row["label"] == "Application deadline" and row["start"] in rounds]
+    if not known or not 2 <= len(rounds) <= 4 or len(validated)-len(known)+len(rounds) > 4:
+        return validated
+    result = [row for row in validated if row not in known]
+    for when, term in rounds.items():
+        if when < facts["today_sofia"]:
+            continue
+        row = dict(label="Application deadline", start=when, end=when, location="", title=title+", "+term)
+        if not supported(dict(row, quote=body[heading.start():offset].strip()), body,
+                         date.fromisoformat(facts["today_sofia"])):
+            return validated
+        result.append(row)
+    return result
+
+
 def suggestions(result, facts):
     rows = result.get("dates", [])
     check = result.get("check_dates", False)
@@ -104,6 +150,7 @@ def suggestions(result, facts):
         except (TypeError, ValueError, KeyError):
             pass
         check = True
+    out = complete_rounds(facts, out)
     return ({"dates": out} if out else {}) | ({"check_dates": True} if check else {})
 
 

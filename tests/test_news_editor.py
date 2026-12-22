@@ -366,3 +366,24 @@ class CalendarReviewTests(unittest.TestCase):
         self.vote(self.send()["blocks"])
         dates = read_json(self.queue)["story"]["calendar"]
         self.assertEqual([r["start"] for r in dates], ["2027-01-10", "2027-05-03"])
+
+    def test_explicit_following_deadline_can_share_the_first_heading(self):
+        quote = ("Application deadlines: 10 January 2027 for Spring Semester 2027 "
+                 "(1 February-31 May 2027) 3 May 2027 for Summer 2027 (1 June-31 August 2027)")
+        self.editor.evidence[STORY["url"]] = TEXT + " " + quote
+        self.api.return_value = response(dates=[dict(self.row, quote="Application deadlines: 10 January 2027",
+                                                    label="Application deadline")])
+        self.vote(self.send()["blocks"])
+        dates = read_json(self.queue)["story"]["calendar"]
+        self.assertEqual([r["start"] for r in dates], ["2027-01-10", "2027-05-03"])
+        self.assertIn("summer", dates[-1]["title"])
+
+    def test_unrelated_dates_never_inherit_deadline_heading(self):
+        quote = ("Application deadlines: 10 January 2027 for Spring Semester 2027. "
+                 "The programme runs from 3 May 2027 for Summer 2027.")
+        self.editor.evidence[STORY["url"]] = TEXT + " " + quote
+        self.api.return_value = response(dates=[dict(self.row, quote="Application deadlines: 10 January 2027",
+                                                    label="Application deadline")])
+        self.vote(self.send()["blocks"])
+        dates = read_json(self.queue)["story"]["calendar"]
+        self.assertEqual([r["start"] for r in dates], ["2027-01-10"])
