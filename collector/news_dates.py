@@ -2,6 +2,7 @@
 import calendar
 from datetime import date
 import re
+import unicodedata
 
 LABELS = ("Conference", "Congress", "Workshop", "Lecture", "Seminar", "Exhibition",
           "Course", "Symposium", "Event", "Application deadline", "Registration deadline",
@@ -28,6 +29,16 @@ check_dates=true for uncertain, incomplete, conflicting or additional dates. Nev
 CHECK = "Check dates in the source. Unconfirmed dates will stay off the calendar."
 HEADING = "Suggested calendar entries"
 CHOICES = "✅ News and dates   ·   📰 News only   ·   ❌ Decline"
+
+
+def evidence_match(quote, evidence):
+    # Compare contiguous words, preserving accents, word order and numeric punctuation.
+    def normalized(value):
+        value = unicodedata.normalize("NFC", value).casefold()
+        value = re.sub(r"[‐‑–—−]", "-", value)
+        return re.findall(r"\d+(?:[.,:/]\d+)*|[^\W\d_]+|[-+%€£$]", value)
+    words, source = normalized(quote), normalized(evidence)
+    return bool(words) and any(source[i:i+len(words)] == words for i in range(len(source)))
 
 
 def date_in_quote(day, text, end):
@@ -61,7 +72,7 @@ def supported(row, evidence, today):
     if not (label in LABELS and 3 <= len(title) <= 135 and len(location) <= 90
             and today <= start <= end and (end-start).days <= 365
             and first == str(start) and last == str(end) and 12 <= len(quote) <= 450
-            and quote in evidence and date_in_quote(start, quote, end) and date_in_quote(end, quote, end)):
+            and evidence_match(quote, evidence) and date_in_quote(start, quote, end) and date_in_quote(end, quote, end)):
         return False
     if re.search(r"[<>\n\r@|·]|https?:|www\.|zoom\.|meet\.google|passcode|password|meeting ID",
                  title + " " + location, re.I):

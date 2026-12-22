@@ -40,7 +40,8 @@ eligibility or fees when relevant. Compare with today in Sofia. For past events 
 scheduled unless the source confirms what happened. Distinguish a modern edition from its subject.
 Treat a social caption as an attribution, never claim to have seen the image. For a podcast credit
 the host or guest and explain the question using the show notes only. Never imply you listened.
-Provide a short verbatim excerpt from the evidence that supports the main detail, for validation only.
+For excerpt copy 5–12 consecutive words EXACTLY from evidence, in its original language, to
+support a detail. Do not copy from original_title, translate, paraphrase or combine passages.
 Maximum headline 160 characters and summary 400 characters.""" + news_dates.PROMPT
 FORMAT = {
     "type": "json_schema", "name": "news_story", "strict": True,
@@ -160,7 +161,7 @@ def extract_copy(response, request_body):
         return None
     facts = json.loads(request_body["input"])
     quote = plain(result["excerpt"])
-    if len(quote) < 12 or quote not in facts["evidence"]:
+    if len(quote) < 12 or not news_dates.evidence_match(quote, facts["evidence"]):
         logging.info("The supporting excerpt did not match the evidence.")
         return None
     title, summary = plain(result["headline"]), plain(result["summary"])

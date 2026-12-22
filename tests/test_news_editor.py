@@ -331,3 +331,11 @@ class CalendarReviewTests(unittest.TestCase):
         self.vote(self.slack.request.call_args.args[1]["blocks"])
         self.assertEqual(read_json(self.edits), {"story": COPY})
         self.assertEqual(len(read_json(self.archive)["items"]), 1)
+
+
+    def test_excerpt_normalises_typography_but_not_words_or_numeric_facts(self):
+        match = news.news_dates.evidence_match
+        self.assertTrue(match("A ‘Byzantine’ workshop, 15–16 April", "A Byzantine workshop 15 - 16 April"))
+        self.assertFalse(match("Fee 1500", "Fee 15.00"))
+        self.assertFalse(match("15–16 April", "15–17 April"))
+        self.assertFalse(match("Registration required", "Registration is not required"))
