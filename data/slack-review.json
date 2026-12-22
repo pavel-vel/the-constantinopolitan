@@ -1,1133 +1,135 @@
 {
-  "5a0c2f246766a7b991d4": {
-    "item": {
-      "source": "editorial",
-      "title": "youtube.com/watch?v=J704g-Gdex8",
-      "category": "announcement",
-      "url": "https://www.youtube.com/watch?v=J704g-Gdex8",
-      "description": "Source: www.youtube.com",
-      "published": null,
-      "event": null,
-      "id": "5a0c2f246766a7b991d4",
-      "first_seen": "2026-12-15"
-    },
-    "state": "removed",
-    "thread": "1797287123.511209",
-    "message": "1797287123.511209",
-    "submitted": true,
-    "receipt_sent": true
-  },
-  "c584d416213cd7a4158a": {
-    "item": {
-      "source": "byzantine-legacy",
-      "title": "Temple of Athena, Hellenistic theater, and Late Antique church at the Ionian city Priene on the eastern coast of the…",
-      "category": "announcement",
-      "url": "https://bsky.app/profile/thebyzantinelegacy.bsky.social/post/3n4po53yoh22y",
-      "description": "Original post by The Byzantine Legacy on Bluesky.",
-      "published": "2026-12-15",
-      "event": null,
-      "id": "c584d416213cd7a4158a",
-      "first_seen": "2026-12-15"
-    },
-    "state": "rejected",
-    "thread": "1797351595.862149",
-    "message": "1797351596.951249",
-    "receipt_sent": true
-  },
   "006239bc419bd20b53ad": {
-    "item": {
-      "source": "mary-jaharis-center",
-      "title": "Representations of Female Experience in Pre-Modern Societies: A Global Perspective",
-      "category": "call",
-      "url": "https://maryjahariscenter.org/blog/representations-of-female-experience-in-pre-modern-societies-a-global-perspective",
-      "description": "Update shared by the Mary Jaharis Center.",
-      "published": "2026-12-15",
-      "event": null,
-      "id": "006239bc419bd20b53ad",
-      "first_seen": "2026-12-15"
-    },
     "state": "approved",
-    "thread": "1797351595.862149",
-    "message": "1797351598.061779",
-    "receipt_sent": true
+    "item": {
+      "id": "006239bc419bd20b53ad",
+      "url": "https://maryjahariscenter.org/blog/representations-of-female-experience-in-pre-modern-societies-a-global-perspective"
+    }
   },
   "03b70dad768841624a13": {
-    "item": {
-      "source": "mary-jaharis-center",
-      "title": "University of Michigan Special Collections Research Fellowships, 2027–2028",
-      "category": "announcement",
-      "url": "https://maryjahariscenter.org/blog/university-of-michigan-special-collections-research-fellowships-20272028",
-      "description": "Update shared by the Mary Jaharis Center.",
-      "published": "2026-12-15",
-      "event": null,
-      "id": "03b70dad768841624a13",
-      "first_seen": "2026-12-15"
-    },
     "state": "approved",
-    "thread": "1797351595.862149",
-    "message": "1797351599.177059",
-    "receipt_sent": true
+    "item": {
+      "id": "03b70dad768841624a13",
+      "url": "https://maryjahariscenter.org/blog/university-of-michigan-special-collections-research-fellowships-20272028"
+    }
   },
   "13df4f8da9314eb7ce8e": {
-    "item": {
-      "source": "mary-jaharis-center",
-      "title": "2028–2029 British Academy Conference Scheme",
-      "category": "conference",
-      "url": "https://maryjahariscenter.org/blog/20282029-british-academy-conference-scheme",
-      "description": "Update shared by the Mary Jaharis Center.",
-      "published": "2026-12-15",
-      "event": null,
-      "id": "13df4f8da9314eb7ce8e",
-      "first_seen": "2026-12-15"
-    },
     "state": "approved",
-    "thread": "1797351595.862149",
-    "message": "1797351600.253689",
-    "receipt_sent": true
+    "item": {
+      "id": "13df4f8da9314eb7ce8e",
+      "url": "https://maryjahariscenter.org/blog/20282029-british-academy-conference-scheme"
+    }
   },
   "30907a509a239304545c": {
-    "item": {
-      "source": "mary-jaharis-center",
-      "title": "2027 Arts & Humanities Studentships, King’s College London",
-      "category": "announcement",
-      "url": "https://maryjahariscenter.org/blog/2027-arts-humanities-studentships-kings-college-london",
-      "description": "Update shared by the Mary Jaharis Center.",
-      "published": "2026-12-15",
-      "event": null,
-      "id": "30907a509a239304545c",
-      "first_seen": "2026-12-15"
-    },
     "state": "approved",
-    "thread": "1797351595.862149",
-    "message": "1797351601.362639",
-    "receipt_sent": true
+    "item": {
+      "id": "30907a509a239304545c",
+      "url": "https://maryjahariscenter.org/blog/2027-arts-humanities-studentships-kings-college-london"
+    }
   },
   "9b983b0291d96945865e": {
-    "item": {
-      "source": "mary-jaharis-center",
-      "title": "Postdoctoral Research Associate in Classical Art and Archaeology, Princeton University",
-      "category": "announcement",
-      "url": "https://maryjahariscenter.org/blog/postdoctoral-research-associate-in-classical-art-and-archaeology-princeton-university",
-      "description": "Update shared by the Mary Jaharis Center.",
-      "published": "2026-12-15",
-      "event": null,
-      "id": "9b983b0291d96945865e",
-      "first_seen": "2026-12-15"
-    },
     "state": "approved",
-    "thread": "1797351595.862149",
-    "message": "1797351602.445679",
-    "receipt_sent": true
+    "item": {
+      "id": "9b983b0291d96945865e",
+      "url": "https://maryjahariscenter.org/blog/postdoctoral-research-associate-in-classical-art-and-archaeology-princeton-university"
+    }
   },
   "b46160ff70b6ee1e7237": {
-    "item": {
-      "source": "mary-jaharis-center",
-      "title": "Barcelona Past Networks Summer School",
-      "category": "announcement",
-      "url": "https://maryjahariscenter.org/blog/barcelona-past-networks-summer-school-2027",
-      "description": "Update shared by the Mary Jaharis Center.",
-      "published": "2026-12-15",
-      "event": null,
-      "id": "b46160ff70b6ee1e7237",
-      "first_seen": "2026-12-15"
-    },
     "state": "approved",
-    "thread": "1797351595.862149",
-    "message": "1797351603.566189",
-    "receipt_sent": true
+    "item": {
+      "id": "b46160ff70b6ee1e7237",
+      "url": "https://maryjahariscenter.org/blog/barcelona-past-networks-summer-school-2027"
+    }
   },
   "cca7a928e5b8ce0f2818": {
-    "item": {
-      "source": "mary-jaharis-center",
-      "title": "Holy Mountain(s) in Byzantium and Beyond",
-      "category": "publication",
-      "url": "https://maryjahariscenter.org/blog/holy-mountains-in-byzantium-and-beyond",
-      "description": "Update shared by the Mary Jaharis Center.",
-      "published": "2026-12-15",
-      "event": null,
-      "id": "cca7a928e5b8ce0f2818",
-      "first_seen": "2026-12-15"
-    },
     "state": "approved",
-    "thread": "1797351595.862149",
-    "message": "1797351604.656239",
-    "receipt_sent": true
+    "item": {
+      "id": "cca7a928e5b8ce0f2818",
+      "url": "https://maryjahariscenter.org/blog/holy-mountains-in-byzantium-and-beyond"
+    }
   },
   "e6c95c3c08f12c622c54": {
-    "item": {
-      "source": "mary-jaharis-center",
-      "title": "RHS Workshop Grants",
-      "category": "conference",
-      "url": "https://maryjahariscenter.org/blog/rhs-workshop-grants-2027",
-      "description": "Update shared by the Mary Jaharis Center.",
-      "published": "2026-12-15",
-      "event": null,
-      "id": "e6c95c3c08f12c622c54",
-      "first_seen": "2026-12-15"
-    },
     "state": "approved",
-    "thread": "1797351595.862149",
-    "message": "1797351605.757929",
-    "receipt_sent": true
+    "item": {
+      "id": "e6c95c3c08f12c622c54",
+      "url": "https://maryjahariscenter.org/blog/rhs-workshop-grants-2027"
+    }
   },
   "ecbda87df3a2fe9a4b95": {
-    "item": {
-      "source": "mary-jaharis-center",
-      "title": "Call for Sessions, 81st Annual International Conference, Society of Architectural Historians",
-      "category": "conference",
-      "url": "https://maryjahariscenter.org/blog/call-for-sessions-81st-annual-international-conference-society-of-architectural-historians",
-      "description": "Update shared by the Mary Jaharis Center.",
-      "published": "2026-12-15",
-      "event": null,
-      "id": "ecbda87df3a2fe9a4b95",
-      "first_seen": "2026-12-15"
-    },
     "state": "approved",
-    "thread": "1797351595.862149",
-    "message": "1797351606.856319",
-    "receipt_sent": true
-  },
-  "0f897d45b0dc68093899": {
     "item": {
-      "source": "byzantine-time-traveller",
-      "title": "💠 4 Years Since... 40% Discount Promo for All 3 Byzantine Playing Cards!! * 🎉 It's already been 4 years since the ori...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid02NnuHFZzf5rCugjFhk3Uxzt9DtJkAZ1PfuK2fns43tZerk5Ykxqnz9cmf9DwQVSAel",
-      "description": "Original Facebook post.",
-      "published": "2026-12-01",
-      "event": null,
-      "id": "0f897d45b0dc68093899",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361965.236839"
+      "id": "ecbda87df3a2fe9a4b95",
+      "url": "https://maryjahariscenter.org/blog/call-for-sessions-81st-annual-international-conference-society-of-architectural-historians"
+    }
   },
   "110c20623c368e971b29": {
-    "item": {
-      "source": "byzantine-legacy",
-      "title": "“Colonne brûlée” by Vassilaki Kargopoulo (c. 1875) The Column of Constantine (Çemberlitaş) was commonly called “La Colon...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/byzants/posts/pfbid0GkmwT3DNAW6iZC3xBhRNzfDP4t9yP9NoMn3PNjCkfy4wK5o9qCuXgpApskypvtmxl",
-      "description": "Original Facebook post.",
-      "published": "2026-12-13",
-      "event": null,
-      "id": "110c20623c368e971b29",
-      "first_seen": "2026-12-15"
-    },
     "state": "approved",
-    "thread": "1797361964.162279",
-    "message": "1797361966.328589",
-    "receipt_sent": true
-  },
-  "16eca1ef417fd0e8ab18": {
     "item": {
-      "source": "byzantine-painting",
-      "title": "🖼️ A beautiful depiction of the Cypriot saint Spyridon, from the Monastery of Panagia Chrysokourdaliotissa in Cyprus.",
-      "category": "announcement",
-      "url": "https://www.instagram.com/p/Dg16XecAA_r/",
-      "description": "🖼️ A beautiful depiction of the Cypriot saint Spyridon, from the Monastery of Panagia Chrysokourdaliotissa in Cyprus. 👀 Besides its artistic mastery, this fresco is particularly interesting because it depicts the famous miracle of the tile, which Saint Spyridon is said to have performed during the First Ecumenical Council (Nicaea, 325). 🪨🔥💧 As the story goes, in an attempt to explain the nature o…",
-      "published": "2026-12-12",
-      "event": null,
-      "id": "16eca1ef417fd0e8ab18",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361967.434059"
-  },
-  "20bd097a2a895cb2b6cf": {
-    "item": {
-      "source": "byzantine-painting",
-      "title": "(English below)",
-      "category": "announcement",
-      "url": "https://www.instagram.com/p/Dg5Aw59oqdj/",
-      "description": "(English below) Και ξανακοίταξα το σώμα εκείνο ν’ ανεβαίνει· είχανε μαζευτεί πολλοί, μερμήγκια, και τη χτυπούσαν με κοντάρια και δεν τη λαβώναν. Τώρα η κοιλιά της έλαμπε σαν το φεγγάρι και πίστευα πως ο ουρανός ήταν η μήτρα που την εγέννησε και την ξανάπαιρνε, μάνα και βρέφος. Τα πόδια της μείναν ακόμη μαρμαρένια και χάθηκαν· μια ανάληψη. Απόσπασμα απο το ποίημα \"Έγκωμη\" (προάστιο και δήμος της Λ…",
-      "published": "2026-12-13",
-      "event": null,
-      "id": "20bd097a2a895cb2b6cf",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361968.527219"
-  },
-  "25b8ed705c22b62a56f9": {
-    "item": {
-      "source": "history-of-byzantium",
-      "title": "Fancy chatting this Sunday? We can speak live on 28th June at 5pm and 9.30pm BST 😊 I’m hosting two Zoom calls for those...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/permalink.php?id=100064404620975&story_fbid=pfbid02wgoWrBDPhXJTLD6R7Bm9rYEfBL4m5RWga6eYNoVXSLB9ftK53QnQCZApKL8vcESwl",
-      "description": "Original Facebook post.",
-      "published": "2026-06-25",
-      "event": null,
-      "id": "25b8ed705c22b62a56f9",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361969.629189"
-  },
-  "2a824dbf296bc0267b4f": {
-    "item": {
-      "source": "byzantine-painting",
-      "title": "p. 557",
-      "category": "announcement",
-      "url": "https://www.instagram.com/p/DghRbTGgF-n/",
-      "description": "p. 557 🌏 After Europe and two Byzantine art exhibitions in the USA (see previous posts), it's time to cross the Pacific and travel to the other side of the world: Australia! 🏛️ There, at the Hellenic Museum in Melbourne, we find \"Divine Thresholds: Icons and the Orthodox Christian World\", a major exhibition dedicated to post-Byzantine icon painting. 🖼️ The exhibition, which opened earlier this ye…",
-      "published": "2026-12-04",
-      "event": null,
-      "id": "2a824dbf296bc0267b4f",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361970.723409"
-  },
-  "45d9c6a98ce03bcecbc9": {
-    "item": {
-      "source": "byzantine-time-traveller",
-      "title": "Check out the latest article I wrote for Medievaling about the Anglo-Saxons in Byzantium's Varangian Guard!",
-      "category": "announcement",
-      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid02wbtUd4FXvTu47cpdmzDkBxeojMsg1LcvbqTMnMdaEVN4ZUdj3JndTSWYur4g5VTml",
-      "description": "Original Facebook post.",
-      "published": "2026-12-02",
-      "event": null,
-      "id": "45d9c6a98ce03bcecbc9",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361971.833669"
-  },
-  "47a0ef77bf2838b96b4e": {
-    "item": {
-      "source": "spbs",
-      "title": "Dear friends, The call for papers for the international workshop \"The Slavonic Metaphrasis of Byzantine Compilation Li...",
-      "category": "call",
-      "url": "https://www.facebook.com/TheByzantineSociety/posts/pfbid02jmq9H8eRk7tL1PnFqkQAkzaSpUfcDZ16C5hZyVhwPRp5V23QLeQzVhmQbH8ARaiCl",
-      "description": "Original Facebook post.",
-      "published": "2026-12-14",
-      "event": null,
-      "id": "47a0ef77bf2838b96b4e",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361972.932689"
-  },
-  "4d3825e0da222392a789": {
-    "item": {
-      "source": "byzantine-painting",
-      "title": "🟡 1300 YEARS AGO, in 726, Emperor Leo III ordered the removal of the image of Christ above the Chalke Gate. It would mark the beginning of the Iconomachy, one…",
-      "category": "announcement",
-      "url": "https://www.instagram.com/p/DgwtVTbAA2Y/",
-      "description": "🟡 1300 YEARS AGO, in 726, Emperor Leo III ordered the removal of the image of Christ above the Chalke Gate. It would mark the beginning of the Iconomachy, one of the most turbulent periods in Byzantine history. ...Or is it?! 🤔 🤩🤓 Follow me on this fascinating journey and discover a story rather different from the one we thought we knew! ☝🏼 A note on the scope: This is not intended to be an exhaus…",
-      "published": "2026-12-10",
-      "event": null,
-      "id": "4d3825e0da222392a789",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361974.023519"
-  },
-  "5727c11cf7c96946887d": {
-    "item": {
-      "source": "spbs",
-      "title": "Dear friends, this week we look at the publication of the new issue of the Journal of Late Antiquity (fall 2026, volume...",
-      "category": "publication",
-      "url": "https://www.facebook.com/TheByzantineSociety/posts/pfbid0KYxEMEdndabeGALYVTygowBtQyYwRC22eLDp2rdzGbJhTMrzUBpEGyLCrd7xELTol",
-      "description": "Original Facebook post.",
-      "published": "2026-12-15",
-      "event": null,
-      "id": "5727c11cf7c96946887d",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361975.140219"
-  },
-  "5d8c39738b86f064d156": {
-    "item": {
-      "source": "spbs",
-      "title": "Dear friends, This week we look at the publication of the English translation of the book 'Early Medieval Venice. The I...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/TheByzantineSociety/posts/pfbid02QHPxS5kAMMLLNv8jk49FwFXAmKt82knhDXaehqtbYbv741Lixj7KHoGJynJKZJjol",
-      "description": "Original Facebook post.",
-      "published": "2026-12-08",
-      "event": null,
-      "id": "5d8c39738b86f064d156",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361976.239089"
-  },
-  "7cfd50566ca970c7045a": {
-    "item": {
-      "source": "spbs",
-      "title": "Dear friends, We would like to advertise a new seminar by the Institute of Historical Research of the National Hellenic...",
-      "category": "lecture",
-      "url": "https://www.facebook.com/TheByzantineSociety/posts/pfbid0pvQsLSzRLbR1MVrv7HPZCHgse8To3UbPxdGq9BpT1Adt5kgBJbZeuqJHTUM4wMhml",
-      "description": "Original Facebook post.",
-      "published": "2026-12-11",
-      "event": null,
-      "id": "7cfd50566ca970c7045a",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361977.324929"
-  },
-  "8885f264f75d3767bccb": {
-    "item": {
-      "source": "byzantine-time-traveller",
-      "title": "💠 Podcast Episode 34- My Top 12 Byzantine Books for Your Holiday Reading List * 📖 For this episode of my podcast, I p...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid025ssJxErHP3PDLcxEnQjeYThCXXzSB3wse8wxkNGeezUQa9wPPMPRvmvAV1Yq2aNsl",
-      "description": "Original Facebook post.",
-      "published": "2026-12-14",
-      "event": null,
-      "id": "8885f264f75d3767bccb",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361978.436759"
-  },
-  "8df45375707c6d195a73": {
-    "item": {
-      "source": "spbs",
-      "title": "Dear friends, We would like to advertise the call for papers for the Annual Conference of the Interdisciplinary Center...",
-      "category": "call",
-      "url": "https://www.facebook.com/TheByzantineSociety/posts/pfbid0UVox47P3KC3pXrLTHsDjz8aT4JQekFwcRvcGNXj4XWKE39SkjPGrnZVanYkbQGUYl",
-      "description": "Original Facebook post.",
-      "published": "2026-12-10",
-      "event": null,
-      "id": "8df45375707c6d195a73",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361979.529499"
-  },
-  "95db4a5d962d86e74889": {
-    "item": {
-      "source": "history-of-byzantium",
-      "title": "Episode 355 - You Can’t Understand the Modern World without Byzantium How do you explain your strange interest in Byzant...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/permalink.php?id=100064404620975&story_fbid=pfbid0Xz4s1T9ef3b45gpGFYZvY1yFEsbLT3bQE4sm6Q2m8bkXMUuhP55tYKLt94DMyyoYl",
-      "description": "Original Facebook post.",
-      "published": "2026-06-25",
-      "event": null,
-      "id": "95db4a5d962d86e74889",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361980.628229"
-  },
-  "98f05682647bdf949d5e": {
-    "item": {
-      "source": "history-of-byzantium",
-      "title": "Episode 353 – How did Romans become Greeks with Anthony Kaldellis A discussion with Professor Anthony Kaldellis about ho...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/permalink.php?id=100064404620975&story_fbid=pfbid02dgRiXJKjYSDeY1MtEyhgi79XSuYMZjgW6vFYDwTBWmV7VqxiUEyw9F1Jt411jKsMl",
-      "description": "Original Facebook post.",
-      "published": "2026-06-10",
-      "event": null,
-      "id": "98f05682647bdf949d5e",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361981.734529"
-  },
-  "9ac97942c3d02ad2405b": {
-    "item": {
-      "source": "byzantine-legacy",
-      "title": "Temple of Athena, Hellenistic theater, and Late Antique church at the Ionian city Priene on the eastern coast of the Aeg...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/byzants/posts/pfbid0k3VnQMN7QbUSzKd1ikkdcRhHr9An1TusdmpzxpBzRwGRsuUT41DnwHnBxEheESml",
-      "description": "Original Facebook post.",
-      "published": "2026-12-15",
-      "event": null,
-      "id": "9ac97942c3d02ad2405b",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361982.832679"
-  },
-  "a2e1bbc6e4d6114911ae": {
-    "item": {
-      "source": "byzantine-legacy",
-      "title": "Constantinopolitan Churches built by Justinian I in the 6th century The Churches of Holy Wisdom and Holy Peace - Hagia...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/byzants/posts/pfbid02Q5pZHqP9namP9PcKUCfgGzXQxHr7VEiZGiKTSft96LMj1gHXXL22KkKmCxA9FhTtl",
-      "description": "Original Facebook post.",
-      "published": "2026-12-09",
-      "event": null,
-      "id": "a2e1bbc6e4d6114911ae",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361983.936889"
-  },
-  "a97153c2d4094a900488": {
-    "item": {
-      "source": "byzantine-time-traveller",
-      "title": "💠 The Story Behind the Byzantine Double-Headed Eagle * 🦅 The symbol many associate with the Byzantine or Eastern Roma...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid02i5eghhVwJPBDf1sjrjSZBewKL8MLmgfHxZBeAu3UfUkLVDofvyQDVJkGRBfWardQl",
-      "description": "Original Facebook post.",
-      "published": "2026-12-07",
-      "event": null,
-      "id": "a97153c2d4094a900488",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361985.032289"
-  },
-  "bb54bea0d30ce193d8ab": {
-    "item": {
-      "source": "history-of-byzantium",
-      "title": "Episode 354: Final Questions I answer the final batch of questions which came in after 1453. They are mostly fun specul...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/permalink.php?id=100064404620975&story_fbid=pfbid02mrj4cFVqcUQ4CP7oYcF36eFqmBGrBqgyQQgtoXnkhSxTvo73LyYVPvGeNtNRZhwpl",
-      "description": "Original Facebook post.",
-      "published": "2026-06-18",
-      "event": null,
-      "id": "bb54bea0d30ce193d8ab",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361986.129729"
-  },
-  "c3bec7503c6e46f9b599": {
-    "item": {
-      "source": "byzantine-legacy",
-      "title": "The Golden Gate was the grand ceremonial triumphal entrance at the southern end of Constantinople's walls. Used to celeb...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/byzants/posts/pfbid0h8q1SRALXksNwqeG5mkgSiPBJkUuhLLWsirUzLebqrBRSFjrHK5t2hqq9hhhMXegl",
-      "description": "Original Facebook post.",
-      "published": "2026-12-11",
-      "event": null,
-      "id": "c3bec7503c6e46f9b599",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361987.249519"
-  },
-  "dfc2978baba04896ffa0": {
-    "item": {
-      "source": "byzantine-painting",
-      "title": "A beautiful drawing by my favorite Rallis Kopsidis, depicting the monk Georgios of Vatopedi, known as \"Monochiton\" (“the One-Tunic Monk”).",
-      "category": "announcement",
-      "url": "https://www.instagram.com/p/DgR8hhToCST/",
-      "description": "A beautiful drawing by my favorite Rallis Kopsidis, depicting the monk Georgios of Vatopedi, known as \"Monochiton\" (“the One-Tunic Monk”). 🗓️ 1957 🎨 Ink on paper 👨🏻‍🎨 Rallis Kopsidis #contemporarybyzantinepainting #greekart #byzantineart #ralliskopsidis #ράλληςκοψίδης",
-      "published": "2026-11-28",
-      "event": null,
-      "id": "dfc2978baba04896ffa0",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361988.328339"
-  },
-  "f4bdf6ee3d1e25255b30": {
-    "item": {
-      "source": "byzantine-painting",
-      "title": "🥳 Happy name day to everyone named Andrew, Andrea and all their variations!",
-      "category": "announcement",
-      "url": "https://www.instagram.com/p/DgW7ABqIHVD/",
-      "description": "🥳 Happy name day to everyone named Andrew, Andrea and all their variations! 🖼️ This special icon, which is of course by Father Stamatis Skliris, bears the unusual inscription: “Saint Andrew, Shortly Before His Martyrdom”! #contemporarybyzantinepainting #byzantineart #modernicon #greekart #stamatisskliris",
-      "published": "2026-11-30",
-      "event": null,
-      "id": "f4bdf6ee3d1e25255b30",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361989.439479"
-  },
-  "fb3e4e11904b2def53b0": {
-    "item": {
-      "source": "history-of-byzantium",
-      "title": "For those interested in the potential collision between history podcasts and AI - Gary Girod of The French History Podca...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/permalink.php?id=100064404620975&story_fbid=pfbid029qY5ZDRDuBjEbLuwXMos5Ba3gscqq8ieY6QxCAcuLpMxVfB5Kn6hL5NWk5ifn8Ufl",
-      "description": "Original Facebook post.",
-      "published": "2026-09-17",
-      "event": null,
-      "id": "fb3e4e11904b2def53b0",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361990.532279"
-  },
-  "fcb4dec61fdc45119e71": {
-    "item": {
-      "source": "byzantine-time-traveller",
-      "title": "Check out this new interesting video for beginners on Byzantine history!!",
-      "category": "announcement",
-      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid0TWFot4ziDutsQPdpHFM4Ep3Jc854wuhLNN6goyzy1hDsVXtvgtpQQKb2ySuxZcpMl",
-      "description": "Original Facebook post.",
-      "published": "2026-12-08",
-      "event": null,
-      "id": "fcb4dec61fdc45119e71",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797361964.162279",
-    "message": "1797361991.652339"
-  },
-  "0ba584318aa01091e189": {
-    "item": {
-      "source": "mainz-sciencecampus-byzantium",
-      "title": "The Leibniz ScienceCampus Mainz/Frankfurt, Germany, has established itself as a long-term centre for Byzantine research",
-      "category": "announcement",
-      "url": "https://www.byzanz-mainz.de/en/news/details/leibniz-wissenschaftscampus-mainz-frankfurt-als-zentrum-fuer-byzanzforschung-langfristig-etabliert-1",
-      "description": "News from Leibniz ScienceCampus Byzantium in Mainz and Frankfurt.",
-      "published": null,
-      "event": null,
-      "id": "0ba584318aa01091e189",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375925.020919"
+      "id": "110c20623c368e971b29",
+      "url": "https://www.facebook.com/byzants/posts/pfbid0GkmwT3DNAW6iZC3xBhRNzfDP4t9yP9NoMn3PNjCkfy4wK5o9qCuXgpApskypvtmxl"
+    }
   },
   "255566e925c7c72bdfaf": {
-    "item": {
-      "source": "mainz-sciencecampus-byzantium",
-      "title": "The New Roman Empire of the 12th Century - Ecumenical Authority, Diplomacy, Crusade and the Afterlife of Empires",
-      "category": "announcement",
-      "url": "https://www.byzanz-mainz.de/en/news/details/the-new-roman-empire-of-the-12th-century-ecumenical-authority-diplomacy-crusade-and-the-afterlife-of-empires",
-      "description": "News from Leibniz ScienceCampus Byzantium in Mainz and Frankfurt.",
-      "published": "2026-12-15",
-      "event": null,
-      "id": "255566e925c7c72bdfaf",
-      "first_seen": "2026-12-15"
-    },
     "state": "approved",
-    "thread": "1797375923.932249",
-    "message": "1797375926.120399",
-    "receipt_sent": true
-  },
-  "2cb829480d24d8515f5a": {
     "item": {
-      "source": "oxford-byzantine-society",
-      "title": "The Byzness, 23rd August 2026",
-      "category": "announcement",
-      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/08/23/the-byzness-23rd-august-2026/",
-      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
-      "published": "2026-08-23",
-      "event": null,
-      "id": "2cb829480d24d8515f5a",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375927.219629"
-  },
-  "4ceeb9a19e4b1672f233": {
-    "item": {
-      "source": "oxford-byzantine-society",
-      "title": "The Byzness,18th October 2026",
-      "category": "announcement",
-      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/10/18/the-byzness18th-october-2026/",
-      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
-      "published": "2026-10-18",
-      "event": null,
-      "id": "4ceeb9a19e4b1672f233",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375928.327349"
-  },
-  "5b96206ce473ce1b5e98": {
-    "item": {
-      "source": "bogazici-byzantine-studies",
-      "title": "Lecture by Ekin Öyken: \"Vergilian Centos: Late Rome's Playful Literary Dialogue with Its Pagan Past\"",
-      "category": "lecture",
-      "url": "https://byzantinestudies.bogazici.edu.tr/en/events/lecture-by-ekin-oyken-vergilian-centos-late-r/16595",
-      "description": "Event from the Byzantine Studies Research Center at Boğaziçi University.",
-      "published": null,
-      "event": "2026-11-30",
-      "id": "5b96206ce473ce1b5e98",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375929.422839"
-  },
-  "62974cccf502771ba09a": {
-    "item": {
-      "source": "oxford-byzantine-society",
-      "title": "The Byzness, 13th December 2026",
-      "category": "announcement",
-      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/12/13/the-byzness-13th-december-2026/",
-      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
-      "published": "2026-12-13",
-      "event": null,
-      "id": "62974cccf502771ba09a",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375930.521589"
-  },
-  "637a19dcd749e08f5441": {
-    "item": {
-      "source": "oxford-byzantine-society",
-      "title": "OxByzList: The Byzness, 22nd November 2026",
-      "category": "announcement",
-      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/11/22/oxbyzlist-the-byzness-22nd-november-2026/",
-      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
-      "published": "2026-11-22",
-      "event": null,
-      "id": "637a19dcd749e08f5441",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375931.626859"
-  },
-  "677522d91cf5196de433": {
-    "item": {
-      "source": "oxford-byzantine-society",
-      "title": "The Byzness, 1st November 2026",
-      "category": "announcement",
-      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/11/01/the-byzness-1st-november-2026/",
-      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
-      "published": "2026-11-01",
-      "event": null,
-      "id": "677522d91cf5196de433",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375932.719649"
-  },
-  "6a9d4ef46e72a20d64e0": {
-    "item": {
-      "source": "mainz-sciencecampus-byzantium",
-      "title": "From Odoacer to Theoderic: Italy and its Neighbours in the 490s CE",
-      "category": "announcement",
-      "url": "https://www.byzanz-mainz.de/en/news/details/from-odoacer-to-theoderic-italy-and-its-neighbours-in-the-490s-ce",
-      "description": "News from Leibniz ScienceCampus Byzantium in Mainz and Frankfurt.",
-      "published": "2026-12-16",
-      "event": null,
-      "id": "6a9d4ef46e72a20d64e0",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375933.822519"
-  },
-  "71c414d86cf810a567ef": {
-    "item": {
-      "source": "oxford-byzantine-society",
-      "title": "The Byzness, 29th September 2026",
-      "category": "announcement",
-      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/09/29/the-byzness-29th-september-2026/",
-      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
-      "published": "2026-09-29",
-      "event": null,
-      "id": "71c414d86cf810a567ef",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375934.917889"
-  },
-  "7ee99c1f3f19e42b22ef": {
-    "item": {
-      "source": "oxford-byzantine-society",
-      "title": "The Byzness, 29th November 2026",
-      "category": "announcement",
-      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/11/29/the-byzness-29th-november-2026/",
-      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
-      "published": "2026-11-29",
-      "event": null,
-      "id": "7ee99c1f3f19e42b22ef",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375936.019619"
-  },
-  "8b98e697d9c05a29dce3": {
-    "item": {
-      "source": "bogazici-byzantine-studies",
-      "title": "Mosaic Workshop by Şehrigül Yeşil",
-      "category": "conference",
-      "url": "https://byzantinestudies.bogazici.edu.tr/en/events/mosaic-workshop-by-sehrigul-yesil/16942",
-      "description": "Event from the Byzantine Studies Research Center at Boğaziçi University.",
-      "published": null,
-      "event": "2026-11-20",
-      "id": "8b98e697d9c05a29dce3",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375937.121299"
-  },
-  "b5803324cf6602fc7b7d": {
-    "item": {
-      "source": "oxford-byzantine-society",
-      "title": "The Byzness, 25th October 2026",
-      "category": "announcement",
-      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/10/28/the-byzness-25th-october-2026/",
-      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
-      "published": "2026-10-28",
-      "event": null,
-      "id": "b5803324cf6602fc7b7d",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375938.223869"
-  },
-  "bcae0b237061d413e8f5": {
-    "item": {
-      "source": "mainz-sciencecampus-byzantium",
-      "title": "In Zeiten der Not: Zeitwahrnehmung und Zeitdarstellung während der Belagerung Konstantinopels 1394-1402",
-      "category": "announcement",
-      "url": "https://www.byzanz-mainz.de/en/news/details/in-zeiten-der-not-zeitwahrnehmung-und-zeitdarstellung-waehrend-der-belagerung-konstantinopels-1394-1402",
-      "description": "News from Leibniz ScienceCampus Byzantium in Mainz and Frankfurt.",
-      "published": "2027-02-02",
-      "event": null,
-      "id": "bcae0b237061d413e8f5",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375939.320479"
-  },
-  "bff648add9506750e99c": {
-    "item": {
-      "source": "oxford-byzantine-society",
-      "title": "The Byzness, 6th December 2026",
-      "category": "announcement",
-      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/12/06/the-byzness-6th-december-2026/",
-      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
-      "published": "2026-12-06",
-      "event": null,
-      "id": "bff648add9506750e99c",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375940.422509"
-  },
-  "c1dff89bf8637f23ba94": {
-    "item": {
-      "source": "mainz-sciencecampus-byzantium",
-      "title": "Approaching Byzantium, Viewing Istanbul: The Reception of the Byzantine Heritage of Constantinople by Travelers from the Holy Roman Empire in the 16th century",
-      "category": "announcement",
-      "url": "https://www.byzanz-mainz.de/en/news/details/approaching-byzantium-viewing-istanbul-the-reception-of-the-byzantine-heritage-of-constantinople-by-travelers-from-the-holy-roman-empire-in-the-16th-century",
-      "description": "News from Leibniz ScienceCampus Byzantium in Mainz and Frankfurt.",
-      "published": "2027-01-19",
-      "event": null,
-      "id": "c1dff89bf8637f23ba94",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375941.544479"
-  },
-  "d15131b12c9a654e2ed7": {
-    "item": {
-      "source": "oxford-byzantine-society",
-      "title": "The Byzness, 11th October 2026",
-      "category": "announcement",
-      "url": "https://oxfordbyzantinesociety.wordpress.com/2026/10/11/the-byzness-11th-october-2026/",
-      "description": "Weekly bulletin from the Oxford University Byzantine Society.",
-      "published": "2026-10-11",
-      "event": null,
-      "id": "d15131b12c9a654e2ed7",
-      "first_seen": "2026-12-15"
-    },
-    "state": "pending",
-    "thread": "1797375923.932249",
-    "message": "1797375942.644749"
+      "id": "255566e925c7c72bdfaf",
+      "url": "https://www.byzanz-mainz.de/en/news/details/the-new-roman-empire-of-the-12th-century-ecumenical-authority-diplomacy-crusade-and-the-afterlife-of-empires"
+    }
   },
   "eb475e9f733b56689c69": {
-    "item": {
-      "source": "bogazici-byzantine-studies",
-      "title": "Lecture by Berke Çetinkaya: \"Pursuing Graduate Studies in the USA - Byzantine Studies and Beyond\"",
-      "category": "lecture",
-      "url": "https://byzantinestudies.bogazici.edu.tr/en/events/lecture-by-berke-cetinkaya-pursuing-graduate-/16983",
-      "description": "Event from the Byzantine Studies Research Center at Boğaziçi University.",
-      "published": null,
-      "event": "2026-12-10",
-      "id": "eb475e9f733b56689c69",
-      "first_seen": "2026-12-15"
-    },
     "state": "approved",
-    "thread": "1797375923.932249",
-    "message": "1797375943.750099",
-    "receipt_sent": true
+    "item": {
+      "id": "eb475e9f733b56689c69",
+      "url": "https://byzantinestudies.bogazici.edu.tr/en/events/lecture-by-berke-cetinkaya-pursuing-graduate-/16983"
+    }
   },
   "4e0a9748908c6d6e7faa": {
-    "item": {
-      "source": "byzantine-painting",
-      "title": "🤔 Why would a full-page miniature present a Byzantine emperor alongside a monk?!",
-      "category": "announcement",
-      "url": "https://www.instagram.com/p/DhANiSSgApA/",
-      "description": "🤔 Why would a full-page miniature present a Byzantine emperor alongside a monk?! And who is this monk, \"Ioasaph\", who stands proudly next to an emperor?! If you don't know the story of John VI Kantakouzenos, the answer is far from obvious: The emperor and the monk are... one and the same person! 🤴🏻 John VI Kantakouzenos reigned as emperor from 1347 to 1354. After his abdication, he became a monk,…",
-      "published": "2026-12-16",
-      "event": null,
-      "id": "4e0a9748908c6d6e7faa",
-      "first_seen": "2026-12-16"
-    },
     "state": "approved",
-    "thread": "1797438004.963769",
-    "message": "1797438006.063729",
-    "receipt_sent": true
-  },
-  "8c9ce12a03f722addbc8": {
     "item": {
-      "source": "byzantine-time-traveller",
-      "title": "💠 New Product Out... And it's Not Our Usual!! * 🧣End of the year surprise! New product out and it’s not what you’d e...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid023Ac5iQ2pXXw3qHZeRwt8i1fcmMwzsQxTkM7JSztD4f5iNVy2bcWdQ6k3rigCZ8Yel",
-      "description": "Original Facebook post.",
-      "published": "2026-12-16",
-      "event": null,
-      "id": "8c9ce12a03f722addbc8",
-      "first_seen": "2026-12-16"
-    },
-    "state": "rejected",
-    "thread": "1797438004.963769",
-    "message": "1797438007.176549",
-    "receipt_sent": true
-  },
-  "e6b3a7c45e9091d5c891": {
-    "item": {
-      "source": "byzantine-legacy",
-      "title": "Late Antique ambo (pulpit) from the bishop's church at Priene, an Ionian city on the eastern coast of the Aegean (modern...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/byzants/posts/pfbid02j4srANG3Snrvfc5QXy3Me3pGiSnYzeFGd9c2xeLiTy5qyuioCmqrWwsWvjUi8SR7l",
-      "description": "Original Facebook post.",
-      "published": "2026-12-16",
-      "event": null,
-      "id": "e6b3a7c45e9091d5c891",
-      "first_seen": "2026-12-17"
-    },
-    "state": "rejected",
-    "thread": "1797496996.894569",
-    "message": "1797496997.982939",
-    "receipt_sent": true
+      "id": "4e0a9748908c6d6e7faa",
+      "url": "https://www.instagram.com/p/DhANiSSgApA/"
+    }
   },
   "092cd32e7b16642dcea0": {
-    "item": {
-      "source": "byzantine-legacy",
-      "title": "The Byzantine Legacy: Orthodox Church History Beyond Time and Borders",
-      "category": "announcement",
-      "url": "https://www.facebook.com/byzants/posts/pfbid0LThfgMp2shriafxD28dMcH6XfM2yNq9rXucDjtPkgTbvFFjypSqFB3upe2fPoJ6Hl",
-      "description": "Original Facebook post.",
-      "published": "2026-12-17",
-      "event": null,
-      "id": "092cd32e7b16642dcea0",
-      "first_seen": "2026-12-17"
-    },
     "state": "approved",
-    "thread": "1797524406.295729",
-    "message": "1797524407.387089",
-    "receipt_sent": true
+    "item": {
+      "id": "092cd32e7b16642dcea0",
+      "url": "https://www.facebook.com/byzants/posts/pfbid0LThfgMp2shriafxD28dMcH6XfM2yNq9rXucDjtPkgTbvFFjypSqFB3upe2fPoJ6Hl"
+    }
   },
   "67aec343e7116d0f44cf": {
-    "item": {
-      "source": "bogazici-byzantine-studies",
-      "title": "CALL FOR APPLICATIONS: Postdoctoral Research Affiliate Program 2027",
-      "category": "announcement",
-      "url": "https://byzantinestudies.bogazici.edu.tr/en/events/call-for-applications-postdoctoral-research-a/17023",
-      "description": "Event from the Byzantine Studies Research Center at Boğaziçi University.",
-      "published": null,
-      "event": "2027-01-10",
-      "id": "67aec343e7116d0f44cf",
-      "first_seen": "2026-12-17"
-    },
     "state": "approved",
-    "thread": "1797524406.295729",
-    "message": "1797524408.493709",
-    "receipt_sent": true
-  },
-  "2de3a4c5cc06ccdeca3f": {
     "item": {
-      "source": "byzantine-time-traveller",
-      "title": "💠 The Late Byzantine Court and Military Structure * ✍️ Here's one of my latest projects featuring a chart of the Late...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid0saQ7xgSr27i9XbadEEQsdq5tPkasbqG35iY216VUgHj4ndrEJJdvzY7maR97D5Pjl",
-      "description": "Original Facebook post.",
-      "published": "2026-12-17",
-      "event": null,
-      "id": "2de3a4c5cc06ccdeca3f",
-      "first_seen": "2026-12-17"
-    },
-    "state": "rejected",
-    "thread": "1797583440.173549",
-    "message": "1797583441.257619",
-    "receipt_sent": true
+      "id": "67aec343e7116d0f44cf",
+      "url": "https://byzantinestudies.bogazici.edu.tr/en/events/call-for-applications-postdoctoral-research-a/17023"
+    }
   },
   "6015009cfd057f03ee37": {
-    "item": {
-      "source": "byzantine-legacy",
-      "title": "Hagia Sophia in \"Bilder aus dem türkischen Volksleben\" (c. 1590) / Codex Vindobonensis 8626 at Österreichische Nationalb...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/byzants/posts/pfbid02WLj7DmeSSAAWrskRd2oNh8Hr3EFiVsiVkZuUVmkqum5ucLgqcjCtcNjbUG3zGoD6l",
-      "description": "Original Facebook post.",
-      "published": "2026-12-17",
-      "event": null,
-      "id": "6015009cfd057f03ee37",
-      "first_seen": "2026-12-17"
-    },
     "state": "approved",
-    "thread": "1797583440.173549",
-    "message": "1797583442.364889",
-    "receipt_sent": true
+    "item": {
+      "id": "6015009cfd057f03ee37",
+      "url": "https://www.facebook.com/byzants/posts/pfbid02WLj7DmeSSAAWrskRd2oNh8Hr3EFiVsiVkZuUVmkqum5ucLgqcjCtcNjbUG3zGoD6l"
+    }
   },
   "c8eaedc3703780fc1571": {
-    "item": {
-      "source": "spbs",
-      "title": "Dear friends, ADALYA, the international-indexed scholarly journal published by Koç University’s Suna & İnan Kıraç Resea...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/TheByzantineSociety/posts/pfbid02rUjEKJY5MCjon5eWcdDWVNKhtFSJ4cANq9CvQbXzCRTC3xDLcXwpBi8qQpzYqSjql",
-      "description": "Original Facebook post.",
-      "published": "2026-12-17",
-      "event": null,
-      "id": "c8eaedc3703780fc1571",
-      "first_seen": "2026-12-17"
-    },
     "state": "approved",
-    "thread": "1797583440.173549",
-    "message": "1797583443.456469",
-    "receipt_sent": true
-  },
-  "43d3ebd0ed1f731e72da": {
     "item": {
-      "source": "byzantine-legacy",
-      "title": "Hagia Sophia in Bizye (modern Vize) in Eastern Thrace was probably the city’s cathedral. It seems to have been the buria...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/byzants/posts/pfbid0wpfjcw1jLC7HMDo9S4ibVAsifAs9v6tQX1aF6HUPd3BCawXQHPTeSoD4PvwxCHkal",
-      "description": "Original Facebook post.",
-      "published": "2026-12-18",
-      "event": null,
-      "id": "43d3ebd0ed1f731e72da",
-      "first_seen": "2026-12-18"
-    },
-    "state": "rejected",
-    "thread": "1797610815.587679",
-    "message": "1797610816.694719",
-    "receipt_sent": true
-  },
-  "5cec154ea0562391b693": {
-    "item": {
-      "source": "byzantine-painting",
-      "title": "⬛️ The legendary Psarantonis (Antonis Xylouris) passed away just a few hours ago, at the age of 89.",
-      "category": "announcement",
-      "url": "https://www.instagram.com/p/DhKv2X_n3Pu/",
-      "description": "⬛️ The legendary Psarantonis (Antonis Xylouris) passed away just a few hours ago, at the age of 89. 👤 Born in 1937 in Anogeia, Crete, Psarantonis was a living legend of Cretan music, renowned for his extraordinary voice, his unique and powerful style of playing the Cretan lyra, and his bold improvisations. The younger brother of Nikos Xylouris, another colossal figure of Greek music, he carried t…",
-      "published": "2026-12-20",
-      "event": null,
-      "id": "5cec154ea0562391b693",
-      "first_seen": "2026-12-20"
-    },
-    "state": "rejected",
-    "thread": "1797783621.934769",
-    "message": "1797783623.030909",
-    "receipt_sent": true
-  },
-  "03301879b2f84253a53f": {
-    "item": {
-      "source": "byzantine-time-traveller",
-      "title": "💠 Emperor Leo I the Thracian- The Forgotten Legacy * 📖 Certain Byzantine or rather Late Roman emperors have left behi...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/ByzantineTimeTraveller/posts/pfbid0iRrk34W7MqY9khvc5pzUxdTeuHzRBd8Ha1ef599M1NuNChk8LTL94CCaP2rPLyQLl",
-      "description": "Original Facebook post.",
-      "published": "2026-12-20",
-      "event": null,
-      "id": "03301879b2f84253a53f",
-      "first_seen": "2026-12-21"
-    },
-    "state": "rejected",
-    "thread": "1797842588.779619",
-    "message": "1797842589.878759",
-    "receipt_sent": true
+      "id": "c8eaedc3703780fc1571",
+      "url": "https://www.facebook.com/TheByzantineSociety/posts/pfbid02rUjEKJY5MCjon5eWcdDWVNKhtFSJ4cANq9CvQbXzCRTC3xDLcXwpBi8qQpzYqSjql"
+    }
   },
   "52699b82cd8c5c22fb93": {
-    "item": {
-      "source": "byzantine-painting",
-      "title": "🌍 After travelling around the world, visiting Byzantine art exhibitions across Europe, the USA, and Australia, it's time for us to return to the historic heart…",
-      "category": "announcement",
-      "url": "https://www.instagram.com/p/DhNBtrIADj7/",
-      "description": "🌍 After travelling around the world, visiting Byzantine art exhibitions across Europe, the USA, and Australia, it's time for us to return to the historic heart of the Byzantine world: Constantinople! 🤩 Recently inaugurated, \"The Splendor of the Phanar: Treasures of Byzantine and Post-Byzantine Art\" brings together 40 remarkable works from the Icon Treasury of the Ecumenical Patriarchate, spanning…",
-      "published": "2026-12-21",
-      "event": null,
-      "id": "52699b82cd8c5c22fb93",
-      "first_seen": "2026-12-21"
-    },
     "state": "approved",
-    "thread": "1797842588.779619",
-    "message": "1797842590.984569",
-    "receipt_sent": true,
-    "draft_checked": true,
-    "edit_message": "1797928367.270989",
-    "draft_hash": "3dfb6989fbbbfab07642b45f65260164193baeceabe24c7c317e4158238f551d",
-    "calendar_preview": true
+    "item": {
+      "id": "52699b82cd8c5c22fb93",
+      "url": "https://www.instagram.com/p/DhNBtrIADj7/"
+    }
   },
   "b03a33c02c8ee3e43567": {
-    "item": {
-      "source": "byzantine-legacy",
-      "title": "Zeyrek Mosque, formerly the Pantokrator Monastery at sunset This imperial monastery was built by John Komnenos and Eiren...",
-      "category": "announcement",
-      "url": "https://www.facebook.com/byzants/posts/pfbid02Az3mjHXgA2Z4nA4iZmqYtFLm8ryMacMQ59CjqsJ39CQwX2NWbDhSLbucx3J9Fc4Ul",
-      "description": "Original Facebook post.",
-      "published": "2026-12-20",
-      "event": null,
-      "id": "b03a33c02c8ee3e43567",
-      "first_seen": "2026-12-21"
-    },
     "state": "approved",
-    "thread": "1797842588.779619",
-    "message": "1797842592.071329",
-    "receipt_sent": true,
-    "reference": {
-      "url": "https://www.thebyzantinelegacy.com/pantokrator-monastery",
-      "facts": "Subject: Zeyrek Mosque at sunset, formerly the Pantokrator Monastery. The Byzantine Legacy identifies three adjoining buildings: two churches and the funerary chapel between them. Empress Eirene founded the monastery in Constantinople around 1118."
-    },
-    "draft_checked": true,
-    "edit_message": "1797928996.177019",
-    "draft_hash": "73ea3333319b840eb88fca0d4524c07c0e7c5c9cfc28b897d5f47ce511f072ab"
-  },
-  "e8ec57ee5f0f19d08858": {
     "item": {
-      "source": "byzantine-legacy",
-      "title": "Ottoman Kostantiniyye (Constantinople) and Walled Galata by Matrakçı Nasuh (1537)",
-      "category": "announcement",
-      "url": "https://www.facebook.com/byzants/posts/pfbid0VEqnvcDwy9CXgmQCpmEP1izck3RcrmzcKmmy74AXQEtwBUPfwdCARnAAYHMsUAWEl",
-      "description": "Original Facebook post.",
-      "published": "2026-12-21",
-      "event": null,
-      "id": "e8ec57ee5f0f19d08858",
-      "first_seen": "2026-12-22"
-    },
-    "state": "pending",
-    "thread": "1797928363.597499",
-    "reference": {
-      "url": "https://open.metu.edu.tr/bitstream/handle/11511/14353/index.pdf#page=96",
-      "facts": "Object: Matrakçı Nasuh’s miniature of Istanbul and Galata, dated 1537. The view records the walled settlement of Galata across the Golden Horn from Ottoman Constantinople. Credit for the post: The Byzantine Legacy."
-    },
-    "message": "1797928364.692759"
+      "id": "b03a33c02c8ee3e43567",
+      "url": "https://www.facebook.com/byzants/posts/pfbid02Az3mjHXgA2Z4nA4iZmqYtFLm8ryMacMQ59CjqsJ39CQwX2NWbDhSLbucx3J9Fc4Ul"
+    }
   }
 }

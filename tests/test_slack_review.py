@@ -21,6 +21,7 @@ class SlackReviewTests(unittest.TestCase):
             data = Path(directory)
             archive = data / "archive.json"
             queue = data / "slack-review.json"
+            queue.write_text("{}")
             archive.write_text(json.dumps({"items": items}))
             (data / "manual.json").write_text("[]")
             (data / "sources.json").write_text("{}")

@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     env:
+      EDITORIAL_TEST_INBOX: ${{ secrets.EDITORIAL_TEST_INBOX }}
       ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
       ONESIGNAL_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
     steps:
@@ -22,7 +23,9 @@ jobs:
           from urllib.request import Request, urlopen
           from uuid import NAMESPACE_URL, uuid5
 
-          inbox = "theconstantinopolitan@gmail.com"
+          inbox = os.environ["EDITORIAL_TEST_INBOX"].strip()
+          if not inbox or inbox.count("@") != 1 or any(c in inbox for c in ",;\r\n "):
+              raise SystemExit("Configure a single editorial test inbox")
           payload = {
               "app_id": os.environ["ONESIGNAL_APP_ID"],
               "target_channel": "email",

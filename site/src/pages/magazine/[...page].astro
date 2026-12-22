@@ -157,6 +157,7 @@ const title = section === "issue" ? edition.title : labels[section];
 <html lang="en">
 <head>
   <meta charset="utf-8" />
+  <meta http-equiv="Content-Security-Policy" content={`base-uri 'none'; object-src 'none'; frame-src 'self' https://www.instagram.com https://instagram.com https://open.spotify.com https://ko-fi.com https://*.ko-fi.com https://*.onesignal.com; form-action 'self' https://formspree.io ${newsletterSignup ? new URL(newsletterSignup).origin : ""}`} />
   <ThemeHead />
   <link rel="icon" type="image/png" sizes="256x256" href={automata} />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -425,6 +426,7 @@ const title = section === "issue" ? edition.title : labels[section];
       <h1>Contact Us</h1>
       <p>Send us a message, suggest a source, or request a feature for The Constantinopolitan.</p>
       <form id="contact-form" class="contact-form" method="POST" action="https://formspree.io/f/xgayyogr">
+        <input type="text" name="_gotcha" tabindex="-1" aria-hidden="true" autocomplete="off" style="display:none" />
         <input type="hidden" name="_subject" value="New message for The Constantinopolitan" />
         <label for="contact-topic">Topic</label>
         <select id="contact-topic" name="topic">

@@ -173,6 +173,7 @@ class ApprovalTests(unittest.TestCase):
         self.edits = data / "news-copy.json"
         self.archive = data / "archive.json"
         self.queue = data / "slack-review.json"
+        write_json(self.queue, {})
         write_json(self.archive, {"items": [STORY]})
         write_json(data / "sources.json", SOURCES)
         write_json(data / "manual.json", [])

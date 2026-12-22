@@ -7,6 +7,7 @@ from html import escape, unescape
 import json
 import logging
 import os
+from pathlib import Path
 import re
 import subprocess
 import time
@@ -20,7 +21,8 @@ from .news_editor import configured_editor
 from .news_dates import calendar_text, parse_calendar, CHOICES
 from .slack import slack_link
 
-QUEUE = DATA / "slack-review.json"
+# The file in data/ is an approved-only export. It cannot restore review decisions.
+QUEUE = Path(os.environ["REVIEW_FILE"]) if os.environ.get("REVIEW_FILE") else None
 ARCHIVE = DATA / "archive.json"
 
 APPROVE = {"white_check_mark", "heavy_check_mark"}
@@ -149,7 +151,11 @@ class Slack:
 
 
 def load_queue():
-    return read_json(QUEUE) if QUEUE.exists() else {}
+    if QUEUE is None or QUEUE.resolve().is_relative_to(Path(__file__).resolve().parents[1]):
+        raise ValueError("Set REVIEW_FILE to a private queue outside this checkout")
+    if not QUEUE.is_file() or QUEUE.is_symlink():
+        raise ValueError("Private review history unavailable")
+    return read_json(QUEUE)
 
 
 def submitted_entry(message):
