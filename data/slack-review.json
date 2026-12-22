@@ -1102,11 +1102,13 @@
     "thread": "1797842588.779619",
     "message": "1797842592.071329",
     "receipt_sent": true,
-    "request_edit": true,
     "reference": {
       "url": "https://www.thebyzantinelegacy.com/pantokrator-monastery",
       "facts": "Subject: Zeyrek Mosque at sunset, formerly the Pantokrator Monastery. The Byzantine Legacy identifies three adjoining buildings: two churches and the funerary chapel between them. Empress Eirene founded the monastery in Constantinople around 1118."
-    }
+    },
+    "draft_checked": true,
+    "edit_message": "1797928996.177019",
+    "draft_hash": "73ea3333319b840eb88fca0d4524c07c0e7c5c9cfc28b897d5f47ce511f072ab"
   },
   "e8ec57ee5f0f19d08858": {
     "item": {
@@ -1122,7 +1124,6 @@
     },
     "state": "pending",
     "thread": "1797928363.597499",
-    "request_edit": true,
     "reference": {
       "url": "https://open.metu.edu.tr/bitstream/handle/11511/14353/index.pdf#page=96",
       "facts": "Object: Matrakçı Nasuh’s miniature of Istanbul and Galata, dated 1537. The view records the walled settlement of Galata across the Golden Horn from Ottoman Constantinople. Credit for the post: The Byzantine Legacy."
