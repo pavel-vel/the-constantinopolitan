@@ -29,7 +29,7 @@ Astro serves the project under `/the-constantinopolitan/` for the legacy local d
 
 ## Dark preview
 
-The [dark preview](https://pavel-vel.github.io/the-constantinopolitan/preview/) adds a Podcasts filter and features *Byzantium & Friends*. To add a new episode to News, post its individual Spotify link in `#newsfeed` and react with ✅. The official Spotify show player loads when opened in the preview.
+The [dark preview](https://pavel-vel.github.io/the-constantinopolitan/preview/) adds a Podcasts filter and features *Byzantium & Friends*. The scheduled collector sends episodes from both monitored shows to Slack for review. The official Spotify show player loads when opened in the preview.
 
 Edit `data/artwork.json` to change the Instagram selection. The preview chooses one public post each UTC day and loads Instagram’s own embed as it comes into view. Test new post links with Instagram oEmbed before adding them.
 
@@ -47,7 +47,8 @@ Edit `data/artwork.json` to change the Instagram selection. The preview chooses 
 | Leibniz ScienceCampus Mainz | News listings for Byzantine Studies. |
 | The Byzantine Legacy | Public Facebook posts for review. |
 | Byzantine Time Traveller | Public Facebook posts for editorial selection. Only the creator’s own product announcements are eligible. |
-| The History of Byzantium | Public Facebook posts for review. Spotify episodes are selected by hand. |
+| Byzantium & Friends | Official Podbean RSS, including episode titles and show notes. |
+| The History of Byzantium | The official Acast RSS listed on Podbean, plus public Facebook posts for review. |
 | The Hidden Face of Istanbul | Public Facebook posts about the history, monuments and archaeology of Istanbul. |
 | Byzantine Painting | Three latest Instagram posts per account from @byzantinepainting and @contemporarybyzantinepainting. |
 
@@ -101,7 +102,8 @@ Each collection receipt can make up to five OpenAI calls. Total charges depend o
 - Review the draft against the original link in Slack. ✅ accepts the link and its exact draft at the next review. ❌ declines both. The public queue holds a fingerprint of the draft until review. Only approved copy goes into `data/news-copy.json`. An existing hand edit wins.
 - **No draft** means the original link can still be approved. This happens for thin evidence, failed validation or service errors. Overflow waits for a later collection. An excerpt check and a check for unsupported numbers help catch errors. The editor still needs to check the facts.
 - A calendar preview accompanies the draft when the source explicitly dates an upcoming event or deadline. ✅ approves both, 📰 approves News only and ❌ declines both. Use one reaction. A warning means uncertain dates need manual review. Only verified rows shown to the editor are eligible for automatic insertion in Events. Pending dates and source excerpts are excluded from the public review file.
-- For Spotify, approve an episode link in the News channel as usual. Where public episode notes are available, a separate reply may offer copy. React to the reply with ✅ to use it or ❌ to keep the original listing.
+- Podcast feeds use the News archive start date (1 December 2026). The editor receives the episode title and show notes for drafting, without downloading audio. The normal Slack approval publishes the episode.
+- For other shows, approve a Spotify episode link in the News channel as usual. Where public episode notes are available, a separate reply may offer copy. React to the reply with ✅ to use it or ❌ to keep the original listing.
 
 For a local preview, run `python -m collector.news_editor 4e0a9748908c6d6e7faa` to see the request using the archived description offline. To test with a full university announcement, set `OPENAI_API_KEY` in your environment and run `python -m collector.news_editor eb475e9f733b56689c69 --live` for one billable draft in your terminal. Neither command changes files or sends messages.
 

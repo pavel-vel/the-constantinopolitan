@@ -412,6 +412,8 @@ def notify(slack, *, receipt, decisions_only=False):
     def attribution(item, edited=False):
         host = urlsplit(item["url"]).hostname or ""
         platform = {
+            "byzantiumandfriends.podbean.com": "Podbean",
+            "shows.acast.com": "Acast",
             "facebook.com": "Facebook",
             "instagram.com": "Instagram",
             "bsky.app": "Bluesky",

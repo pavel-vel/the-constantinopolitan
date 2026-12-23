@@ -41,8 +41,8 @@
   "byzantium-and-friends": {
     "name": "Byzantium & Friends",
     "fullName": "A podcast hosted by Anthony Kaldellis",
-    "url": "https://open.spotify.com/show/25nnibWgC8gZOi325d1iC2",
-    "coverage": "Spotify episodes selected by the editor in Slack.",
+    "url": "https://byzantiumandfriends.podbean.com/",
+    "coverage": "New episodes and show notes from the official Podbean feed.",
     "spotify": "https://open.spotify.com/show/25nnibWgC8gZOi325d1iC2"
   },
   "mary-jaharis-center": {
@@ -84,8 +84,8 @@
   "history-of-byzantium": {
     "name": "The History of Byzantium",
     "fullName": "The History of Byzantium",
-    "url": "https://open.spotify.com/show/2APexkhnuepwYbPhbrq3Mm",
-    "coverage": "Browse past episodes on Spotify. Posts from the podcast listeners Facebook Page are collected for editorial review."
+    "url": "https://ms.podbean.com/podcast-detail/dr8qc-2f281/The-History-of-Byzantium-Podcast",
+    "coverage": "Episodes and show notes from the Acast feed listed on Podbean, plus posts from the podcast listeners Facebook page."
   },
   "byzantine-painting": {
     "name": "@byzantinepainting",

@@ -14,6 +14,17 @@ from .transport import CollectionError
 
 AIEB = "https://aiebnet.gr/"
 SPBS = "https://www.byzantium.ac.uk/feed/"
+# The History of Byzantium is listed on Podbean but its publisher feeds it via Acast.
+PODCASTS = {
+    "byzantium-and-friends": (
+        "Byzantium & Friends", "https://feed.podbean.com/byzantiumandfriends/feed.xml",
+        "https://byzantiumandfriends.podbean.com/e/", "Anthony Kaldellis",
+    ),
+    "history-of-byzantium": (
+        "The History of Byzantium", "https://feeds.acast.com/public/shows/b53d3462-8bc8-46b5-875c-99d8b173ed52",
+        "https://shows.acast.com/thehistoryofbyzantium/episodes/", "Robin Pierson",
+    ),
+}
 SRSB = "https://srsb.ro/"
 DO_PAPERS = "https://www.dopapers.org/for-readers/current-issue"
 DO_MIRROR = "https://www.doaks.org/resources/publications/series/dopapers/for-readers/current-issue"
@@ -121,24 +132,49 @@ def spbs_rss(body, evidence=None):
         yield Entry("spbs", title, category, link, description, date(*published[:3]).isoformat())
 
 
-def podcast_rss(body):
+def podcast_minutes(duration):
+    # Podbean uses seconds. Acast uses M:SS or H:MM:SS.
+    if not re.fullmatch(r"\d{1,7}(?::[0-5]\d){0,2}", duration):
+        return 0
+    seconds = 0
+    for part in duration.split(":"):
+        seconds = seconds * 60 + int(part)
+    return round(seconds / 60) if seconds >= 60 else 0
+
+
+def podcast_rss(body, source="byzantium-and-friends", *, today=None, evidence=None):
+    name, _, prefix, host = PODCASTS[source]
     feed = feedparser.parse(body)
-    if feed.feed.get("title") != "Byzantium & Friends":
-        raise CollectionError("The Podbean feed no longer identifies itself as Byzantium & Friends.")
+    if feed.feed.get("title") != name:
+        raise CollectionError(f"Podcast feed does not identify itself as {name}.")
+    valid = False
     for item in feed.entries:
-        title = plain(BeautifulSoup(item.get("title", ""), "html.parser").get_text(" ", strip=True))
-        link = item.get("link", "")
+        # Keep the publisher's episode page. Never use an enclosure, share ID or show homepage.
+        link = item.get("link", "").split("#", 1)[0].split("?", 1)[0]
         published = item.get("published_parsed")
-        if not title or not published or urlsplit(link).hostname != "byzantiumandfriends.podbean.com":
+        if not published or not link.startswith(prefix) or not re.fullmatch(r"[^/\s\\]+/?", link[len(prefix):]):
             continue
-        summary = plain(BeautifulSoup(item.get("summary", ""), "html.parser").get_text(" ", strip=True))
-        guest = re.match(r"A conversation with ([^(.]{1,90}?)\s*(?:\(|\babout\b|\bon\b)", summary)
-        description = f"Anthony Kaldellis in conversation with {plain(guest[1])}." if guest else "Hosted by Anthony Kaldellis."
-        duration = item.get("itunes_duration", "")
-        if duration.isdecimal() and int(duration) >= 60:
-            description += f" {round(int(duration) / 60)} min."
-        yield Entry("byzantium-and-friends", title, "podcast", link, description,
-                    date(*published[:3]).isoformat())
+        title = text(BeautifulSoup(item.get("title", ""), "html.parser"))
+        if not title or len(title) > 400:
+            continue
+        day = date(*published[:3])
+        valid = True
+        # The News archive starts in December 2026. A quiet show is still a working feed.
+        if today and not date(2026, 12, 1) <= day <= today:
+            continue
+        parts = [item.get("summary", ""), *(p.get("value", "") for p in item.get("content", []))]
+        notes = text(BeautifulSoup(max(parts, key=len), "html.parser"))
+        notes = re.sub(r"\s*Hosted on Acast\.\s*See acast\.com/privacy for more information\.\s*$", "", notes)
+        if evidence is not None and notes:
+            evidence[canonical(link)] = notes[:6500]
+        guest = re.match(r"A conversation with ([^(.]{1,90}?)\s*(?:\(|\babout\b|\bon\b)", notes)
+        description = f"{host} in conversation with {plain(guest[1])}." if guest else f"Hosted by {host}."
+        minutes = podcast_minutes(item.get("itunes_duration", ""))
+        if minutes:
+            description += f" {minutes} min."
+        yield Entry(source, title, "podcast", link, description, day.isoformat())
+    if not valid:
+        raise CollectionError(f"No usable entries found in the {name} podcast feed.")
 
 
 def srsb_events(body):
@@ -603,6 +639,9 @@ def routes(today, evidence=None):
         ("doaks", "Current journal issue", (DO_PAPERS, DO_MIRROR, DO_ARCHIVE),
          partial(do_papers, evidence=evidence)),
         ("doaks", "Byzantine Greek catalog", DO_BOOKS, do_books),
+    ) + tuple(
+        (source, "Podcast RSS", details[1], partial(podcast_rss, source=source, today=today, evidence=evidence))
+        for source, details in PODCASTS.items()
     ) + tuple(
         (source, "Facebook RSS", partial(read_subscription, source),
          partial(facebook_rss, source=source, page=page, evidence=evidence))

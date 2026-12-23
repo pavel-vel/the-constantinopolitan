@@ -17,6 +17,7 @@ HOSTS = {
     "maryjahariscenter.org",
     "dopapers.org",
     "feed.podbean.com",
+    "feeds.acast.com",
     "www.dopapers.org",
     "www.doaks.org",
     "public.api.bsky.app",

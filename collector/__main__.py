@@ -23,8 +23,8 @@ def collect_channel(fetcher, channel, request, parse, stats=None):
             results = parse(body, stats=stats) if channel == "Facebook RSS" else parse(body)
             if channel.endswith(("volumes", "catalog")):
                 results = islice(results, 4)
-            # Facebook checks identity before filtering out pre-migration posts.
-            quiet_ok = channel in {"Facebook RSS", "East of Byzantium", "Center events"}
+            # Both feed parsers verify identity before filtering out older posts.
+            quiet_ok = channel in {"Podcast RSS", "Facebook RSS", "East of Byzantium", "Center events"}
             entries = list(results) if quiet_ok else checked(results, channel)
             if index and stats is not None:
                 stats["fallback"] = urlsplit(location).hostname
