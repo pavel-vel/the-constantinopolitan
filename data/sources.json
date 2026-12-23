@@ -11,6 +11,12 @@
     "url": "https://aiebnet.gr/",
     "coverage": "Congress announcements from the association’s homepage. Other newsletter items can be added by hand."
   },
+  "hidden-face-of-istanbul": {
+    "name": "The Hidden Face of Istanbul",
+    "fullName": "The Hidden Face of Istanbul",
+    "url": "https://www.facebook.com/thehiddenfaceofistanbul/",
+    "coverage": "Facebook posts about Istanbul’s history, monuments and archaeology."
+  },
   "spbs": {
     "name": "SPBS",
     "fullName": "Society for the Promotion of Byzantine Studies",
