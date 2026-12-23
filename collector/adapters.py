@@ -343,8 +343,8 @@ def facebook_link(item, page, page_id):
     page_path = rf"/(?:{re.escape(page)}|{re.escape(page_id)})"
     query = parse_qs(link.query, keep_blank_values=True)
     identity = re.fullmatch(r"(\d+)_([A-Za-z0-9]+)", item.get("id", ""))
-    if identity and identity[1] != page_id:
-        return None
+    # A provider GUID can use a separate Facebook ID namespace. The
+    # verified author path takes precedence for normal posts.
     if match := re.fullmatch(page_path + r"/posts/([A-Za-z0-9]+)", path, re.I):
         return f"{base}/{page}/posts/{match[1]}"
     if "id" in query and query["id"] not in ([page_id], [page]):
@@ -365,7 +365,7 @@ def facebook_link(item, page, page_id):
                  else f"{base}/{page}/videos/{match[2]}")
     elif re.fullmatch(r"/reel/\d+", path):
         media = base + path
-    if media and identity:
+    if media and identity and identity[1] == page_id:
         return f"{base}/{page}/posts/{identity[2]}"
     return media
 

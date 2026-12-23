@@ -66,6 +66,11 @@ def main():
         except (CollectionError, ValueError, TypeError, KeyError, AttributeError,
                 IndexError, OverflowError, HTTPException, OSError) as exc:
             error = exc
+            # Public listing URLs are configured in code, unlike feed URLs.
+            if isinstance(exc, CollectionError) and not callable(request):
+                logging.warning("%s: %s", key, exc)
+            else:
+                logging.warning("%s: %s", key, type(exc).__name__)
             failures += 1
         row = rows[key] = health.result(stats, found, datetime.now(timezone.utc), error)
         if row.get("snapshot"):
