@@ -8,6 +8,7 @@ import feedparser
 from bs4 import BeautifulSoup
 
 from .archive import Entry, canonical, plain
+from .fetchrss import read_subscription
 from .transport import CollectionError
 
 
@@ -323,16 +324,26 @@ def bluesky(body, actor, source):
 
 
 FACEBOOK_FEEDS = (
-    ("byzantine-legacy", "byzants", "f9eJMwbehZgYhpu3"),
-    ("byzantine-time-traveller", "ByzantineTimeTraveller", "RFRtfwz2cPsn98dJ"),
-    ("spbs", "TheByzantineSociety", "x84qJ97fd4bXo2JD"),
-    ("history-of-byzantium", "100064404620975", "UupD5ORA78qDpewh"),
+    ("byzantine-legacy", "byzants"),
+    ("byzantine-time-traveller", "ByzantineTimeTraveller"),
+    ("spbs", "TheByzantineSociety"),
+    ("history-of-byzantium", "100064404620975"),
+    ("hidden-face-of-istanbul", "thehiddenfaceofistanbul"),
 )
 
 
-def facebook_rss(body, source, page, evidence=None):
-    post_path = re.compile(rf"/{re.escape(page)}/posts/[A-Za-z0-9]+/?", re.I)
+def facebook_rss(subscription, source, page, evidence=None):
+    body, page_id = subscription
+    # Feed providers use different IDs for the same posts. Don't re-queue
+    # anything from before the last successful RSS.app collection (UTC).
+    since = (2026, 12, 1, 0, 0, 0) if source == "hidden-face-of-istanbul" else (2026, 12, 22, 16, 20, 0)
+    post_path = re.compile(rf"/(?:{re.escape(page)}|{re.escape(page_id)})/posts/([A-Za-z0-9]+)/?", re.I)
     feed = feedparser.parse(body)
+    origin = urlsplit(feed.feed.get("link", ""))
+    if (origin.scheme != "https" or origin.netloc not in {"facebook.com", "www.facebook.com", "m.facebook.com"}
+            or origin.path.strip("/").casefold() not in {page.casefold(), page_id}):
+        raise CollectionError("The Facebook feed belongs to a different page.")
+    valid = False
     for item in feed.entries:
         link = urlsplit(item.get("link", ""))
         published = item.get("published_parsed")
@@ -340,23 +351,38 @@ def facebook_rss(body, source, page, evidence=None):
                 or link.netloc not in {"facebook.com", "m.facebook.com", "www.facebook.com"}
                 or not published):
             continue
-        if post_path.fullmatch(link.path):
-            url = f"https://www.facebook.com{link.path.rstrip('/')}"
-        elif page.isdecimal() and link.path == "/permalink.php":
+        if match := post_path.fullmatch(link.path):
+            post_id = match.group(1)
+        elif link.path in {"/permalink.php", "/story.php"}:
             query = parse_qs(link.query)
             post_ids = query.get("story_fbid", [])
-            if query.get("id") != [page] or len(post_ids) != 1 or not re.fullmatch(r"[A-Za-z0-9]+", post_ids[0]):
+            if (query.get("id") not in ([page_id], [page]) or len(post_ids) != 1
+                    or not re.fullmatch(r"[A-Za-z0-9]+", post_ids[0])):
                 continue
-            url = "https://www.facebook.com/permalink.php?" + urlencode({"id": page, "story_fbid": post_ids[0]})
+            post_id = post_ids[0]
         else:
             continue
+        url = f"https://www.facebook.com/{page}/posts/{post_id}"
         title = text(BeautifulSoup(item.get("title", ""), "html.parser"))
+        # Only the author's caption belongs in the evidence and headline.
+        summary = BeautifulSoup(item.get("summary", ""), "html.parser")
+        for credit in summary.select('span:has(a[href^="https://fetchrss.com/feedLink"])'):
+            credit.decompose()
+        caption = text(summary)
+        if re.fullmatch(r"(?:Photos?|Videos?) from .+['’]s post", title, re.I) or not title:
+            title = re.split(r"\s+#\w", caption, maxsplit=1)[0].strip()
         if not title:
             continue
+        valid = True
+        if published[:6] < since:
+            continue
         category = category_for(title) if source == "spbs" else "announcement"
-        remember_feed_text(evidence, url, item)
+        if evidence is not None and caption:
+            evidence[canonical(url)] = caption[:6500]
         yield Entry(source, title[:400], category, url,
                     "Original Facebook post.", date(*published[:3]).isoformat())
+    if not valid:
+        raise CollectionError("No matching Facebook posts. Check the subscription and page ID.")
 
 
 OXFORD = "https://oxfordbyzantinesociety.wordpress.com/feed/"
@@ -424,7 +450,7 @@ def routes(today, evidence=None):
          partial(do_papers, evidence=evidence)),
         ("doaks", "Byzantine Greek catalog", DO_BOOKS, do_books),
     ) + tuple(
-        (source, "Facebook RSS", f"https://rss.app/feeds/{feed_id}.xml?date={today.isoformat()}",
+        (source, "Facebook RSS", partial(read_subscription, source),
          partial(facebook_rss, source=source, page=page, evidence=evidence))
-        for source, page, feed_id in FACEBOOK_FEEDS
+        for source, page in FACEBOOK_FEEDS
     )

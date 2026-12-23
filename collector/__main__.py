@@ -21,7 +21,8 @@ def collect_channel(fetcher, channel, request, parse):
             results = parse(body)
             if channel.endswith(("volumes", "catalog")):
                 results = islice(results, 4)
-            entries = checked(results, channel)
+            # Facebook checks identity before filtering out pre-migration posts.
+            entries = list(results) if channel == "Facebook RSS" else checked(results, channel)
             if index:
                 logging.info("%s: recovered from %s", channel, urlsplit(location).hostname)
             return entries

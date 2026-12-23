@@ -130,10 +130,10 @@ class NewsEditorTests(unittest.TestCase):
             return tuple(route for route in real_routes(today, evidence) if route[0] == "spbs" and route[1] == "Facebook RSS")
 
         real_routes = collect.routes
-        xml = f"""<rss version="2.0"><channel><item>
+        xml = f"""<rss version="2.0"><channel><link>https://www.facebook.com/TheByzantineSociety</link><item>
             <title>New exhibition</title><link>https://m.facebook.com/TheByzantineSociety/posts/1234</link>
             <description><![CDATA[<p>{TEXT}</p>]]></description>
-            <pubDate>Sun, 20 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>""".encode()
+            <pubDate>Wed, 23 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>""".encode()
         with tempfile.TemporaryDirectory() as directory:
             data = Path(directory)
             write_json(data / "archive.json", {"items": []})
@@ -142,7 +142,7 @@ class NewsEditorTests(unittest.TestCase):
             env = {"OPENAI_NEWS_ENABLED": "true", "NEWS_EVIDENCE_FILE": str(data / "temp.json")}
             with (patch.dict(os.environ, env, clear=True), patch("sys.argv", ["collector"]),
                   patch.multiple(collect, DATA=data, routes=facebook_only),
-                  patch.object(collect.Fetcher, "get", return_value=xml),
+                  patch("collector.adapters.read_subscription", return_value=(xml, "123456789")),
                   patch.object(news, "request_draft", return_value=response()) as api):
                 self.assertEqual(collect.main(), 0)
                 api.assert_not_called()

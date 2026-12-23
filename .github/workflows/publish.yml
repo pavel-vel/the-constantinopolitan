@@ -72,6 +72,7 @@ jobs:
         env:
           OPENAI_NEWS_ENABLED: ${{ inputs.send_collection_receipt && vars.OPENAI_NEWS_ENABLED }}
           NEWS_EVIDENCE_FILE: ${{ runner.temp }}/news-evidence.json
+          FETCHRSS_FEEDS: ${{ secrets.FETCHRSS_FEEDS }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
         run: |
           python -m collector

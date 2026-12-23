@@ -18,7 +18,6 @@ HOSTS = {
     "www.dopapers.org",
     "www.doaks.org",
     "public.api.bsky.app",
-    "rss.app",
     "srsb.ro",
     "www.byzantium.ac.uk",
     "byzantium.ac.uk",

@@ -38,15 +38,19 @@ Edit `data/artwork.json` to change the Instagram selection. The preview chooses 
 | Source | Collection channels |
 | --- | --- |
 | AIEB | Congress announcements on the association’s homepage. The Mailchimp archive disallows general crawlers. |
-| SPBS | Society news RSS and announcements from its public Bluesky feed. |
+| SPBS | Society news RSS and public Facebook announcements for review. |
 | SRSB | The society’s events, journal, and supplement listings. Its RSS feed was empty during the audit. |
 | Dumbarton Oaks | Current issue of *Dumbarton Oaks Papers*, Byzantine Greek titles in the Medieval Library catalog, and selected announcements from its public Bluesky feed. |
 | Mary Jaharis Center | Links to its blog, events and news via the Center’s public Bluesky feed. Selected posts on its website can also be added by hand. |
-| The Byzantine Legacy | Original Bluesky posts, with Facebook as the preferred directory link. Facebook-only posts can be added by hand. |
-| Byzantine Time Traveller | Editorial records for the creator’s own product announcements and verified Spotify episode links. The History of Byzantium remains a directory recommendation. |
+| The Byzantine Legacy | Public Facebook posts for review. |
+| Byzantine Time Traveller | Public Facebook posts for editorial selection. Only the creator’s own product announcements are eligible. |
+| The History of Byzantium | Public Facebook posts for review. Spotify episodes are selected by hand. |
+| The Hidden Face of Istanbul | Public Facebook posts about the history, monuments and archaeology of Istanbul. |
 | Byzantine Painting | Curate original Instagram post links for News or the Magazine when a post can be verified. |
 
-For an announcement shared exclusively on Facebook or in a newsletter, add an editorial record to `data/manual.json`. Use the organizing institution’s public URL when available, or link directly to the public announcement. Use a short description in your own words. Here is an example of a record shape.
+Facebook subscriptions use FetchRSS. The collection step reads the GitHub Actions secret `FETCHRSS_FEEDS`, a JSON object keyed by source slug. Each value has a private `url` (the HTTPS .rss subscription) and a string `page_id` (the numeric author path from a verified Facebook post). Leave the option to replace post URLs with external links off. Unconfigured or unrecognised pages log a channel warning and do not prevent other sources from running. On the free plan, a week without requests can delete a feed. Recreate it in My Feeds and replace its entry in the secret. Never commit the subscription URLs.
+
+For a missing announcement on Facebook or in a newsletter, add an editorial record to `data/manual.json`. Use the organizing institution’s public URL when available, or link directly to the public announcement. Use a short description in your own words. Here is an example of a record shape.
 
 ```json
 {
