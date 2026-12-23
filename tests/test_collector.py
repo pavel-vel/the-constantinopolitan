@@ -55,6 +55,24 @@ class AdapterTests(unittest.TestCase):
                          ("lecture", "https://www.byzantium.ac.uk/lecture/"))
 
 
+    def test_only_jaharis_uses_bluesky_and_only_for_first_party_links(self):
+        from collector.adapters import routes, JAHARIS_ACTOR
+        from datetime import date
+        evidence = {}
+        route, = (r for r in routes(date.today(), evidence) if "public.api.bsky.app" in str(r[2]))
+        self.assertEqual(route[0], "mary-jaharis-center")
+        url = "https://maryjahariscenter.org/blog/example"
+        def post(link, actor=JAHARIS_ACTOR):
+            return {"post": {"author": {"handle": actor}, "uri": "at://example/post/1",
+                             "record": {"text": "The original public caption", "createdAt": "2026-12-17T12:00:00Z",
+                                        "facets": [{"features": [{"uri": link}]}]}}}
+        feed = [post(url + "?utm_source=bluesky"), post(url, "other.test"),
+                post(url.replace(".org", ".org.example")), post(url.replace("blog", "admin")),
+                {**post(url), "reason": {"type": "repost"}}]
+        item, = route[3](json.dumps({"feed": feed}))
+        self.assertEqual(item.url, url)
+        self.assertEqual(evidence, {url: "The original public caption"})
+
     def test_jaharis_collects_center_links_and_skips_unrelated_domains(self):
         actor = "mjcbac.bsky.social"
         def post(url):

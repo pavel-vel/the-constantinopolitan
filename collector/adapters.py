@@ -266,7 +266,10 @@ def bluesky_url(actor):
     })
 
 
-def bluesky(body, actor, source):
+JAHARIS_ACTOR = "mjcbac.bsky.social"
+
+
+def bluesky(body, actor, source, evidence=None):
     payload = json.loads(body)
     posts = payload.get("feed")
     if not isinstance(posts, list) or not posts:
@@ -304,12 +307,19 @@ def bluesky(body, actor, source):
                                 "Byzantine Studies event shared by Dumbarton Oaks on Bluesky.", published)
 
         elif source == "mary-jaharis-center":
-            parts = urlsplit(external_url)
-            if (parts.scheme != "https"
-                    or parts.hostname not in {"maryjahariscenter.org", "www.maryjahariscenter.org"}
-                    or not parts.path.startswith(("/blog/", "/events/", "/news/"))):
+            # Discover through the Center's account. Only deliver its own articles.
+            links = [external_url] + [feature.get("uri", "") for facet in record.get("facets", [])
+                                      for feature in facet.get("features", [])]
+            official = next((url for url in links if isinstance(url, str) and re.fullmatch(
+                r"https://(?:www[.])?maryjahariscenter[.]org/(?:blog|events|news)/[A-Za-z0-9_-]+/?(?:[?][^#\s]*)?",
+                url)), None)
+            if not official:
                 continue
-            title = plain(external.get("title", "").split(" | Mary Jaharis Center")[0]) or subject
+            label = external.get("title", "") if official == external_url else ""
+            title = plain(label.split(" | Mary Jaharis Center")[0]) or subject
+            external_url = canonical(official)
+            if evidence is not None:
+                evidence[external_url] = plain(content + " " + (external.get("description") or ""))[:6500]
             category = category_for(title, subject)
             if subject.lower().startswith(("call for contributors:", "call for participants:")):
                 category = "call"
@@ -579,6 +589,8 @@ def routes(today, evidence=None):
         ("bogazici-byzantine-studies", "Recent and upcoming events", BOGAZICI, partial(bogazici_events, today=today)),
         ("mainz-sciencecampus-byzantium", "News listings", MAINZ, mainz_news),
         ("aieb", "Congress announcements", AIEB, aieb_home),
+        ("mary-jaharis-center", "Official notices via Bluesky", bluesky_url(JAHARIS_ACTOR),
+         partial(bluesky, actor=JAHARIS_ACTOR, source="mary-jaharis-center", evidence=evidence)),
         ("mary-jaharis-center", "East of Byzantium", EAST, partial(east_events, today=today, evidence=evidence)),
         ("mary-jaharis-center", "Center events", JAHARIS, partial(jaharis_events, today=today, evidence=evidence)),
         ("spbs", "News RSS", SPBS, partial(spbs_rss, evidence=evidence)),

@@ -41,7 +41,7 @@ Edit `data/artwork.json` to change the Instagram selection. The preview chooses 
 | SPBS | Society news RSS and public Facebook announcements for review. |
 | SRSB | The society’s events, journal, and supplement listings. Its RSS feed was empty during the audit. |
 | Dumbarton Oaks | Current issue of *Dumbarton Oaks Papers*, Byzantine Greek titles in the Medieval Library catalog, and public Facebook posts from @doaksDC. |
-| Mary Jaharis Center | Center events when accessible, plus independent checks of the East of Byzantium partner series. The partner listing covers only joint events. |
+| Mary Jaharis Center | The Center’s own site links shared by @mjcbac.bsky.social, plus direct event checks and the East of Byzantium partner series. Only this account is polled on Bluesky. |
 | Oxford Byzantine Society | Weekly Byzness bulletin. New issues with recognizable headings yield individual notices. |
 | Boğaziçi University | Recent and upcoming Byzantine Studies events. |
 | Leibniz ScienceCampus Mainz | News listings for Byzantine Studies. |
