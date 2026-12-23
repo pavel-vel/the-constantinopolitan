@@ -1,20 +1,16 @@
 name: Collect and publish
 
+run-name: News · ${{ inputs.mode || 'check' }}
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
-      site_only:
-        description: Rebuild approved content without collection, messages or notifications
-        type: boolean
-        default: false
+      mode:
+        type: choice
+        description: Clock is for Google Scheduler. Manual publish only updates the approved archive.
+        options: [check, collect, publish, clock]
+        default: check
       test_slack_delivery:
         description: Test Slack delivery only
-        type: boolean
-        default: false
-      send_collection_receipt:
-        description: Send the real collection result to Slack
         type: boolean
         default: false
 
@@ -44,10 +40,9 @@ jobs:
     environment: review-store
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    outputs:
-      archive_sha: ${{ steps.archive.outputs.sha }}
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -67,61 +62,40 @@ jobs:
         run: |
           python -m collector.review_export
           git diff --quiet -- data/slack-review.json || { echo "::error::Approval export out of sync. Reconcile from private history before publishing."; exit 1; }
-      - name: Collect source updates
-        if: ${{ !inputs.site_only }}
+      - name: Resolve Sofia slot from dispatch time
+        id: clock
         env:
-          OPENAI_NEWS_ENABLED: ${{ inputs.send_collection_receipt && vars.OPENAI_NEWS_ENABLED }}
+          GH_TOKEN: ${{ github.token }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          set -euo pipefail
+          CREATED=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          CREATED="$CREATED" python -m collector.clock | tee -a "$GITHUB_OUTPUT"
+      - name: Collect source updates
+        if: steps.clock.outputs.mode == 'collect'
+        env:
+          OPENAI_NEWS_ENABLED: ${{ vars.OPENAI_NEWS_ENABLED }}
           NEWS_EVIDENCE_FILE: ${{ runner.temp }}/news-evidence.json
           FETCHRSS_FEEDS: ${{ secrets.FETCHRSS_FEEDS }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
-        run: |
-          python -m collector
-          echo "NEWS_COLLECTION_CHECKED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
-      - name: Apply individual Slack decisions
-        if: ${{ !inputs.site_only }}
+        run: python -m collector
+      - name: Stage discoveries privately or apply individual Slack decisions
+        if: steps.clock.outputs.mode != 'check'
         env:
+          MODE: ${{ steps.clock.outputs.mode }}
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
           SLACK_EDITOR_USER_ID: ${{ vars.SLACK_EDITOR_USER_ID }}
-        run: python -m collector.slack_review review
-      - name: Reserve browser notification
-        if: vars.PUBLIC_ONESIGNAL_APP_ID != '' && !inputs.site_only
-        run: python -m collector.push reserve
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: site/package-lock.json
-      - name: Read Newsfeed follower count
-        id: followers
-        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
-        env:
-          PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
-          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
         run: |
-          if count=$(python -m collector.push count); then
-            echo "count=$count" >> "$GITHUB_OUTPUT"
+          if [ "$MODE" = collect ]; then
+            python -m collector.slack_review stage
+            git restore -- data/archive.json
           else
-            echo "::warning::Newsfeed follower count unavailable"
+            python -m collector.slack_review review
           fi
-      - name: Build Astro site
-        working-directory: site
-        env:
-          ASTRO_TELEMETRY_DISABLED: "1"
-          NEWSFEED_FOLLOWER_COUNT: ${{ steps.followers.outputs.count }}
-          NEWSLETTER_SIGNUP_URL: ${{ vars.NEWSLETTER_SIGNUP_URL }}
-          PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
-          ON_THIS_DAY_CALENDAR_ID: ${{ vars.ON_THIS_DAY_CALENDAR_ID }}
-          GOOGLE_CALENDAR_API_KEY: ${{ secrets.GOOGLE_CALENDAR_API_KEY }}
-          CLOUDFLARE_WEB_ANALYTICS_BEACON: ${{ vars.CLOUDFLARE_WEB_ANALYTICS_BEACON }}
-          CLOUDFLARE_ANALYTICS_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ANALYTICS_ACCOUNT_ID }}
-          CLOUDFLARE_ANALYTICS_SITE_TAG: ${{ vars.CLOUDFLARE_ANALYTICS_SITE_TAG }}
-          CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
-        run: |
-          npm ci --ignore-scripts
-          npm run build
       - name: Draft new stories and post links and decisions to Slack
-        if: github.event_name == 'workflow_dispatch' && inputs.send_collection_receipt && !inputs.site_only
+        id: delivery
+        if: steps.clock.outputs.mode == 'collect'
         continue-on-error: true
         env:
           OPENAI_NEWS_ENABLED: ${{ vars.OPENAI_NEWS_ENABLED }}
@@ -131,56 +105,52 @@ jobs:
           SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
           SLACK_EDITOR_USER_ID: ${{ vars.SLACK_EDITOR_USER_ID }}
         run: python -m collector.slack_review notify --receipt
+      - name: Acknowledge decisions without collecting or drafting
+        id: decisions
+        if: steps.clock.outputs.mode == 'publish'
+        continue-on-error: true
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+          SLACK_EDITOR_USER_ID: ${{ vars.SLACK_EDITOR_USER_ID }}
+        run: python -m collector.slack_review decisions
       - name: Export only approved references for News and Events
-        if: ${{ !inputs.site_only }}
+        if: steps.clock.outputs.mode == 'publish'
         run: python -m collector.review_export
+      - name: Record the edition and rolling Web Analytics count
+        if: steps.clock.outputs.mode != 'collect'
+        env:
+          NEWS_SLOT: ${{ steps.clock.outputs.slot }}
+          CLOUDFLARE_ANALYTICS_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ANALYTICS_ACCOUNT_ID }}
+          CLOUDFLARE_ANALYTICS_SITE_TAG: ${{ vars.CLOUDFLARE_ANALYTICS_SITE_TAG }}
+          CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
+        run: |
+          if [ -n "$NEWS_SLOT" ]; then python -m collector.push reserve
+          else python -m collector.push visits
+          fi
       - name: Save review history privately before publishing
-        if: ${{ !inputs.site_only }}
+        if: steps.clock.outputs.mode != 'check'
         env:
           REVIEW_STORE_KEY: ${{ secrets.REVIEW_STORE_KEY }}
         run: bash .github/reviews.sh save
-      - name: Persist the archive
-        id: archive
+      - name: Commit the approved edition and mark this sweep ready
+        if: steps.clock.outputs.mode == 'publish'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if ! git diff --quiet -- data/archive.json data/news-copy.json data/push-batches.json data/slack-review.json; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add data/archive.json data/news-copy.json data/push-batches.json data/slack-review.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/archive.json data/news-copy.json data/news-window.json data/slack-review.json
+          if ! git diff --cached --quiet; then
             git commit -m "Update The Constantinopolitan archive"
             git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:main
           fi
-          git rev-parse HEAD | sed 's/^/sha=/' >> "$GITHUB_OUTPUT"
-      - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b # v4
-        with:
-          path: site/dist
-
-  deploy:
-    needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publication.outputs.page_url }}
-    steps:
-      - name: Publish to GitHub Pages
-        id: publication
-        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-        if: vars.PUBLIC_ONESIGNAL_APP_ID != ''
-        with:
-          ref: ${{ needs.build.outputs.archive_sha }}
-          persist-credentials: false
-      - name: Send browser notification
-        if: vars.PUBLIC_ONESIGNAL_APP_ID != '' && !inputs.site_only
+      - name: Send one daily digest after verifying production
+        if: inputs.mode == 'clock' && endsWith(steps.clock.outputs.slot, 'T18:30')
         env:
           PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
-          PUBLISHED_SITE_URL: ${{ steps.publication.outputs.page_url }}
         run: python -m collector.push send
+      - name: Report incomplete Slack delivery after preserving receipts
+        if: steps.delivery.outcome == 'failure' || steps.decisions.outcome == 'failure'
+        run: exit 1

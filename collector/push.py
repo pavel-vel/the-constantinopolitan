@@ -1,53 +1,78 @@
-"""Reserve and send one browser alert for a batch of newly collected links."""
-
+"""Publish the evening digest only after the production reader confirms the release."""
 import argparse
 import json
 import os
 import subprocess
-from datetime import datetime, timezone
+import time
+from datetime import datetime, timedelta, timezone
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode, urljoin, urlsplit
+from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 from .archive import DATA, read_json, write_json
 
-BATCHES = DATA / "push-batches.json"
+WINDOW = DATA / "news-window.json"
 API = "https://api.onesignal.com/notifications"
-DAILY_LIMIT = 2
+SITE = "https://theconstantinopolitan.com"
+SOFIA = ZoneInfo("Europe/Sofia")
 
 
-def reserve(batches, old_items, new_items, day, run_id):
-    if any(batch["run"] == run_id for batch in batches):
-        return batches
-    if sum(batch["day"] == day for batch in batches) >= DAILY_LIMIT:
-        return batches
-    old_ids = {item["id"] for item in old_items}
-    ids = []
-    for item in new_items:
-        if item["id"] in old_ids or (item["published"] or item["first_seen"]) < "2026":
-            continue
-        host = urlsplit(item.get("url", "")).hostname or ""
-        if host in {"bsky.app", "bsky.social"} or host.endswith((".bsky.app", ".bsky.social")):
-            continue
-        ids.append(item["id"])
-    if not ids:
-        return batches
-    return [*batches, {"id": str(uuid4()), "day": day, "run": run_id, "items": ids}]
+def window(previous, slot, before, approved):
+    # A single stored UUID covers both windows, retries and reruns on the same Sofia day.
+    same_day = previous.get("slot", "")[:10] == slot[:10]
+    carry = set(previous["items"]) if same_day else set()
+    return {"slot": slot, "id": previous["id"] if same_day else str(uuid4()),
+            "items": sorted((carry | (set(approved) - set(before))) & set(approved))}
+
+
+def visits():
+    # Aggregate only. A reporting outage must never hold up publication.
+    if not os.getenv("CLOUDFLARE_ANALYTICS_API_TOKEN"):
+        return None
+    until = datetime.now(timezone.utc).replace(microsecond=0)
+    query = """query Visits($account: String!, $site: String!, $since: Time!, $until: Time!) {
+      viewer { accounts(filter: {accountTag: $account}) {
+        groups: rumPageloadEventsAdaptiveGroups(
+          filter: {siteTag: $site, datetime_geq: $since, datetime_lt: $until}
+          limit: 1) { sum { visits } }
+      } }
+    }"""
+    try:
+        variables = {"account": os.environ["CLOUDFLARE_ANALYTICS_ACCOUNT_ID"],
+                     "site": os.environ["CLOUDFLARE_ANALYTICS_SITE_TAG"],
+                     "since": (until - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                     "until": until.strftime("%Y-%m-%dT%H:%M:%SZ")}
+        req = Request("https://api.cloudflare.com/client/v4/graphql",
+                      data=json.dumps({"query": query, "variables": variables}).encode(),
+                      headers={"Authorization": "Bearer " + os.environ["CLOUDFLARE_ANALYTICS_API_TOKEN"],
+                               "Content-Type": "application/json"})
+        with urlopen(req, timeout=8) as response:
+            result = json.load(response)
+        groups = result["data"]["viewer"]["accounts"][0]["groups"]
+        value = groups[0]["sum"]["visits"] if groups else 0
+        if not result.get("errors") and type(value) is int and value >= 0:
+            return value
+    except (OSError, KeyError, ValueError, TypeError, IndexError):
+        pass
+    print("::warning::Cloudflare rolling visit count unavailable.")
+    return None
 
 
 def send(batch, app_id, api_key, site_url):
     count = len(batch["items"])
-    label = "link" if count == 1 else "links"
+    label = "story" if count == 1 else "stories"
     url = urljoin(site_url.rstrip("/") + "/", "magazine/news/")
     payload = {
         "app_id": app_id,
-        "included_segments": ["Subscribed Users"],
+        "filters": [{"field": "tag", "key": "production_news", "relation": "=", "value": "daily"}],
+        "ttl": 14400,
         "target_channel": "push",
         "isAnyWeb": True,
         "headings": {"en": "The Constantinopolitan"},
         "contents": {"en": f"{count} new {label} in News"},
-        "url": f"{url}?{urlencode({'update': batch['id']})}",
+        "url": url,
         "idempotency_key": batch["id"],
     }
     request = Request(API, data=json.dumps(payload).encode(), headers={
@@ -62,7 +87,10 @@ def send(batch, app_id, api_key, site_url):
     except (URLError, TimeoutError, ValueError):
         raise SystemExit(f"Browser notification {batch['id']} could not be confirmed.") from None
     if not result.get("id"):
-        print(f"OneSignal returned no notification ID for batch {batch['id']}.")
+        if "not subscribed" in str(result.get("errors", "")).lower() or result.get("recipients") == 0:
+            print("No subscribed production browsers.")
+        else:
+            raise SystemExit("OneSignal did not confirm the digest.")
     else:
         print(f"OneSignal accepted browser notification for batch {batch['id']}.")
 
@@ -78,40 +106,44 @@ def follower_count(app_id, api_key):
         raise ValueError("Invalid browser subscription count")
     return count
 
+def digest(batch, now, fetch=urlopen, sleep=time.sleep):
+    if batch["slot"] != now.strftime("%Y-%m-%dT18:30") or now.hour != 18 or now.minute < 30:
+        return None
+    if not batch["items"]:
+        return None
+    for _ in range(32):
+        try:
+            with fetch(SITE + "/api/news.json", timeout=10) as response:
+                if response.headers.get("X-News-Window") == batch["slot"]:
+                    visible = {row["id"] for row in json.load(response)}
+                    ids = sorted(set(batch["items"]) & visible)
+                    return {**batch, "items": ids} if ids else None
+        except (OSError, ValueError, KeyError):
+            pass
+        sleep(8)
+    raise SystemExit("No confirmed evening release on production. Digest withheld.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["reserve", "send", "count"])
+    parser.add_argument("action", choices=["reserve", "send", "count", "visits"])
     args = parser.parse_args()
-    if args.action == "count":
-        try:
-            print(follower_count(os.environ["PUBLIC_ONESIGNAL_APP_ID"], os.environ["ONESIGNAL_REST_API_KEY"]))
-        except (URLError, TimeoutError, ValueError, KeyError):
-            raise SystemExit("OneSignal follower count is unavailable.") from None
-        return
-
-    batches = read_json(BATCHES)
-    run_id = os.environ["GITHUB_RUN_ID"]
-    if args.action == "reserve":
-        old_items = json.loads(subprocess.check_output(
-            ["git", "show", "HEAD:data/archive.json"], text=True
-        ))["items"]
-        new_items = read_json(DATA / "archive.json")["items"]
-        day = datetime.now(timezone.utc).date().isoformat()
-        write_json(BATCHES, reserve(batches, old_items, new_items, day, run_id))
-        return
-
-    day = datetime.now(timezone.utc).date().isoformat()
-    pending = [batch for batch in batches if batch["run"] == run_id and batch["day"] == day]
-    if not pending:
-        return
-
-    app_id = os.environ["PUBLIC_ONESIGNAL_APP_ID"]
-    api_key = os.environ["ONESIGNAL_REST_API_KEY"]
-    site_url = os.environ["PUBLISHED_SITE_URL"]
-    if not (app_id and api_key and site_url):
-        raise SystemExit("Browser notification settings are incomplete.")
-    for batch in pending:
-        send(batch, app_id, api_key, site_url)
+    if args.action == "visits":
+        print(visits())
+    elif args.action == "count":
+        print(follower_count(os.environ["PUBLIC_ONESIGNAL_APP_ID"], os.environ["ONESIGNAL_REST_API_KEY"]))
+    elif args.action == "reserve":
+        before = json.loads(subprocess.check_output(["git", "show", "HEAD:data/slack-review.json"]))
+        previous = read_json(WINDOW) if WINDOW.exists() else {}
+        batch = window(previous, os.environ["NEWS_SLOT"], before, read_json(DATA / "slack-review.json"))
+        batch["visits"] = visits()
+        write_json(WINDOW, batch)
+    else:
+        batch = digest(read_json(WINDOW), datetime.now(SOFIA))
+        if batch and datetime.now(SOFIA).hour == 18:
+            send(batch, os.environ["PUBLIC_ONESIGNAL_APP_ID"], os.environ["ONESIGNAL_REST_API_KEY"], SITE)
+        else:
+            print("No new public stories eligible for a digest.")
 
 
 if __name__ == "__main__":

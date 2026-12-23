@@ -2,7 +2,7 @@
 
 *All things Byzantine, in one place.*
 
-The Constantinopolitan brings together lectures, conferences, calls for papers, publications, and other announcements in Byzantine Studies. The static Astro magazine demo is hosted on [GitHub Pages](https://pavel-vel.github.io/the-constantinopolitan/magazine/).
+The Constantinopolitan brings together lectures, conferences, calls for papers, publications, and other announcements in Byzantine Studies. [Read the magazine](https://theconstantinopolitan.com/magazine/). This repository collects and reviews News for the production site.
 
 ## Run locally
 
@@ -25,7 +25,7 @@ npm run dev
 npm run build
 ```
 
-Astro serves the project under `/the-constantinopolitan/` locally and on GitHub Pages.
+Astro serves the project under `/the-constantinopolitan/` for the legacy local demo.
 
 ## Dark preview
 
@@ -71,10 +71,11 @@ The source keys live in `data/sources.json`. Use `lecture`, `conference`, `publi
 - Python fetches allowlisted HTTPS origins with the `ByzNews` user agent. It checks each origin’s `robots.txt`, honors crawl delays, and checks redirect destinations. An unavailable robots file caused by a server or connection error skips the channel for that run.
 - Each channel in `collector/adapters.py` returns the same `Entry` fields. The archive merges canonical URLs and matching dated titles, preserves existing records after source failures, and strips common tracking parameters. Metadata includes the first date a record was collected when its original date is unavailable.
 - To add a source, register its origin in `collector/transport.py`, add its metadata to `data/sources.json`, and add a route and parser in `collector/adapters.py`. Include a small offline parsing fixture or test. Check the source policies before enabling automated collection.
-- GitHub Actions runs on pushes to `main` and workflow dispatches from Cloud Scheduler or a maintainer. The job tests collection, refreshes the archive, builds Astro, and publishes to Pages. It commits the archive only when its content changes. The workflow uses GitHub’s automatically issued credentials.
-- In GitHub, look under **Actions → Collect and publish** for per-channel item counts and warnings. An empty parse for a normally populated website is reported as a channel failure. A Bluesky feed with accessible posts can legitimately yield no relevant announcements. Use `python -m collector --dry-run --strict` for a live check, and run the workflow manually to recover a delayed or skipped collection.
+- Google Cloud Scheduler dispatches **Collect and publish** in Europe/Sofia. The half-hour job runs at 09:30 and 18:30 and the hour job at 10:00 and 18:00. The workflow uses the dispatch time to select the phase.
+- At 09:30 and 18:00, collection sends new drafts to Slack and saves the queue privately. At 10:00 and 18:30, publication reads decisions and commits only approved stories. Undecided items wait for a later sweep. The private importer waits for the matching edition before updating the CMS, production News and Events.
+- At 18:30 the digest combines both windows and includes only stories confirmed live. No new stories means no alert. Retries reuse one daily OneSignal identifier. Readers opt in on the production News page.
+- Dispatch **check** for offline tests, private history validation and an aggregate analytics read. **Collect** sends real proposals. Manual **publish** updates the approved archive without a push. Run the private CMS import manually for immediate delivery. Code pushes do not publish.
 
-Google Cloud Scheduler triggers collection at 10:42 and 18:19 in Europe/Sofia. In Cloud Scheduler, check the last attempt for the midday or evening job. In GitHub Actions, a scheduled dispatch runs Collect and publish with **Send the real collection result to Slack** enabled. The Slack receipt includes the result even when zero links were found.
 
 ## News stories
 
@@ -101,9 +102,9 @@ For a local preview, run `python -m collector.news_editor 4e0a9748908c6d6e7faa` 
 
 ## News browser alerts
 
-Configure a dedicated OneSignal Web Push app using Custom Code and the GitHub Pages origin. Set the repository Actions variable `PUBLIC_ONESIGNAL_APP_ID` and the Actions secret `ONESIGNAL_REST_API_KEY`. The app ID is public. Keep the REST key in Actions secrets. Deploy once to serve the worker at `/the-constantinopolitan/push/OneSignalSDKWorker.js`, then opt in from News on the deployed site. The preview shows the opt-in copy without requesting a browser permission when the app ID is absent.
+Use OneSignal Custom Code on the production origin. The public identifier is in the reader build and the Actions variable PUBLIC_ONESIGNAL_APP_ID. Keep ONESIGNAL_REST_API_KEY in Actions secrets. The site serves /push/OneSignalSDKWorker.js. Follow News tags opted-in browsers for the daily digest. Legacy preview subscriptions are excluded.
 
-GitHub Actions reserves at most two alert batches per UTC day. Each run compares archive IDs before and after collection, so unchanged records and empty runs produce no alert. Alerts are sent only after Pages publishes the matching archive. If an alert request fails, rerun the workflow that day to reuse its OneSignal idempotency key.
+The collector writes the latest publication slot, rolling aggregate visit count, eligible IDs and one daily identifier in data/news-window.json. The importer takes the approval export and marker from the same commit. A matching production response is required before a push. Rerunning the evening job within its slot reuses the saved delivery identifier.
 
 ## On this day
 

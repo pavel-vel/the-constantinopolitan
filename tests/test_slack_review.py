@@ -31,8 +31,10 @@ class SlackReviewTests(unittest.TestCase):
                 patch.object(slack_review, "QUEUE", queue),
                 patch.object(slack_review.subprocess, "check_output", return_value=b'{"items": []}'),
             ):
-                slack_review.review(slack)
-                self.assertEqual(slack_review.read_json(archive)["items"], [])
+                slack_review.review(slack, stage_only=True)
+                slack.editor_posts.assert_not_called()
+                # Publication starts from the committed, approved archive.
+                archive.write_text('{"items": []}')
                 slack_review.notify(slack, receipt=True)
                 root, first, second = slack.post.call_args_list
                 self.assertIn("Found 2 new items", root.args[0])
@@ -41,6 +43,8 @@ class SlackReviewTests(unittest.TestCase):
                 self.assertIn("/one", first.args[0])
                 self.assertIn("/two", second.args[0])
 
+                slack_review.review(slack, stage_only=True)
+                slack.decision.assert_not_called()
                 slack_review.review(slack)
                 self.assertEqual(slack_review.read_json(archive)["items"], items[:1])
                 records = slack_review.read_json(queue)

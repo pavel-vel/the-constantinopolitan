@@ -262,7 +262,7 @@ def accept_draft(copy, record, draft):
         record["calendar"] = draft["dates"]
 
 
-def review(slack):
+def review(slack, *, stage_only=False):
     """Stage newly found items and allow only editor-approved items into News."""
     queue = load_queue()
     copy_path = DATA / "news-copy.json"
@@ -283,6 +283,12 @@ def review(slack):
                 new_count += 1
             elif record["state"] == "pending" and not record.get("draft_hash"):
                 record["item"] = {**item, "first_seen": record["item"]["first_seen"]}
+
+    if stage_only:
+        # Discovery never consumes approvals. The public checkout is disposable.
+        write_json(QUEUE, queue)
+        print(f"Slack review staged {new_count} new links.")
+        return
 
     for record in queue.values():
         key = record["item"]["id"]
@@ -349,9 +355,9 @@ def review(slack):
     print(f"Slack review staged {new_count} new links.")
 
 
-def notify(slack, *, receipt):
+def notify(slack, *, receipt, decisions_only=False):
     queue = load_queue()
-    editor = configured_editor()
+    editor = None if decisions_only else configured_editor()
     copy_path = DATA / "news-copy.json"
     existing = read_json(copy_path) if copy_path.exists() else {}
 
@@ -388,7 +394,7 @@ def notify(slack, *, receipt):
             return f"*{platform}* · {link} · Added {item['first_seen']}"
         return f"*{platform}* · {slack_link(item)}"
 
-    unsent = [record for record in queue.values() if record["state"] == "pending" and not record.get("message")]
+    unsent = [] if decisions_only else [record for record in queue.values() if record["state"] == "pending" and not record.get("message")]
     if editor:
         # Leave overflow for the next receipt instead of permanently posting unedited links.
         unsent = unsent[:editor.remaining]
@@ -454,6 +460,9 @@ def notify(slack, *, receipt):
             item = record["item"]
             if (state == "approved" and record.get("submitted")
                     and re.match(r"^https://open[.]spotify[.]com/episode/[A-Za-z0-9]{22}(?:[/?#]|$)", item["url"])):
+                if decisions_only and not record.get("draft_hash"):
+                    # Let the next collection offer editorial copy for approved episodes.
+                    record["request_edit"] = True
                 draft = propose(record)
                 if draft:
                     record["edit_message"] = slack.post(
@@ -481,16 +490,16 @@ def notify(slack, *, receipt):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("review", "notify"))
+    parser.add_argument("phase", choices=("stage", "review", "notify", "decisions"))
     parser.add_argument("--receipt", action="store_true", help="Send a receipt even when no new links are found.")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
         slack = Slack()
-        if args.phase == "review":
-            review(slack)
+        if args.phase in {"review", "stage"}:
+            review(slack, stage_only=args.phase == "stage")
         else:
-            notify(slack, receipt=args.receipt)
+            notify(slack, receipt=args.receipt, decisions_only=args.phase == "decisions")
     except SlackError as error:
         logging.error("%s", error)
         return 1
