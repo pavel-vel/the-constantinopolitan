@@ -35,7 +35,8 @@
     "name": "Dumbarton Oaks",
     "fullName": "Dumbarton Oaks Research Library and Collection",
     "url": "https://www.doaks.org/",
-    "coverage": "Journal issues and Byzantine Greek books."
+    "coverage": "Facebook posts, journal issues and Byzantine Greek books.",
+    "facebook": "https://www.facebook.com/doaksDC"
   },
   "byzantium-and-friends": {
     "name": "Byzantium & Friends",
@@ -48,11 +49,12 @@
     "name": "Mary Jaharis Center",
     "fullName": "Mary Jaharis Center for Byzantine Art and Culture",
     "url": "https://maryjahariscenter.org/",
-    "coverage": "Editorial selections from the Center’s blog, events and news pages.",
+    "coverage": "Events from East of Byzantium and selections from the Center’s events, news and blog.",
     "links": {
       "Blog": "https://maryjahariscenter.org/blog/",
       "Events": "https://maryjahariscenter.org/events",
-      "News": "https://maryjahariscenter.org/news"
+      "News": "https://maryjahariscenter.org/news",
+      "East of Byzantium": "https://eastofbyzantium.org/upcoming-events/"
     }
   },
   "byzantine-legacy": {
@@ -98,7 +100,7 @@
     "name": "Oxford Byzantine Society",
     "fullName": "Oxford University Byzantine Society",
     "url": "https://oxfordbyzantinesociety.wordpress.com/",
-    "coverage": "Weekly bulletins covering Byzantine studies events and opportunities."
+    "coverage": "Individual announcements and weekly bulletins on Byzantine studies."
   },
   "bogazici-byzantine-studies": {
     "name": "Boğaziçi Byzantine Studies",

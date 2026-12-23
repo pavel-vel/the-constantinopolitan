@@ -6,8 +6,8 @@ on:
     inputs:
       mode:
         type: choice
-        description: Clock is for Google Scheduler. Manual publish only updates the approved archive.
-        options: [check, collect, publish, clock]
+        description: Sources checks live feeds without posting. Clock is for Google Scheduler.
+        options: [check, sources, collect, publish, clock]
         default: check
       test_slack_delivery:
         description: Test Slack delivery only
@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: the-constantinopolitan-publish
+  group: ${{ inputs.mode == 'sources' && 'news-source-diagnostics' || 'the-constantinopolitan-publish' }}
   cancel-in-progress: false
 
 jobs:
@@ -35,8 +35,29 @@ jobs:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
         run: python3 -m collector.slack --test
 
+  sources:
+    if: inputs.mode == 'sources' && !inputs.test_slack_delivery
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests
+      - name: Read sources without posting or publishing
+        env:
+          FETCHRSS_FEEDS: ${{ secrets.FETCHRSS_FEEDS }}
+          FETCHRSS_DOAKS_URL: ${{ secrets.FETCHRSS_DOAKS_URL }}
+          INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+        run: python -m collector --dry-run
+
   build:
-    if: github.ref == 'refs/heads/main' && (github.event_name != 'workflow_dispatch' || !inputs.test_slack_delivery)
+    if: github.ref == 'refs/heads/main' && inputs.mode != 'sources' && (github.event_name != 'workflow_dispatch' || !inputs.test_slack_delivery)
     environment: review-store
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -75,10 +96,28 @@ jobs:
         if: steps.clock.outputs.mode == 'collect'
         env:
           OPENAI_NEWS_ENABLED: ${{ vars.OPENAI_NEWS_ENABLED }}
+          SOURCE_REPORT: ${{ runner.temp }}/sources.json
+          FETCHRSS_DOAKS_URL: ${{ secrets.FETCHRSS_DOAKS_URL }}
           NEWS_EVIDENCE_FILE: ${{ runner.temp }}/news-evidence.json
           FETCHRSS_FEEDS: ${{ secrets.FETCHRSS_FEEDS }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
+        id: collection
         run: python -m collector
+      - name: Alert on changes in source health
+        if: "!cancelled() && steps.clock.outputs.mode == 'collect'"
+        id: health
+        continue-on-error: true
+        env:
+          SOURCE_REPORT: ${{ runner.temp }}/sources.json
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+          SLACK_EDITOR_USER_ID: ${{ vars.SLACK_EDITOR_USER_ID }}
+        run: python -m collector.health
+      - name: Preserve source alerts even when every channel failed
+        if: failure() && steps.collection.outcome == 'failure' && steps.health.outcome == 'success'
+        env:
+          REVIEW_STORE_KEY: ${{ secrets.REVIEW_STORE_KEY }}
+        run: bash .github/reviews.sh save
       - name: Stage discoveries privately or apply individual Slack decisions
         if: steps.clock.outputs.mode != 'check'
         env:
@@ -99,6 +138,7 @@ jobs:
         continue-on-error: true
         env:
           OPENAI_NEWS_ENABLED: ${{ vars.OPENAI_NEWS_ENABLED }}
+          SOURCE_REPORT: ${{ runner.temp }}/sources.json
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           NEWS_EVIDENCE_FILE: ${{ runner.temp }}/news-evidence.json
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
@@ -152,5 +192,5 @@ jobs:
           ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
         run: python -m collector.push send
       - name: Report incomplete Slack delivery after preserving receipts
-        if: steps.delivery.outcome == 'failure' || steps.decisions.outcome == 'failure'
+        if: steps.delivery.outcome == 'failure' || steps.decisions.outcome == 'failure' || steps.health.outcome == 'failure'
         run: exit 1

@@ -40,15 +40,18 @@ Edit `data/artwork.json` to change the Instagram selection. The preview chooses 
 | AIEB | Congress announcements on the association’s homepage. The Mailchimp archive disallows general crawlers. |
 | SPBS | Society news RSS and public Facebook announcements for review. |
 | SRSB | The society’s events, journal, and supplement listings. Its RSS feed was empty during the audit. |
-| Dumbarton Oaks | Current issue of *Dumbarton Oaks Papers*, Byzantine Greek titles in the Medieval Library catalog, and selected announcements from its public Bluesky feed. |
-| Mary Jaharis Center | Links to its blog, events and news via the Center’s public Bluesky feed. Selected posts on its website can also be added by hand. |
+| Dumbarton Oaks | Current issue of *Dumbarton Oaks Papers*, Byzantine Greek titles in the Medieval Library catalog, and public Facebook posts from @doaksDC. |
+| Mary Jaharis Center | Center events when accessible, plus independent checks of the East of Byzantium partner series. The partner listing covers only joint events. |
+| Oxford Byzantine Society | Weekly Byzness bulletin. New issues with recognizable headings yield individual notices. |
+| Boğaziçi University | Recent and upcoming Byzantine Studies events. |
+| Leibniz ScienceCampus Mainz | News listings for Byzantine Studies. |
 | The Byzantine Legacy | Public Facebook posts for review. |
 | Byzantine Time Traveller | Public Facebook posts for editorial selection. Only the creator’s own product announcements are eligible. |
 | The History of Byzantium | Public Facebook posts for review. Spotify episodes are selected by hand. |
 | The Hidden Face of Istanbul | Public Facebook posts about the history, monuments and archaeology of Istanbul. |
-| Byzantine Painting | Curate original Instagram post links for News or the Magazine when a post can be verified. |
+| Byzantine Painting | Three latest Instagram posts per account from @byzantinepainting and @contemporarybyzantinepainting. |
 
-Facebook subscriptions use FetchRSS. The collection step reads the GitHub Actions secret `FETCHRSS_FEEDS`, a JSON object keyed by source slug. Each value has a private `url` (the HTTPS .rss subscription) and a string `page_id` (the numeric author path from a verified Facebook post). Leave the option to replace post URLs with external links off. Unconfigured or unrecognised pages log a channel warning and do not prevent other sources from running. On the free plan, a week without requests can delete a feed. Recreate it in My Feeds and replace its entry in the secret. Never commit the subscription URLs.
+Facebook subscriptions use FetchRSS. The Actions secret `FETCHRSS_FEEDS` maps each source slug to a private HTTPS `url` and a string `page_id` from a verified Facebook author path. The separate `FETCHRSS_DOAKS_URL` secret supplies the Dumbarton Oaks feed. Keep original Facebook links enabled. Never commit subscription URLs. A free snapshot may lag a post by a day and has a limited item window. A week without requests can delete a feed. Recreate it in My Feeds and update the secret if needed.
 
 For a missing announcement on Facebook or in a newsletter, add an editorial record to `data/manual.json`. Use the organizing institution’s public URL when available, or link directly to the public announcement. Use a short description in your own words. Here is an example of a record shape.
 
@@ -74,6 +77,8 @@ The source keys live in `data/sources.json`. Use `lecture`, `conference`, `publi
 - Google Cloud Scheduler dispatches **Collect and publish** in Europe/Sofia. The half-hour job runs at 09:30 and 18:30 and the hour job at 10:00 and 18:00. The workflow uses the dispatch time to select the phase.
 - At 09:30 and 18:00, collection sends new drafts to Slack and saves the queue privately. At 10:00 and 18:30, publication reads decisions and commits only approved stories. Undecided items wait for a later sweep. The private importer waits for the matching edition before updating the CMS, production News and Events.
 - At 18:30 the digest combines both windows and includes only stories confirmed live. No new stories means no alert. Retries reuse one daily OneSignal identifier. Readers opt in on the production News page.
+- Dispatch **sources** for live read-only diagnostics. The Actions summary shows item counts, the latest publication date when known, Facebook snapshot times, skipped posts and alternate hosts. This mode does not contact Slack, the review store or the AI editor.
+- During collection, Slack receipts link to the report. Source alerts report new failures, changes and recoveries. A Facebook snapshot over 36 hours old triggers a warning even if the feed still loads. The age of the latest post alone never triggers this warning. The previous status is saved in the private review store.
 - Dispatch **check** for offline tests, private history validation and an aggregate analytics read. **Collect** sends real proposals. Manual **publish** updates the approved archive without a push. Run the private CMS import manually for immediate delivery. Code pushes do not publish.
 
 

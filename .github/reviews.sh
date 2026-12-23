@@ -22,6 +22,9 @@ case "$1" in
     ;;
   save)
     git -C "$store" add -- slack-review.json
+    if test -f "$store/source-health.json"; then
+      git -C "$store" add -- source-health.json
+    fi
     if ! git -C "$store" diff --cached --quiet; then
       git -C "$store" -c user.name='github-actions[bot]' \
         -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \

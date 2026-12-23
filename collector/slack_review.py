@@ -16,6 +16,7 @@ from urllib.parse import unquote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
+from . import health
 from .archive import DATA, Entry, canonical, merge, plain, read_json, url_key, write_json
 from .news_editor import configured_editor
 from .news_dates import calendar_text, parse_calendar, CHOICES
@@ -262,6 +263,31 @@ def accept_draft(copy, record, draft):
         record["calendar"] = draft["dates"]
 
 
+def photo_alias(item, queue):
+    """Match a reviewed Facebook photo to its later post using its caption."""
+    parts = urlsplit(item["url"])
+    if parts.hostname != "www.facebook.com" or not item.get("published"):
+        return False
+    def words(title):
+        return re.findall(r"\w+", title.casefold())
+    title = words(item["title"])
+    for row in queue.values():
+        other = row["item"]
+        link = urlsplit(other["url"])
+        if (link.hostname != parts.hostname or other.get("source") != item.get("source")
+                or other.get("published") != item["published"]):
+            continue
+        paths = (parts.path, link.path)
+        if not (any(p.rstrip("/") in {"/photo", "/photo.php"} for p in paths)
+                and any("/posts/" in p for p in paths)):
+            continue
+        prior = words(other['title'])
+        n = min(len(title), len(prior))
+        if n >= 10 and title[:n] == prior[:n]:
+            return True
+    return False
+
+
 def review(slack, *, stage_only=False):
     """Stage newly found items and allow only editor-approved items into News."""
     queue = load_queue()
@@ -279,6 +305,8 @@ def review(slack, *, stage_only=False):
         else:
             record = queue.get(key)
             if record is None:
+                if photo_alias(item, queue):
+                    continue
                 queue[key] = {"item": item, "state": "pending"}
                 new_count += 1
             elif record["state"] == "pending" and not record.get("draft_hash"):
@@ -395,6 +423,7 @@ def notify(slack, *, receipt, decisions_only=False):
         return f"*{platform}* · {slack_link(item)}"
 
     unsent = [] if decisions_only else [record for record in queue.values() if record["state"] == "pending" and not record.get("message")]
+    waiting = len(unsent)
     if editor:
         # Leave overflow for the next receipt instead of permanently posting unedited links.
         unsent = unsent[:editor.remaining]
@@ -404,12 +433,15 @@ def notify(slack, *, receipt, decisions_only=False):
         instructions = "Review each link in this thread with ✅ to publish it in News or ❌ to decline."
         if editor:
             instructions += " Approving a draft also approves its headline and summary."
-        thread = slack.post(f"Found {len(new)} new {noun}. {instructions}")
+        extra = waiting - len(unsent)
+        if extra:
+            instructions += f" {extra} more queued for later collections."
+        thread = slack.post(f"Found {len(new)} new {noun}. {instructions}" + health.receipt())
         for record in new:
             record["thread"] = thread
         write_json(QUEUE, queue)
     elif receipt and not unsent:
-        slack.post("The Constantinopolitan collection check completed. 0 new links were found.")
+        slack.post("No new links in the available feeds." + health.receipt())
 
     for record in unsent:
         if editor and (not editor.remaining or time.monotonic() >= editor.deadline):

@@ -17,6 +17,8 @@ SOURCES = (
 
 
 def fetch_posts(token, username):
+    if not token:
+        raise CollectionError("Missing INSTAGRAM_ACCESS_TOKEN.")
     fields = f"business_discovery.username({username}){{username,media.limit(3){{permalink,caption,timestamp}}}}"
     query = urlencode({"fields": fields})
     request = Request(f"https://graph.facebook.com/v27.0/{ACCOUNT_ID}?{query}", headers={
@@ -66,8 +68,6 @@ def parse_posts(body, username, source, evidence=None):
 
 
 def instagram_routes(token, evidence=None):
-    if not token:
-        return ()
     return tuple(
         (source, f"Instagram @{username}", partial(fetch_posts, token, username),
          partial(parse_posts, username=username, source=source, evidence=evidence))
