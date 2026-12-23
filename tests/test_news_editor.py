@@ -141,7 +141,7 @@ class NewsEditorTests(unittest.TestCase):
             write_json(data / "sources.json", SOURCES)
             env = {"OPENAI_NEWS_ENABLED": "true", "NEWS_EVIDENCE_FILE": str(data / "temp.json")}
             with (patch.dict(os.environ, env, clear=True), patch("sys.argv", ["collector"]),
-                  patch.multiple(collect, DATA=data, routes=facebook_only),
+                  patch.multiple(collect, DATA=data, routes=facebook_only, instagram_routes=lambda *_: ()),
                   patch("collector.adapters.read_subscription", return_value=(xml, "123456789")),
                   patch.object(news, "request_draft", return_value=response()) as api):
                 self.assertEqual(collect.main(), 0)

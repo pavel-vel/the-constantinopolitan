@@ -103,6 +103,28 @@ def reconcile(rows, previous, send):
     return rows
 
 
+def receipt():
+    """A small status line on the existing Slack receipt, even on quiet days."""
+    path = os.environ.get("SOURCE_REPORT")
+    if not path:
+        return ""
+    try:
+        rows = read_json(Path(path))
+    except (OSError, ValueError):
+        return "\nSource report unavailable."
+    ok = sum(not r['issues'] for r in rows.values())
+    text = f"\n{ok}/{len(rows)} source checks clear."
+    stamps = [r["snapshot"] for r in rows.values() if r.get("snapshot")]
+    if stamps:
+        from zoneinfo import ZoneInfo
+        oldest = datetime.fromisoformat(min(stamps)).astimezone(ZoneInfo("Europe/Sofia"))
+        text += f" Oldest Facebook snapshot {oldest:%d %b, %H:%M} Sofia."
+    run = os.environ.get("GITHUB_RUN_ID", "")
+    if re.fullmatch(r'\d+', run):
+        text += f" <https://github.com/pavel-vel/the-constantinopolitan/actions/runs/{run}|Source report>"
+    return text
+
+
 def main():
     from .slack_review import Slack
     report_path = Path(os.environ["SOURCE_REPORT"])

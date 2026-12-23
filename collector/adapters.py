@@ -441,14 +441,14 @@ def east_events(body, today, evidence=None):
         dates = [datetime.strptime(m[0], "%B %d, %Y").date() for m in ENGLISH_DATE.finditer(
             re.sub(r"(\d{1,2})[–-]\d{1,2},", r"\1,", timing))]
         if not title or not dates or not url:
-            continue
+            raise CollectionError("Unrecognized East of Byzantium session.")
         recognized += 1
         future = [when for when in dates if when >= today]
         if not future:
             continue
         if evidence is not None:
             evidence[canonical(url)] = " ".join(text(t) for t in [heading, *block])[:6500]
-        yield Entry("mary-jaharis-center", title, "lecture", url,
+        yield Entry("mary-jaharis-center", title, category_for(text(heading)), url,
                     "Event in the East of Byzantium series co-organized by the Mary Jaharis Center.",
                     event=min(future).isoformat())
     if not recognized and not re.search(r"no (?:upcoming )?events|check back (?:in|for)", text(soup), re.I):
@@ -535,7 +535,7 @@ def oxford_bulletins(body, evidence=None):
             for notice in notices:
                 # A browser text fragment keeps every notice anchored to its
                 # source without harvesting login, Zoom or tracking URLs.
-                target = link.split('#')[0] + '#:~:text=' + quote(notice[0], safe='').replace('-', '%2D')
+                target = linked_heading(link.split('#')[0], notice[0])
                 if evidence is not None:
                     evidence[target] = " ".join(notice)[:6500]
                 yield Entry("oxford-byzantine-society", notice[0], category_for(notice[0]), target,

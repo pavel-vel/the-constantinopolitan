@@ -6,7 +6,7 @@ on:
     inputs:
       mode:
         type: choice
-        description: Clock is for Google Scheduler. Manual publish only updates the approved archive.
+        description: Sources checks live feeds without posting. Clock is for Google Scheduler.
         options: [check, sources, collect, publish, clock]
         default: check
       test_slack_delivery:
@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: the-constantinopolitan-publish
+  group: ${{ inputs.mode == 'sources' && 'news-source-diagnostics' || 'the-constantinopolitan-publish' }}
   cancel-in-progress: false
 
 jobs:
@@ -138,6 +138,7 @@ jobs:
         continue-on-error: true
         env:
           OPENAI_NEWS_ENABLED: ${{ vars.OPENAI_NEWS_ENABLED }}
+          SOURCE_REPORT: ${{ runner.temp }}/sources.json
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           NEWS_EVIDENCE_FILE: ${{ runner.temp }}/news-evidence.json
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
