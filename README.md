@@ -2,7 +2,7 @@
 
 *All things Byzantine, in one place.*
 
-The Constantinopolitan brings together lectures, conferences, calls for papers, publications, and other announcements in Byzantine Studies. [Read the magazine](https://theconstantinopolitan.com/magazine/). This repository collects and reviews News for the production site.
+The Constantinopolitan brings together lectures, conferences, calls for papers, publications, and other announcements in Byzantine Studies. [Read the magazine](https://theconstantinopolitan.com/). This repository collects and reviews News for the production site.
 
 ## Run locally
 

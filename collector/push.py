@@ -63,7 +63,7 @@ def visits():
 def send(batch, app_id, api_key, site_url):
     count = len(batch["items"])
     label = "story" if count == 1 else "stories"
-    url = urljoin(site_url.rstrip("/") + "/", "magazine/news/")
+    url = urljoin(site_url.rstrip("/") + "/", "news/")
     payload = {
         "app_id": app_id,
         "filters": [{"field": "tag", "key": "production_news", "relation": "=", "value": "daily"}],

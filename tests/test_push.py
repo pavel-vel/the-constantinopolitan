@@ -46,7 +46,7 @@ class PushTests(unittest.TestCase):
             send(batch, "app-id", "test-key", SITE)
         payload = json.loads(open_url.call_args.args[0].data)
         self.assertEqual(payload["contents"]["en"], "2 new stories in News")
-        self.assertEqual(payload["url"], "https://theconstantinopolitan.com/magazine/news/")
+        self.assertEqual(payload["url"], "https://theconstantinopolitan.com/news/")
         self.assertEqual(payload["idempotency_key"], batch["id"])
         self.assertEqual(payload["filters"][0]["key"], "production_news")
         self.assertNotIn("included_segments", payload)

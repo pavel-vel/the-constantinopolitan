@@ -69,7 +69,7 @@ jobs:
               "target_channel": "push",
               "headings": {"en": "The Constantinopolitan"},
               "contents": {"en": message},
-              "url": "https://theconstantinopolitan.com/magazine/news/",
+              "url": "https://theconstantinopolitan.com/news/",
           }
           result = call(api_url, payload)
           if not result.get("id"):
