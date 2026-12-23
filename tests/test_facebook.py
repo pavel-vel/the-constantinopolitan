@@ -40,9 +40,9 @@ class FacebookTests(unittest.TestCase):
         body = '<rss version="2.0"><channel>' + link + "".join(posts) + '</channel></rss>'
         return collect_channel(None, channel, lambda: (body.encode(), PAGE), parse)
 
-    def test_correct_five_sources(self):
+    def test_correct_six_sources(self):
         self.assertEqual(set(self.channels), {
-            "byzantine-legacy", "byzantine-time-traveller", "spbs", "history-of-byzantium", ISTANBUL,
+            "byzantine-legacy", "byzantine-time-traveller", "spbs", "history-of-byzantium", ISTANBUL, "doaks",
         })
         self.assertTrue(self.channels.keys() <= self.sources.keys())
 
@@ -60,7 +60,7 @@ class FacebookTests(unittest.TestCase):
 
     def test_quiet_page_is_healthy_but_does_not_repeat_old_slack_decisions(self):
         old = item(f"/{PAGE}/posts/123", "Tue, 22 Dec 2026 16:19:59 GMT")
-        for source in self.channels.keys() - {ISTANBUL}:
+        for source in self.channels.keys() - {ISTANBUL, 'doaks'}:
             self.assertEqual(self.collect(source, old), [])
         self.assertEqual(self.evidence, {})
         post, = self.collect("byzantine-legacy", old, item("/byzants/posts/pfbidABC"))

@@ -1,28 +1,33 @@
 import argparse
 import logging
+from http.client import HTTPException
 import os
 from datetime import datetime, timezone
 from itertools import islice
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from . import health
 from .adapters import checked, routes
 from .archive import DATA, Entry, merge, read_json, write_json
 from .instagram import instagram_routes
 from .transport import CollectionError, Fetcher
 
 
-def collect_channel(fetcher, channel, request, parse):
+def collect_channel(fetcher, channel, request, parse, stats=None):
     """Treat alternate locations for the same publication as a single channel."""
     locations = request if isinstance(request, tuple) else (request,)
     for index, location in enumerate(locations):
         try:
             body = location() if callable(location) else fetcher.get(location)
-            results = parse(body)
+            results = parse(body, stats=stats) if channel == "Facebook RSS" else parse(body)
             if channel.endswith(("volumes", "catalog")):
                 results = islice(results, 4)
             # Facebook checks identity before filtering out pre-migration posts.
-            entries = list(results) if channel == "Facebook RSS" else checked(results, channel)
+            quiet_ok = channel in {"Facebook RSS", "East of Byzantium", "Center events"}
+            entries = list(results) if quiet_ok else checked(results, channel)
+            if index and stats is not None:
+                stats["fallback"] = urlsplit(location).hostname
             if index:
                 logging.info("%s: recovered from %s", channel, urlsplit(location).hostname)
             return entries
@@ -45,24 +50,35 @@ def main():
     archive = read_json(archive_path)["items"]
     today = datetime.now(timezone.utc).date()
     fetcher = Fetcher()
-    entries, failures = [], 0
+    entries, failures, rows = [], 0, {}
     # Longer captions and RSS bodies are only for this run, never the tracked archive.
     path = os.environ.get("NEWS_EVIDENCE_FILE")
     evidence = {} if path and os.environ.get("OPENAI_NEWS_ENABLED") == "true" else None
     inputs = routes(today, evidence) + instagram_routes(os.environ.get("INSTAGRAM_ACCESS_TOKEN"), evidence)
     for source, channel, request, parse in inputs:
+        stats, found, error = {}, [], None
+        key = f"{source} / {channel}"
         try:
-            found = collect_channel(fetcher, channel, request, parse)
-            entries.extend([entry.clean(sources) for entry in found])
-            logging.info("%s / %s: %d items", source, channel, len(found))
-        except (CollectionError, ValueError, TypeError, KeyError) as error:
+            raw = collect_channel(fetcher, channel, request, parse, stats)
+            found = [entry.clean(sources) for entry in raw]
+            entries.extend(found)
+            logging.info("%s: %d items", key, len(found))
+        except (CollectionError, ValueError, TypeError, KeyError, AttributeError,
+                IndexError, OverflowError, HTTPException, OSError) as exc:
+            error = exc
             failures += 1
-            logging.warning("%s / %s: %s", source, channel, error)
-
+        row = rows[key] = health.result(stats, found, datetime.now(timezone.utc), error)
+        if row.get("snapshot"):
+            logging.info("%s: snapshot %s, %d skipped", key, row["snapshot"], row["skipped"])
+        for issue in row["issues"]:
+            # Do not log bad URLs or raw responses from private subscriptions.
+            logging.warning("%s: %s", key, health.FIX[issue])
+    health.report(rows)
     merged = merge(archive, [*manual, *entries], sources, today.isoformat())
+    clear = sum(not r["issues"] for r in rows.values())
     logging.info("%d items in archive (+%d); %d/%d channels healthy",
-                 len(merged), len(merged) - len(archive), len(inputs) - failures, len(inputs))
-    if failures == len(inputs) or args.strict and failures:
+                 len(merged), len(merged) - len(archive), clear, len(inputs))
+    if failures == len(inputs) or args.strict and clear < len(inputs):
         return 1
     if not args.dry_run:
         write_json(archive_path, {"items": merged})

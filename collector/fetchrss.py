@@ -12,7 +12,10 @@ from .transport import CollectionError, NoRedirect, USER_AGENT
 
 def subscription(source):
     try:
-        feed = json.loads(os.environ["FETCHRSS_FEEDS"])[source]
+        if source == "doaks" and os.environ.get("FETCHRSS_DOAKS_URL"):
+            feed = {"url": os.environ["FETCHRSS_DOAKS_URL"], "page_id": "1176888198441677"}
+        else:
+            feed = json.loads(os.environ["FETCHRSS_FEEDS"])[source]
         url, page_id = feed["url"], feed["page_id"]
     except (ValueError, KeyError, TypeError):
         raise CollectionError("Missing or invalid FETCHRSS_FEEDS subscription.") from None

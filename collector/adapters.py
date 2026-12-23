@@ -1,6 +1,6 @@
 import json
 import re
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from functools import partial
 from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit
 
@@ -324,6 +324,7 @@ def bluesky(body, actor, source):
 
 
 FACEBOOK_FEEDS = (
+    ("doaks", "doaksDC"),
     ("byzantine-legacy", "byzants"),
     ("byzantine-time-traveller", "ByzantineTimeTraveller"),
     ("spbs", "TheByzantineSociety"),
@@ -332,37 +333,62 @@ FACEBOOK_FEEDS = (
 )
 
 
-def facebook_rss(subscription, source, page, evidence=None):
+def facebook_link(item, page, page_id):
+    """Keep author identity when normalizing posts, media and story aliases."""
+    link = urlsplit(item.get("link", ""))
+    if link.scheme != "https" or link.netloc not in {"facebook.com", "m.facebook.com", "www.facebook.com"}:
+        return None
+    base = "https://www.facebook.com"
+    path = link.path.rstrip("/")
+    page_path = rf"/(?:{re.escape(page)}|{re.escape(page_id)})"
+    query = parse_qs(link.query, keep_blank_values=True)
+    identity = re.fullmatch(r"(\d+)_([A-Za-z0-9]+)", item.get("id", ""))
+    if identity and identity[1] != page_id:
+        return None
+    if match := re.fullmatch(page_path + r"/posts/([A-Za-z0-9]+)", path, re.I):
+        return f"{base}/{page}/posts/{match[1]}"
+    if "id" in query and query["id"] not in ([page_id], [page]):
+        return None
+    if path in {"/permalink.php", "/story.php"} and "id" in query:
+        ids = query.get("story_fbid", [])
+        if len(ids) == 1 and re.fullmatch(r"[A-Za-z0-9]+", ids[0]):
+            return f"{base}/{page}/posts/{ids[0]}"
+    # A photo fbid is a media ID, not necessarily a post ID. Only a
+    # page-bound GUID lets us merge with the corresponding /posts/ URL.
+    media = None
+    if path in {"/photo", "/photo.php"}:
+        ids = query.get("fbid", [])
+        if len(ids) == 1 and re.fullmatch(r"\d+", ids[0]):
+            media = f"{base}/photo/?fbid={ids[0]}"
+    elif match := re.fullmatch(page_path + r"/(photos|videos)/(?:a\.\d+/)?(\d+)", path, re.I):
+        media = (f"{base}/photo/?fbid={match[2]}" if match[1].lower() == 'photos'
+                 else f"{base}/{page}/videos/{match[2]}")
+    elif re.fullmatch(r"/reel/\d+", path):
+        media = base + path
+    if media and identity:
+        return f"{base}/{page}/posts/{identity[2]}"
+    return media
+
+
+def facebook_rss(subscription, source, page, evidence=None, stats=None):
     body, page_id = subscription
-    # Feed providers use different IDs for the same posts. Don't re-queue
-    # anything from before the last successful RSS.app collection (UTC).
-    since = (2026, 12, 1, 0, 0, 0) if source == "hidden-face-of-istanbul" else (2026, 12, 22, 16, 20, 0)
-    post_path = re.compile(rf"/(?:{re.escape(page)}|{re.escape(page_id)})/posts/([A-Za-z0-9]+)/?", re.I)
+    # Don't re-queue pre-migration posts. New subscriptions start in December.
+    since = (2026, 12, 1, 0, 0, 0) if source in {"hidden-face-of-istanbul", "doaks"} else (2026, 12, 22, 16, 20, 0)
     feed = feedparser.parse(body)
     origin = urlsplit(feed.feed.get("link", ""))
     if (origin.scheme != "https" or origin.netloc not in {"facebook.com", "www.facebook.com", "m.facebook.com"}
             or origin.path.strip("/").casefold() not in {page.casefold(), page_id}):
         raise CollectionError("The Facebook feed belongs to a different page.")
+    if stats is not None:
+        stamp = feed.feed.get("updated_parsed") or feed.feed.get("published_parsed")
+        stats["snapshot"] = datetime(*stamp[:6], tzinfo=timezone.utc).isoformat() if stamp else None
+        stats["skipped"] = len(feed.entries)
     valid = False
     for item in feed.entries:
-        link = urlsplit(item.get("link", ""))
+        url = facebook_link(item, page, page_id)
         published = item.get("published_parsed")
-        if (link.scheme != "https"
-                or link.netloc not in {"facebook.com", "m.facebook.com", "www.facebook.com"}
-                or not published):
+        if not url or not published:
             continue
-        if match := post_path.fullmatch(link.path):
-            post_id = match.group(1)
-        elif link.path in {"/permalink.php", "/story.php"}:
-            query = parse_qs(link.query)
-            post_ids = query.get("story_fbid", [])
-            if (query.get("id") not in ([page_id], [page]) or len(post_ids) != 1
-                    or not re.fullmatch(r"[A-Za-z0-9]+", post_ids[0])):
-                continue
-            post_id = post_ids[0]
-        else:
-            continue
-        url = f"https://www.facebook.com/{page}/posts/{post_id}"
         title = text(BeautifulSoup(item.get("title", ""), "html.parser"))
         # Only the author's caption belongs in the evidence and headline.
         summary = BeautifulSoup(item.get("summary", ""), "html.parser")
@@ -374,9 +400,11 @@ def facebook_rss(subscription, source, page, evidence=None):
         if not title:
             continue
         valid = True
+        if stats is not None:
+            stats["skipped"] -= 1
         if published[:6] < since:
             continue
-        category = category_for(title) if source == "spbs" else "announcement"
+        category = category_for(title) if source in {"spbs", "doaks"} else "announcement"
         if evidence is not None and caption:
             evidence[canonical(url)] = caption[:6500]
         yield Entry(source, title[:400], category, url,
@@ -390,16 +418,128 @@ BOGAZICI = "https://byzantinestudies.bogazici.edu.tr/en/events_all"
 MAINZ = "https://www.byzanz-mainz.de/en/news"
 
 
+EAST = "https://eastofbyzantium.org/upcoming-events/"
+JAHARIS = "https://maryjahariscenter.org/events"
+
+
+def east_events(body, today, evidence=None):
+    """The Mary Jaharis Center co-organizes East of Byzantium."""
+    soup = markup(body)
+    recognized = 0
+    for heading in soup.select(".entry > h3"):
+        if "east of byzantium" not in text(heading).casefold():
+            continue
+        block = []
+        for element in heading.find_next_siblings():
+            if element.name in {"h3", "figure"}:
+                break
+            block.append(element)
+        title = next((text(t) for t in block if t.name == "h4"), "")
+        timing = next((text(t) for t in block if t.name == "h5"), "")
+        url = next((a['href'] for t in block for a in t.select("a[href]")
+                    if a['href'].startswith(EAST) and len(a['href']) > len(EAST)), "")
+        dates = [datetime.strptime(m[0], "%B %d, %Y").date() for m in ENGLISH_DATE.finditer(
+            re.sub(r"(\d{1,2})[–-]\d{1,2},", r"\1,", timing))]
+        if not title or not dates or not url:
+            continue
+        recognized += 1
+        future = [when for when in dates if when >= today]
+        if not future:
+            continue
+        if evidence is not None:
+            evidence[canonical(url)] = " ".join(text(t) for t in [heading, *block])[:6500]
+        yield Entry("mary-jaharis-center", title, "lecture", url,
+                    "Event in the East of Byzantium series co-organized by the Mary Jaharis Center.",
+                    event=min(future).isoformat())
+    if not recognized and not re.search(r"no (?:upcoming )?events|check back (?:in|for)", text(soup), re.I):
+        raise CollectionError("The East of Byzantium listings changed.")
+
+
+def jaharis_events(body, today, evidence=None):
+    """Accept dated first-party listings only, never the deadline sidebar."""
+    soup = markup(body)
+    seen = set()
+    for a in soup.select('a[href*="/events/"]'):
+        url = urljoin(JAHARIS, a['href']).rstrip('/')
+        if not re.fullmatch(re.escape(JAHARIS) + r'/[a-zA-Z0-9-]+', url) or url in seen:
+            continue
+        if not text(a) or not a.find_parent(["h1", "h2", "h3", "h4"]):
+            continue
+        for parent in list(a.parents)[:5]:
+            if len({x['href'] for x in parent.select('a[href*="/events/"]')
+                    if '/category/' not in x['href']}) != 1:
+                break
+            date_label = re.search(r"\b([A-Z][a-z]{2,8} \d{1,2}, 20\d\d)\b", text(parent))
+            if date_label:
+                fmt = "%b" if date_label[1][3] == ' ' else "%B"
+                when = datetime.strptime(date_label[1], fmt + " %d, %Y").date()
+                seen.add(url)
+                if when >= today:
+                    if evidence is not None:
+                        evidence[url] = text(parent)[:6500]
+                    yield Entry("mary-jaharis-center", text(a), "lecture", url,
+                                "Event listed by the Mary Jaharis Center.", event=when.isoformat())
+                break
+    if not seen and not re.search(r"no (?:upcoming )?events", text(soup), re.I):
+        raise CollectionError("No recognizable Mary Jaharis event listings.")
+
+
+def bulletin_notices(html):
+    """Split only bold standalone headings, leaving paragraphs with their notice."""
+    section = False
+    current = []
+    for p in BeautifulSoup(html, "html.parser").select("p, h2, h3, h4"):
+        line = text(p).replace("\u200b", "").strip()
+        if not line:
+            continue
+        if re.match(r"^\d[.)]\s*(?:NEWS AND EVENTS|CALLS? FOR PAPERS|JOBS AND)", line, re.I):
+            if len(current) > 1:
+                yield current
+            current = []
+            section = True
+            continue
+        if not section:
+            continue
+        bold = p.find(["strong", "b"])
+        if (p.name != "p" or (bold and text(bold) == text(p))) and 10 <= len(line) <= 300:
+            if current and len(current) == 1:
+                current.append(line)
+                continue
+            if len(current) > 1:
+                yield current
+            current = [line]
+        elif current:
+            current.append(line)
+    if len(current) > 1:
+        yield current
+
+
 def oxford_bulletins(body, evidence=None):
     for item in feedparser.parse(body).entries:
         link = item.get("link", "")
         published = item.get("published_parsed")
         title = text(BeautifulSoup(item.get("title", ""), "html.parser"))
         if title and published and urlsplit(link).hostname == urlsplit(OXFORD).hostname:
-            remember_feed_text(evidence, link, item)
-            yield Entry("oxford-byzantine-society", title, "announcement", link,
-                        "Weekly bulletin from the Oxford University Byzantine Society.",
-                        date(*published[:3]).isoformat())
+            link = canonical(link)
+            day = date(*published[:3]).isoformat()
+            notices = []
+            # Do not replay announcements in bulletins already reviewed as one link.
+            if day >= "2026-12-23" and "byzness" in title.casefold():
+                html = (item.get("content") or [{}])[0].get("value") or item.get("summary", "")
+                notices = list(bulletin_notices(html))
+            if not notices:
+                remember_feed_text(evidence, link, item)
+                yield Entry("oxford-byzantine-society", title, "announcement", link,
+                            "Weekly bulletin from the Oxford University Byzantine Society.", day)
+                continue
+            for notice in notices:
+                # A browser text fragment keeps every notice anchored to its
+                # source without harvesting login, Zoom or tracking URLs.
+                target = link.split('#')[0] + '#:~:text=' + quote(notice[0], safe='').replace('-', '%2D')
+                if evidence is not None:
+                    evidence[target] = " ".join(notice)[:6500]
+                yield Entry("oxford-byzantine-society", notice[0], category_for(notice[0]), target,
+                            "Weekly bulletin from the Oxford University Byzantine Society.", day)
 
 
 def bogazici_events(body, today):
@@ -439,6 +579,8 @@ def routes(today, evidence=None):
         ("bogazici-byzantine-studies", "Recent and upcoming events", BOGAZICI, partial(bogazici_events, today=today)),
         ("mainz-sciencecampus-byzantium", "News listings", MAINZ, mainz_news),
         ("aieb", "Congress announcements", AIEB, aieb_home),
+        ("mary-jaharis-center", "East of Byzantium", EAST, partial(east_events, today=today, evidence=evidence)),
+        ("mary-jaharis-center", "Center events", JAHARIS, partial(jaharis_events, today=today, evidence=evidence)),
         ("spbs", "News RSS", SPBS, partial(spbs_rss, evidence=evidence)),
         ("srsb", "Event listings", f"{SRSB}events/",
          lambda body: (entry for entry in srsb_events(body) if entry.event >= f"{today.year - 1}-01-01")),

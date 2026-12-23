@@ -13,6 +13,8 @@ HOSTS = {
     "oxfordbyzantinesociety.wordpress.com",
     "www.byzanz-mainz.de",
     "domedieval.org",
+    "eastofbyzantium.org",
+    "maryjahariscenter.org",
     "dopapers.org",
     "feed.podbean.com",
     "www.dopapers.org",
