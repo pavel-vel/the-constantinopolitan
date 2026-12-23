@@ -106,14 +106,19 @@ def follower_count(app_id, api_key):
         raise ValueError("Invalid browser subscription count")
     return count
 
-def digest(batch, now, fetch=urlopen, sleep=time.sleep):
+def public_news():
+    request = Request(SITE + "/api/news.json", headers={"User-Agent": "Constantinopolitan-Health/1.0"})
+    return urlopen(request, timeout=10)
+
+
+def digest(batch, now, fetch=public_news, sleep=time.sleep):
     if batch["slot"] != now.strftime("%Y-%m-%dT18:30") or now.hour != 18 or now.minute < 30:
         return None
     if not batch["items"]:
         return None
     for _ in range(32):
         try:
-            with fetch(SITE + "/api/news.json", timeout=10) as response:
+            with fetch() as response:
                 if response.headers.get("X-News-Window") == batch["slot"]:
                     visible = {row["id"] for row in json.load(response)}
                     ids = sorted(set(batch["items"]) & visible)
@@ -126,10 +131,14 @@ def digest(batch, now, fetch=urlopen, sleep=time.sleep):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["reserve", "send", "count", "visits"])
+    parser.add_argument("action", choices=["reserve", "send", "count", "check"])
     args = parser.parse_args()
-    if args.action == "visits":
-        print(visits())
+    if args.action == "check":
+        with public_news() as response:
+            rows = json.load(response)
+            if not isinstance(rows, list) or not rows or not all(r.get("id") for r in rows):
+                raise SystemExit("Cannot read production News.")
+        print(f"Verified {len(rows)} public stories. Rolling visits: {visits()}.")
     elif args.action == "count":
         print(follower_count(os.environ["PUBLIC_ONESIGNAL_APP_ID"], os.environ["ONESIGNAL_REST_API_KEY"]))
     elif args.action == "reserve":

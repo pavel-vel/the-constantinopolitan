@@ -126,7 +126,7 @@ jobs:
           CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
         run: |
           if [ -n "$NEWS_SLOT" ]; then python -m collector.push reserve
-          else python -m collector.push visits
+          else python -m collector.push check
           fi
       - name: Save review history privately before publishing
         if: steps.clock.outputs.mode != 'check'
