@@ -5,7 +5,7 @@ import re
 import unicodedata
 
 LABELS = ("Conference", "Congress", "Workshop", "Lecture", "Seminar", "Exhibition",
-          "Course", "Symposium", "Event", "Application deadline", "Registration deadline",
+          "Course", "Symposium", "Event", "Registration opens", "Application deadline", "Registration deadline",
           "Submission deadline", "Proposal deadline", "Abstract deadline", "Reference deadline")
 FIELDS = ("label", "title", "start", "end", "location", "quote")
 SCHEMA = {
@@ -18,7 +18,10 @@ SCHEMA = {
 PROMPT = """
 Also propose calendar dates supported directly by evidence. Return dates=[] when none.
 Only include upcoming, explicitly dated public lectures, conferences, workshops, exhibitions,
-courses and real submission, application or registration deadlines. Never use publication dates,
+courses, explicit registration openings and real submission, application or registration deadlines.
+Use "Registration opens" for the first day of registration. Never label that as a deadline.
+Include the lecture itself separately, even when the speaker is described as "will speak" or
+"will discuss". Use the same event title for its opening, deadline and lecture. Never use publication dates,
 historical anniversaries, funding periods, possible visit windows or a review start as a deadline.
 A call can have BOTH a deadline and a later event. Give each a separate row with the same concise
 official title, plus venue or city if stated (otherwise empty). Use YYYY-MM-DD with inclusive
@@ -66,6 +69,43 @@ def date_in_quote(day, text, end):
     return bool(re.search(rf"\b{lead}{after},? {day.year}\b", text, re.I))
 
 
+# Require a date directly attached to the opening, even if a quote also
+# mentions a later deadline or lecture. Keep the date in the source language.
+_MONTH = "|".join([*calendar.month_name[1:], *calendar.month_abbr[1:]])
+_DAY = rf"(?:\d{{4}}-\d\d-\d\d|(?:\d{{1,2}} (?:{_MONTH})|(?:{_MONTH}) \d{{1,2}}),? \d{{4}})"
+_OPENING = re.compile(
+    rf"\bregistration(?: for [^.!?;\d]{{1,100}})? (?:will open|opens|begins)(?: on)?[: ]+({_DAY})\b"
+    rf"|\b({_DAY}) (?:as |is )?(?:the )?opening of registration\b", re.I)
+_UNCERTAIN = re.compile(r"\b(?:cancelled|canceled|postponed|rescheduled|TBC|tentative)\b", re.I)
+_UNSAFE = re.compile(r"[<>\n\r@|·]|https?:|www\.|zoom\.|meet\.google|passcode|password|meeting ID", re.I)
+_SPEAKER = re.compile(rf"\bOn ({_DAY})\b[^.!?;]{{0,180}}?\bwill (?:speak|discuss|present)\b", re.I)
+_DATE_FIELD = re.compile(rf"\bDate:\s*({_DAY})\b", re.I)
+
+
+def opening_days(text):
+    for match in _OPENING.finditer(text):
+        value = match[1] or match[2]
+        try:
+            if "-" in value:
+                yield date.fromisoformat(value)
+            else:
+                first, second, year = value.replace(",", "").split()
+                day, month = (first, second) if first.isdigit() else (second, first)
+                yield date(int(year), list(calendar.month_abbr).index(month[:3].title()), int(day))
+        except ValueError:
+            continue
+
+
+def lecture_on(day, text):
+    # A speaker sentence or a single dated lecture listing can corroborate
+    # the date supplied by the collector, even when the quote lacks “lecture”.
+    speakers = _SPEAKER.findall(text)
+    fields = _DATE_FIELD.findall(text)
+    return ((len(speakers) == 1 and date_in_quote(day, speakers[0], day))
+            or (len(fields) == 1 and date_in_quote(day, fields[0], day)
+                and re.search(r"\blecture\b", text, re.I)))
+
+
 def supported(row, evidence, today):
     label, title, first, last, location, quote = (row[k] for k in FIELDS)
     if not all(isinstance(row[k], str) for k in FIELDS):
@@ -76,11 +116,16 @@ def supported(row, evidence, today):
             and first == str(start) and last == str(end) and 12 <= len(quote) <= 450
             and evidence_match(quote, evidence) and date_in_quote(start, quote, end) and date_in_quote(end, quote, end)):
         return False
-    if re.search(r"[<>\n\r@|·]|https?:|www\.|zoom\.|meet\.google|passcode|password|meeting ID",
-                 title + " " + location, re.I):
+    if _UNSAFE.search(title + " " + location):
         return False
-    if re.search(r"\b(?:cancelled|canceled|postponed|published on|TBC|tentative)\b", quote, re.I):
+    if _UNCERTAIN.search(quote) or re.search(r"\bpublished on\b", quote, re.I):
         return False
+    if label == "Registration opens":
+        return start == end and start in opening_days(quote)
+    if start in opening_days(evidence):
+        return False
+    if label == "Lecture" and start == end and lecture_on(start, quote):
+        return True
     if label.endswith("deadline"):
         return start == end and re.search(
             r"deadlin|due\b|clos(?:e|ing)|apply|applicat|submit|proposals?|abstracts?|register|submiss|references?", quote, re.I)
@@ -134,15 +179,52 @@ def complete_rounds(facts, validated):
     return result
 
 
+def complete_lecture(facts, rows, today):
+    """Offer an unambiguous single lecture and its sign-up date for Slack review."""
+    if facts.get("category") != "lecture" or not facts.get("event_or_deadline"):
+        return rows
+    body = facts["evidence"]
+    if _UNCERTAIN.search(body):
+        return rows
+    try:
+        when = date.fromisoformat(facts["event_or_deadline"])
+    except (TypeError, ValueError):
+        return rows
+    openings = set(opening_days(body))
+    if when < today or when in openings:
+        return rows
+    events = [r for r in rows if not r["label"].endswith("deadline") and r["label"] != "Registration opens"]
+    if len(events) > 1 or any(r["start"] != str(when) or r["end"] != str(when) for r in events):
+        return rows
+    if events:
+        event = events[0]
+    else:
+        title = facts.get("original_title", "")
+        if not (lecture_on(when, body) and 3 <= len(title) <= 135 and not _UNSAFE.search(title)):
+            return rows
+        location = "Zoom" if re.search(r"\b(?:on|via|location:)\s+Zoom\b", body, re.I) else ""
+        event = dict(label="Lecture", title=title, start=str(when), end=str(when), location=location)
+        rows = [*rows, event]
+    if len(openings) == 1:
+        opening, = openings
+        if today <= opening < when:
+            # One title links the dates in the reader, even if the draft used a
+            # shorter title for the registration reminder.
+            rows = [r for r in rows if r["label"] != "Registration opens"]
+            rows.append(dict(event, label="Registration opens", start=str(opening), end=str(opening)))
+    return rows
+
+
 def suggestions(result, facts):
     rows = result.get("dates", [])
     check = result.get("check_dates", False)
     out = []
     if not isinstance(rows, list) or len(rows) > 4:
         return {"check_dates": True}
+    today = date.fromisoformat(facts["today_sofia"])
     for row in rows:
         try:
-            if supported(row, facts["evidence"], date.fromisoformat(facts["today_sofia"])):
+            if supported(row, facts["evidence"], today):
                 public = {k: row[k] for k in FIELDS if k != "quote"}
                 if public not in out:
                     out.append(public)
@@ -151,6 +233,11 @@ def suggestions(result, facts):
             pass
         check = True
     out = complete_rounds(facts, out)
+    completed = complete_lecture(facts, out, today)
+    if len(completed) > 4:
+        check = True
+    elif completed != out:
+        out = sorted(completed, key=lambda row: row["start"])
     return ({"dates": out} if out else {}) | ({"check_dates": True} if check else {})
 
 

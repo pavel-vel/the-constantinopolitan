@@ -315,6 +315,72 @@ class CalendarReviewTests(unittest.TestCase):
         self.assertNotIn("calendar", read_json(self.queue)["story"])
         self.assertEqual(read_json(self.edits), {"story": COPY})
 
+    def test_confirmed_lecture_and_registration_are_reviewed_together(self):
+        item = dict(STORY, event="2027-03-24", title="From Lararium to Liturgy")
+        write_json(self.archive, {"items": [item]})
+        self.editor.evidence[item["url"]] = (
+            TEXT + " On 24 March 2027, a visiting scholar will discuss family rituals. "
+            "Registration for the lecture opens on 24 February 2027.")
+        self.api.return_value = response(dates=[])
+        sent = self.send()
+        self.assertIn("2027-02-24 · Registration opens", sent["text"])
+        self.assertIn("2027-03-24 · Lecture", sent["text"])
+        self.assertNotIn("deadline", sent["text"])
+        self.vote(sent["blocks"])
+        dates = read_json(self.queue)["story"]["calendar"]
+        self.assertEqual([(r["label"], r["start"]) for r in dates],
+                         [("Registration opens", "2027-02-24"), ("Lecture", "2027-03-24")])
+
+    def test_lecture_can_use_a_dated_speaker_sentence_or_a_listing(self):
+        facts = dict(today_sofia="2026-12-24", original_title="Entangled Visions",
+                     category="lecture", event_or_deadline="2027-02-26")
+        for text in (
+            "On 26 February 2027, a visiting scholar will speak on Zoom about medieval Georgia. "
+            "The centre lists 29 January 2027 as the opening of registration.",
+            "Date: Feb 26, 2027 Time: 12:00 PM Location: Zoom. This lecture explores painting. "
+            "REGISTRATION OPENS JANUARY 29, 2027",
+        ):
+            result = news.news_dates.suggestions({}, dict(facts, evidence=text))
+            self.assertEqual([(r["label"], r["start"], r["location"]) for r in result["dates"]],
+                             [("Registration opens", "2027-01-29", "Zoom"),
+                              ("Lecture", "2027-02-26", "Zoom")])
+
+    def test_opening_is_never_an_application_deadline_and_real_deadlines_survive(self):
+        opening = "Registration opens on 24 February 2027."
+        closing = "Registration deadline 20 March 2027."
+        lecture = "On 24 March 2027, a visiting scholar will speak about family life."
+        facts = dict(today_sofia="2026-12-24", original_title="Family rituals", category="lecture",
+                     event_or_deadline="2027-03-24", evidence=" ".join([opening, closing, lecture]))
+        def entry(label, day, quote):
+            return dict(self.event, label=label, start=day, end=day, quote=quote)
+        rows = [entry("Registration opens", "2027-02-24", opening),
+                entry("Registration deadline", "2027-03-20", closing),
+                entry("Lecture", "2027-03-24", lecture)]
+        rows[0]["title"] = "Sign-up for Athens"
+        result = news.news_dates.suggestions({"dates": rows}, facts)
+        self.assertEqual(result["dates"][0]["title"], rows[2]["title"])
+        self.assertEqual([r["label"] for r in result["dates"]], [r["label"] for r in rows])
+        self.assertNotIn("check_dates", result)
+        for label in ("Application deadline", "Registration deadline", "Lecture"):
+            result = news.news_dates.suggestions({"dates": [dict(rows[0], label=label)]}, facts)
+            self.assertTrue(result["check_dates"])
+            self.assertEqual([r["label"] for r in result["dates"]], ["Registration opens", "Lecture"])
+
+    def test_no_invented_or_stale_lecture_dates(self):
+        text = "On 24 March 2027, a visiting scholar will discuss family rituals."
+        facts = dict(today_sofia="2026-12-24", original_title="Family rituals", category="lecture",
+                     event_or_deadline="2027-03-24", evidence=text)
+        for change in ({"event_or_deadline": "2027-02-24"}, {"event_or_deadline": None},
+                       {"today_sofia": "2027-04-01"}, {"original_title": "Private | meeting ID"},
+                       {"evidence": "Registration opens on 24 March 2027."},
+                       {"evidence": text + " This talk has been postponed."},
+                       {"evidence": "On 24 March 2027 a report was published."}):
+            self.assertNotIn("dates", news.news_dates.suggestions({}, facts | change))
+        for addition in ("Registration opens on 10 December 2026.", "Registration opens in February.",
+                         "Registration opens March 28, 2027.", "Registration opens Feb 30, 2027."):
+            result = news.news_dates.suggestions({}, dict(facts, evidence=text + " " + addition))
+            self.assertEqual([r["label"] for r in result["dates"]], ["Lecture"])
+
     def test_unsupported_date_cannot_publish(self):
         self.api.return_value = response(dates=[dict(self.row, start="2027-01-11", end="2027-01-11")])
         sent = self.send()
