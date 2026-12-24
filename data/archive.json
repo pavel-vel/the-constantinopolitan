@@ -112,6 +112,17 @@
     },
     {
       "source": "mary-jaharis-center",
+      "title": "2027-2028 Predoctoral Research Residencies at La Capraia",
+      "category": "announcement",
+      "url": "https://maryjahariscenter.org/blog/2027-2028-predoctoral-research-residencies-at-la-capraia",
+      "description": "Update shared by the Mary Jaharis Center.",
+      "published": "2026-12-16",
+      "event": null,
+      "id": "033e8ea2e69c354436a0",
+      "first_seen": "2026-12-24"
+    },
+    {
+      "source": "mary-jaharis-center",
       "title": "PhD Position in Byzantine Hymnography, Ghent University",
       "category": "announcement",
       "url": "https://maryjahariscenter.org/blog/phd-position-in-byzantine-hymnography-ghent-university",
@@ -791,6 +802,17 @@
       "event": null,
       "id": "1173e9f502f496bcc50b",
       "first_seen": "2026-12-12"
+    },
+    {
+      "source": "mary-jaharis-center",
+      "title": "From Lararium to Liturgy: Marriage, Family Rituals, and the Christianization of Domestic Religion in Byzantium",
+      "category": "lecture",
+      "url": "https://maryjahariscenter.org/events/from-lararium-to-liturgy",
+      "description": "Lecture listed by the Mary Jaharis Center.",
+      "published": null,
+      "event": "2027-03-24",
+      "id": "119cd9293e54aa48166e",
+      "first_seen": "2026-12-23"
     },
     {
       "source": "byzantine-legacy",
@@ -3684,6 +3706,17 @@
       "event": null,
       "id": "560225ecf6b9dae35739",
       "first_seen": "2026-12-12"
+    },
+    {
+      "source": "mary-jaharis-center",
+      "title": "Entangled Visions: Liturgical Knowledge, Images, and Aristocratic Patronage in Fourteenth-Century Georgia",
+      "category": "lecture",
+      "url": "https://maryjahariscenter.org/events/entangled-visions",
+      "description": "Lecture listed by the Mary Jaharis Center.",
+      "published": null,
+      "event": "2027-02-26",
+      "id": "560df1407c9c80c46e32",
+      "first_seen": "2026-12-23"
     },
     {
       "source": "byzantine-legacy",

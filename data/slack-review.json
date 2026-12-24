@@ -139,11 +139,41 @@
       "url": "https://www.facebook.com/thehiddenfaceofistanbul/posts/1757985175685818"
     }
   },
+  "560df1407c9c80c46e32": {
+    "state": "approved",
+    "item": {
+      "id": "560df1407c9c80c46e32",
+      "url": "https://maryjahariscenter.org/events/entangled-visions"
+    }
+  },
+  "119cd9293e54aa48166e": {
+    "state": "approved",
+    "item": {
+      "id": "119cd9293e54aa48166e",
+      "url": "https://maryjahariscenter.org/events/from-lararium-to-liturgy"
+    }
+  },
   "3370f3bcc2d2420ca747": {
     "state": "approved",
     "item": {
       "id": "3370f3bcc2d2420ca747",
       "url": "https://open.spotify.com/episode/5HSBMre0ZTIKoXJBvts5DU?sci=spotify%3Acard-config%3A1FWL7Gz151WWCVa9NEXzda&si=VbnRdE4PQS2g0iK6IfTRaQ"
     }
+  },
+  "033e8ea2e69c354436a0": {
+    "state": "approved",
+    "item": {
+      "id": "033e8ea2e69c354436a0",
+      "url": "https://maryjahariscenter.org/blog/2027-2028-predoctoral-research-residencies-at-la-capraia"
+    },
+    "calendar": [
+      {
+        "title": "2027-2028 Predoctoral Research Residencies at La Capraia",
+        "location": "",
+        "start": "2027-01-31",
+        "end": "2027-01-31",
+        "label": "Application deadline"
+      }
+    ]
   }
 }
