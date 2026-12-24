@@ -175,5 +175,58 @@
         "label": "Application deadline"
       }
     ]
+  },
+  "124312f4c2a8f8052131": {
+    "state": "approved",
+    "item": {
+      "id": "124312f4c2a8f8052131",
+      "url": "https://www.facebook.com/doaksDC/posts/1175672698563227"
+    }
+  },
+  "189dfc57660a44209275": {
+    "state": "approved",
+    "item": {
+      "id": "189dfc57660a44209275",
+      "url": "https://maryjahariscenter.org/blog/director-ascsa-2028-summer-seminars-gertrude-smith-professor"
+    },
+    "calendar": [
+      {
+        "title": "Director, ASCSA 2028 Summer Seminars (Gertrude Smith Professor)",
+        "location": "",
+        "start": "2027-01-31",
+        "end": "2027-01-31",
+        "label": "Application deadline"
+      }
+    ]
+  },
+  "1a504c2d0ee89e2df5aa": {
+    "state": "approved",
+    "item": {
+      "id": "1a504c2d0ee89e2df5aa",
+      "url": "https://maryjahariscenter.org/blog/diet-and-mobility-in-byzantine-western-anatolia"
+    }
+  },
+  "1ffe31029be7967f573e": {
+    "state": "approved",
+    "item": {
+      "id": "1ffe31029be7967f573e",
+      "url": "https://maryjahariscenter.org/blog/voices-and-silences-in-the-lives-and-histories-of-women-religious"
+    },
+    "calendar": [
+      {
+        "title": "Voices and Silences in the Lives and Histories of Women Religious",
+        "location": "",
+        "start": "2027-01-29",
+        "end": "2027-01-29",
+        "label": "Submission deadline"
+      }
+    ]
+  },
+  "26cfcf3f30a9444acc9f": {
+    "state": "approved",
+    "item": {
+      "id": "26cfcf3f30a9444acc9f",
+      "url": "https://www.facebook.com/doaksDC/posts/1174761621987668"
+    }
   }
 }
