@@ -228,5 +228,79 @@
       "id": "26cfcf3f30a9444acc9f",
       "url": "https://www.facebook.com/doaksDC/posts/1174761621987668"
     }
+  },
+  "326b18c972c08f078228": {
+    "state": "approved",
+    "item": {
+      "id": "326b18c972c08f078228",
+      "url": "https://maryjahariscenter.org/blog/marjorie-mclean-oliver-post-doctoral-fellowship-queens-university-2027"
+    }
+  },
+  "650174d7f1df880f64f7": {
+    "state": "approved",
+    "item": {
+      "id": "650174d7f1df880f64f7",
+      "url": "https://maryjahariscenter.org/blog/mellon-postdoctoral-research-associate-brown-university-io"
+    },
+    "calendar": [
+      {
+        "title": "Mellon Postdoctoral Research Associate, Brown University",
+        "location": "Brown University",
+        "start": "2027-01-30",
+        "end": "2027-01-30",
+        "label": "Application deadline"
+      }
+    ]
+  },
+  "71cc7160d4956dde7a8b": {
+    "state": "approved",
+    "item": {
+      "id": "71cc7160d4956dde7a8b",
+      "url": "https://maryjahariscenter.org/blog/postdoctoral-research-affiliate-program-spring-2027-boazici-university"
+    }
+  },
+  "756f09501cc70d174d66": {
+    "state": "approved",
+    "item": {
+      "id": "756f09501cc70d174d66",
+      "url": "https://www.facebook.com/doaksDC/posts/1174760051987825"
+    }
+  },
+  "8316f7c8310ee15cecb0": {
+    "state": "approved",
+    "item": {
+      "id": "8316f7c8310ee15cecb0",
+      "url": "https://eastofbyzantium.org/upcoming-events/studying-east-of-byzantium-xiii-centers-and-hubs/"
+    }
+  },
+  "87161a63201b9658ab2e": {
+    "state": "approved",
+    "item": {
+      "id": "87161a63201b9658ab2e",
+      "url": "https://eastofbyzantium.org/upcoming-events/making-breaking-an-urban-elite-in-medieval-south-caucasia-the-city-of-ani-between-commerce-and-conquest-1050-1350/"
+    }
+  },
+  "a48c2da5410edb73d4e6": {
+    "state": "approved",
+    "item": {
+      "id": "a48c2da5410edb73d4e6",
+      "url": "https://maryjahariscenter.org/blog/what-a-text-can-do-readership-and-readerhood-in-byzantine-literature"
+    },
+    "calendar": [
+      {
+        "title": "What a Text Can Do: Readership and Readerhood in Byzantine Literature",
+        "location": "Ghent University",
+        "start": "2027-01-30",
+        "end": "2027-01-30",
+        "label": "Submission deadline"
+      }
+    ]
+  },
+  "a533c22facfcea20135e": {
+    "state": "approved",
+    "item": {
+      "id": "a533c22facfcea20135e",
+      "url": "https://maryjahariscenter.org/blog/new-issue-of-dumbarton-oaks-papers-2026"
+    }
   }
 }
