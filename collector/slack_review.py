@@ -1,6 +1,7 @@
 """Hold newly fetched News links for per-item review in Slack."""
 
 import argparse
+from copy import copy as clone
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from html import escape, unescape
@@ -21,6 +22,7 @@ from .archive import DATA, Entry, canonical, merge, plain, read_json, url_key, w
 from .news_editor import configured_editor
 from .news_dates import calendar_text, parse_calendar, CHOICES
 from .slack import slack_link
+from .slack_channels import SlackError, check_access, classify, destination
 
 # The file in data/ is an approved-only export. It cannot restore review decisions.
 QUEUE = Path(os.environ["REVIEW_FILE"]) if os.environ.get("REVIEW_FILE") else None
@@ -28,10 +30,6 @@ ARCHIVE = DATA / "archive.json"
 
 APPROVE = {"white_check_mark", "heavy_check_mark"}
 REJECT = {"x", "negative_squared_cross_mark", "cross_mark"}
-
-
-class SlackError(RuntimeError):
-    pass
 
 
 def draft_hash(item, draft):
@@ -51,6 +49,16 @@ class Slack:
         if not (self.token and self.channel and self.editor):
             raise SlackError("The Slack bot token, News channel ID, and editor member ID are required.")
         self.next_post = 0
+        self.channels = {}
+
+    def in_channel(self, channel):
+        if not channel or channel == self.channel:
+            return self
+        if channel not in self.channels:
+            client = clone(self)
+            client.channel = channel
+            self.channels[channel] = client
+        return self.channels[channel]
 
     def request(self, method, fields, *, post=False):
         url = f"https://slack.com/api/{method}"
@@ -183,13 +191,31 @@ def submitted_entry(message):
     return Entry("editorial", label[:400], "announcement", url, f"Source: {address.hostname}")
 
 
-def review_submissions(slack, queue, published):
+def inbox(slack, record):
+    # Old private reviews have no channel field. They always belong to News.
+    return slack.in_channel(record["channel_id"]) if record.get("channel_id") else slack
+
+
+def opportunities_channel(slack):
+    try:
+        channel = destination(slack)
+        if channel:
+            check_access(slack, channel)
+        return channel
+    except SlackError as error:
+        logging.warning("Opportunities channel unavailable. New items stay in News: %s", error)
+        return None
+
+
+def review_submissions(slack, queue, published, channel=None):
     """Treat the editor's approved top-level link posts as manual News submissions."""
-    known_messages = {record["message"] for record in queue.values() if record.get("submitted")}
+    submissions = [record for record in queue.values()
+                   if record.get("submitted") and record.get("channel_id") == channel]
+    known_messages = {record["message"] for record in submissions}
     sources = read_json(DATA / "sources.json")
     try:
-        for record in queue.values():
-            if not record.get("submitted") or record["state"] not in {"approved", "removed"}:
+        for record in submissions:
+            if record["state"] not in {"approved", "removed"}:
                 continue
             try:
                 decision = slack.decision(record["message"])
@@ -235,11 +261,12 @@ def review_submissions(slack, queue, published):
 
             record = queue.get(key)
             if record and record["state"] == "approved":
-                queue_key = f"submission:{timestamp}"
+                queue_key = f"submission:{channel}:{timestamp}" if channel else f"submission:{timestamp}"
             else:
                 queue_key = key
             queue[queue_key] = {
                 "item": item, "state": state, "thread": timestamp, "message": timestamp, "submitted": True,
+                **({"channel_id": channel} if channel else {}),
                 **({"conflict": True} if decision == "conflict" else {}),
             }
             if state == "approved":
@@ -318,25 +345,30 @@ def review(slack, *, stage_only=False):
         print(f"Slack review staged {new_count} new links.")
         return
 
+    deferred = set()
     for record in queue.values():
         key = record["item"]["id"]
+        if record.get("channel_id") in deferred:
+            continue
         if key in published or record["state"] != "pending" or not record.get("message"):
             continue
         draft = None
         try:
             if record.get("draft_hash"):
-                decision, draft = slack.draft_decision(record)
+                decision, draft = inbox(slack, record).draft_decision(record)
             else:
-                decision = slack.decision(record["message"])
+                decision = inbox(slack, record).decision(record["message"])
         except SlackError as error:
             if str(error) == "reactions.get: message_not_found":
                 record.pop("draft_hash", None)
                 record.pop("calendar_preview", None)
                 record.pop("message", None)
                 record.pop("thread", None)
+                record.pop("channel_id", None)
                 continue
-            logging.warning("Slack review deferred: %s", error)
-            break
+            logging.warning("Slack review deferred for one channel: %s", error)
+            deferred.add(record.get("channel_id"))
+            continue
         if decision == "conflict":
             record["conflict"] = True
         else:
@@ -357,6 +389,8 @@ def review(slack, *, stage_only=False):
     published.update({record["item"]["id"]: record["item"] for record in queue.values()
                       if record["state"] == "approved" and record["item"]["id"] not in published})
     review_submissions(slack, queue, published)
+    if channel := opportunities_channel(slack):
+        review_submissions(slack.in_channel(channel), queue, published, channel)
     # An editor-submitted episode keeps its original approval/removal workflow.
     # A reply can add reviewed copy later without publishing a second link.
     for record in queue.values():
@@ -364,7 +398,7 @@ def review(slack, *, stage_only=False):
             continue
         key = record["item"]["id"]
         try:
-            state, draft = slack.draft_decision(record)
+            state, draft = inbox(slack, record).draft_decision(record)
         except SlackError as error:
             if str(error) != "reactions.get: message_not_found":
                 logging.warning("News draft review deferred.")
@@ -428,41 +462,81 @@ def notify(slack, *, receipt, decisions_only=False):
     if editor:
         # Leave overflow for the next receipt instead of permanently posting unedited links.
         unsent = unsent[:editor.remaining]
-    new = [record for record in unsent if not record.get("thread")]
-    if new:
-        noun = "item" if len(new) == 1 else "items"
-        instructions = "Review each link in this thread with ✅ to publish it in News or ❌ to decline."
-        if editor:
-            instructions += " Approving a draft also approves its headline and summary."
-        extra = waiting - len(unsent)
-        if extra:
-            instructions += f" {extra} more queued for later collections."
-        thread = slack.post(f"Found {len(new)} new {noun}. {instructions}" + health.receipt())
-        for record in new:
-            record["thread"] = thread
-        write_json(QUEUE, queue)
-    elif receipt and not unsent:
-        slack.post("No new links in the available feeds." + health.receipt())
-
+    # Draft only once, within the original time and model limits, before choosing
+    # a thread. Keep pending copy in memory and Slack, never in the export.
+    pending = []
     for record in unsent:
         if editor and (not editor.remaining or time.monotonic() >= editor.deadline):
             logging.warning("Deferring remaining links until the next editorial run.")
             break
-        item = record["item"]
-        text = attribution(item)
         draft = propose(record)
-        if draft:
-            record["message"] = slack.post(attribution(item, True), record["thread"], draft=draft)
-            remember_draft(record, draft)
+        pending.append((record, draft, editor.reason if editor else ""))
+    channel = opportunities_channel(slack) if pending else None
+    choices = classify(pending) if channel else [None] * len(pending)
+    batches = {}
+    for (record, draft, reason), choice in zip(pending, choices):
+        if record.get("thread"):
+            target = record.get("channel_id")
         else:
+            target = channel if choice and choice["kind"] != "news" else None
+        batches.setdefault(target, []).append((record, draft, reason, choice))
+
+    if receipt and not unsent:
+        slack.post("No new links in the available feeds." + health.receipt())
+
+    # Complete the regular inbox first. A failed secondary post cannot prevent News.
+    for target in sorted(batches, key=bool):
+        batch = batches[target]
+        client = slack.in_channel(target) if target else slack
+        new = [record for record, *_ in batch if not record.get("thread")]
+        if new:
+            noun = "item" if len(new) == 1 else "items"
+            instructions = "Review each link in this thread with ✅ to publish or ❌ to decline."
             if editor:
-                text += " · No draft. " + (editor.reason or "Outside the editorial coverage window.")
-            record["message"] = slack.post(text, record["thread"])
-        write_json(QUEUE, queue)
+                instructions += " Approving a draft also approves its headline and summary."
+            extra = waiting - len(pending)
+            if extra and (not target or None not in batches):
+                instructions += f" {extra} more queued for later collections."
+            info = "" if target and None in batches else health.receipt()
+            header = f"Found {len(new)} new {noun}. {instructions}" + info
+            try:
+                thread = client.post(header)
+            except SlackError as error:
+                # A definite refusal on a new thread is safe to retry elsewhere.
+                # Never resend on an ambiguous timeout or move existing replies.
+                if not target or str(error) not in {
+                    "chat.postMessage: not_in_channel", "chat.postMessage: channel_not_found",
+                    "chat.postMessage: is_archived", "chat.postMessage: restricted_action",
+                }:
+                    raise
+                logging.warning("Opportunities posting unavailable. Routing new notices to News.")
+                target = None
+                thread = slack.post(header)
+            for record in new:
+                record["thread"] = thread
+                if target:
+                    record["channel_id"] = target
+            write_json(QUEUE, queue)
+        for record, draft, reason, choice in batch:
+            client = inbox(slack, record)
+            text = attribution(record["item"], bool(draft))
+            if choice and (choice["kind"] != "news" or choice["review"]):
+                text = f"*{choice['label']}* · " + text
+                if choice["review"]:
+                    text += " · " + choice["review"]
+            if draft:
+                record["message"] = client.post(text, record["thread"], draft=draft)
+                remember_draft(record, draft)
+            else:
+                if editor:
+                    text += " · No draft. " + (reason or "Outside the editorial coverage window.")
+                record["message"] = client.post(text, record["thread"])
+            write_json(QUEUE, queue)
 
     for record in queue.values():
         if not record.get("thread"):
             continue
+        client = inbox(slack, record)
         if (record.get("request_edit") and record["state"] in {"approved", "pending"} and editor
                 and editor.remaining and not record.get("draft_hash") and record.get("message")
                 and not record.get("conflict")):
@@ -476,7 +550,7 @@ def notify(slack, *, receipt, decisions_only=False):
                 credit = attribution(item, True)
                 if reference := record.get("reference"):
                     credit += " · " + slack_link({"url": reference["url"], "title": "Supporting source"})
-                timestamp = slack.post(f"Updated draft · {credit}\n{instruction}", record["thread"], draft=draft)
+                timestamp = client.post(f"Updated draft · {credit}\n{instruction}", record["thread"], draft=draft)
                 # Reactions on the old plain link must never approve unseen copy.
                 record["edit_message" if approved else "message"] = timestamp
                 remember_draft(record, draft)
@@ -486,7 +560,7 @@ def notify(slack, *, receipt, decisions_only=False):
                 record.pop("request_edit")
             write_json(QUEUE, queue)
         if record.get("conflict") and not record.get("conflict_sent"):
-            slack.post(f"Conflicting reactions were registered for {slack_link(record['item'])}. Leave one reaction to decide.", record["thread"])
+            client.post(f"Conflicting reactions were registered for {slack_link(record['item'])}. Leave one reaction to decide.", record["thread"])
             record["conflict_sent"] = True
         elif record["state"] != "pending" and not record.get("receipt_sent"):
             state = record["state"]
@@ -498,7 +572,7 @@ def notify(slack, *, receipt, decisions_only=False):
                     record["request_edit"] = True
                 draft = propose(record)
                 if draft:
-                    record["edit_message"] = slack.post(
+                    record["edit_message"] = client.post(
                         "Spotify · Link approved. ✅ to use this copy or ❌ to keep the original link.",
                         record["thread"], draft=draft)
                     remember_draft(record, draft)
@@ -506,15 +580,15 @@ def notify(slack, *, receipt, decisions_only=False):
                     write_json(QUEUE, queue)
                     continue
             if state == "duplicate":
-                text = f"Already in News: {slack_link(record['item'])}."
+                text = f"Already published: {slack_link(record['item'])}."
             elif state == "removed":
-                text = f"Removed from News: {slack_link(record['item'])}."
+                text = f"Removed: {slack_link(record['item'])}."
             else:
-                explanation = "Queued for News." if state == "approved" else "It will stay out of News."
+                explanation = "Queued for publication." if state == "approved" else "It will stay unpublished."
                 text = f"{state.capitalize()} {slack_link(record['item'])}. {explanation}"
             if state == "approved" and record.get("calendar"):
                 text += f" {len(record['calendar'])} calendar entries queued for duplicate checks."
-            slack.post(text, record["thread"])
+            client.post(text, record["thread"])
             record["receipt_sent"] = True
         else:
             continue
@@ -523,13 +597,19 @@ def notify(slack, *, receipt, decisions_only=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("stage", "review", "notify", "decisions"))
+    parser.add_argument("phase", choices=("stage", "review", "notify", "decisions", "check-channel"))
     parser.add_argument("--receipt", action="store_true", help="Send a receipt even when no new links are found.")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
         slack = Slack()
-        if args.phase in {"review", "stage"}:
+        if args.phase == "check-channel":
+            channel = destination(slack)
+            if not channel:
+                raise SlackError("No Opportunities channel configured")
+            check_access(slack, channel)
+            print("Editorial bot can read the Opportunities channel. Nothing was posted.")
+        elif args.phase in {"review", "stage"}:
             review(slack, stage_only=args.phase == "stage")
         else:
             notify(slack, receipt=args.receipt, decisions_only=args.phase == "decisions")

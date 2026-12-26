@@ -6,8 +6,8 @@ on:
     inputs:
       mode:
         type: choice
-        description: Sources checks live feeds without posting. Clock is for Google Scheduler.
-        options: [check, sources, collect, publish, clock]
+        description: Sources checks feeds. Check-channel verifies Slack access without posting. Clock is for Google Scheduler.
+        options: [check, sources, check-channel, collect, publish, clock]
         default: check
       test_slack_delivery:
         description: Test Slack delivery only
@@ -22,8 +22,30 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  check-channel:
+    if: github.ref == 'refs/heads/main' && inputs.mode == 'check-channel' && !inputs.test_slack_delivery
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - name: Exercise both approval channels offline
+        run: python -m unittest discover -s tests -p test_opportunities.py
+      - name: Confirm the editorial bot can read Opportunities without posting
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+          SLACK_EDITOR_USER_ID: ${{ vars.SLACK_EDITOR_USER_ID }}
+          SLACK_OPPORTUNITIES_CHANNEL_ID: ${{ secrets.SLACK_OPPORTUNITIES_CHANNEL_ID }}
+        run: python3 -m collector.slack_review check-channel
+
   test-slack:
-    if: github.event_name == 'workflow_dispatch' && inputs.test_slack_delivery
+    if: github.event_name == 'workflow_dispatch' && inputs.mode != 'check-channel' && inputs.test_slack_delivery
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -56,7 +78,7 @@ jobs:
         run: python -m collector --dry-run
 
   build:
-    if: github.ref == 'refs/heads/main' && inputs.mode != 'sources' && (github.event_name != 'workflow_dispatch' || !inputs.test_slack_delivery)
+    if: github.ref == 'refs/heads/main' && inputs.mode != 'sources' && inputs.mode != 'check-channel' && (github.event_name != 'workflow_dispatch' || !inputs.test_slack_delivery)
     environment: review-store
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -122,6 +144,7 @@ jobs:
           MODE: ${{ steps.clock.outputs.mode }}
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+          SLACK_OPPORTUNITIES_CHANNEL_ID: ${{ secrets.SLACK_OPPORTUNITIES_CHANNEL_ID }}
           SLACK_EDITOR_USER_ID: ${{ vars.SLACK_EDITOR_USER_ID }}
         run: |
           if [ "$MODE" = collect ]; then
@@ -141,6 +164,7 @@ jobs:
           NEWS_EVIDENCE_FILE: ${{ runner.temp }}/news-evidence.json
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+          SLACK_OPPORTUNITIES_CHANNEL_ID: ${{ secrets.SLACK_OPPORTUNITIES_CHANNEL_ID }}
           SLACK_EDITOR_USER_ID: ${{ vars.SLACK_EDITOR_USER_ID }}
         run: python -m collector.slack_review notify --receipt
       - name: Acknowledge decisions without collecting or drafting
@@ -150,6 +174,7 @@ jobs:
         env:
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+          SLACK_OPPORTUNITIES_CHANNEL_ID: ${{ secrets.SLACK_OPPORTUNITIES_CHANNEL_ID }}
           SLACK_EDITOR_USER_ID: ${{ vars.SLACK_EDITOR_USER_ID }}
         run: python -m collector.slack_review decisions
       - name: Export only approved references for News and Events
