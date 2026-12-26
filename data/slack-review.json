@@ -302,5 +302,113 @@
       "id": "a533c22facfcea20135e",
       "url": "https://maryjahariscenter.org/blog/new-issue-of-dumbarton-oaks-papers-2026"
     }
+  },
+  "aabf2d27aa2ce820acce": {
+    "state": "approved",
+    "item": {
+      "id": "aabf2d27aa2ce820acce",
+      "url": "https://maryjahariscenter.org/blog/medieval-history-seminar-2027"
+    },
+    "calendar": [
+      {
+        "title": "Fifteenth Medieval History Seminar",
+        "location": "GHI London",
+        "start": "2027-10-06",
+        "end": "2027-10-08",
+        "label": "Event"
+      },
+      {
+        "title": "Fifteenth Medieval History Seminar",
+        "location": "",
+        "start": "2027-01-31",
+        "end": "2027-01-31",
+        "label": "Application deadline"
+      }
+    ]
+  },
+  "adc729c167938936117a": {
+    "state": "approved",
+    "item": {
+      "id": "adc729c167938936117a",
+      "url": "https://maryjahariscenter.org/blog/stavros-niarchos-foundation-byzantine-studies-postdoctoral-research-associate-notre-dame-2027"
+    },
+    "calendar": [
+      {
+        "title": "Stavros Niarchos Foundation Byzantine Studies Postdoctoral Research Associate Fellowship",
+        "location": "University of Notre Dame",
+        "start": "2027-02-01",
+        "end": "2027-02-01",
+        "label": "Application deadline"
+      }
+    ]
+  },
+  "b589847ab81ce1a2ce72": {
+    "state": "approved",
+    "item": {
+      "id": "b589847ab81ce1a2ce72",
+      "url": "https://maryjahariscenter.org/blog/mellon-junior-faculty-fellowship-in-medieval-studies-202728-university-of-notre-dame"
+    },
+    "calendar": [
+      {
+        "title": "A. W. Mellon Junior Faculty Fellowship in Medieval Studies 2027–28",
+        "location": "University of Notre Dame",
+        "start": "2027-02-01",
+        "end": "2027-02-01",
+        "label": "Application deadline"
+      }
+    ]
+  },
+  "c0b44d58217cee22f5d3": {
+    "state": "approved",
+    "item": {
+      "id": "c0b44d58217cee22f5d3",
+      "url": "https://eastofbyzantium.org/upcoming-events/the-importance-of-differentiation-east-of-byzantium-the-case-study-of-a-seventh-century-syriac-mesopotamian-view/"
+    }
+  },
+  "c12cfd0a2838f3b83e17": {
+    "state": "approved",
+    "item": {
+      "id": "c12cfd0a2838f3b83e17",
+      "url": "https://maryjahariscenter.org/blog/greek-magic-select-texts-from-the-byzantine-tradition-and-beyond"
+    }
+  },
+  "d51accc3c157b571ef3e": {
+    "state": "approved",
+    "item": {
+      "id": "d51accc3c157b571ef3e",
+      "url": "https://www.facebook.com/doaksDC/posts/1171422405654923"
+    }
+  },
+  "d936040226056f5f9d69": {
+    "state": "approved",
+    "item": {
+      "id": "d936040226056f5f9d69",
+      "url": "https://maryjahariscenter.org/blog/2027-2028-pre-doctoral-fellowships-in-hellenic-studies-center-for-hellenic-studies-harvard-university"
+    },
+    "calendar": [
+      {
+        "title": "2027-2028 Pre-doctoral Fellowships in Hellenic Studies",
+        "location": "Center for Hellenic Studies, Harvard University",
+        "start": "2027-01-31",
+        "end": "2027-01-31",
+        "label": "Application deadline"
+      }
+    ]
+  },
+  "dacc47d36f763352158e": {
+    "state": "approved",
+    "item": {
+      "id": "dacc47d36f763352158e",
+      "url": "https://maryjahariscenter.org/blog/beyond-borders-reconsidering-the-caucasus-in-pre-modern-ages"
+    },
+    "calendar": [
+      {
+        "title": "Beyond Borders: Reconsidering the Caucasus in Pre-Modern Ages",
+        "location": "University of Vienna",
+        "start": "2027-01-31",
+        "end": "2027-01-31",
+        "label": "Submission deadline"
+      }
+    ]
   }
 }

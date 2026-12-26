@@ -1,6 +1,15 @@
 {
-  "slot": "2026-12-26T10:00",
+  "slot": "2026-12-26T18:30",
   "id": "7fe09971-3c86-4454-b768-33a0b4cc68e6",
-  "items": [],
-  "visits": 0
+  "items": [
+    "aabf2d27aa2ce820acce",
+    "adc729c167938936117a",
+    "b589847ab81ce1a2ce72",
+    "c0b44d58217cee22f5d3",
+    "c12cfd0a2838f3b83e17",
+    "d51accc3c157b571ef3e",
+    "d936040226056f5f9d69",
+    "dacc47d36f763352158e"
+  ],
+  "visits": 40
 }
