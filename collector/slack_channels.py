@@ -46,6 +46,15 @@ def classify(pending):
             "summary": draft["summary"] if draft else "",
             "category": item.get("category", "announcement"),
         })
+    choices = classify_stories(stories)
+    if choices is not None:
+        return choices
+    logging.warning("Opportunities classifier unavailable. Keeping drafts in News for review.")
+    return [None] * len(stories)
+
+
+def classify_stories(stories):
+    """Route a batch of headline, summary and category records for review or publication."""
     try:
         result = subprocess.run(
             ["node", str(Path(__file__).with_name("classify.mjs"))],
@@ -58,5 +67,4 @@ def classify(pending):
             return choices
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
         pass
-    logging.warning("Opportunities classifier unavailable. Keeping drafts in News for review.")
-    return [None] * len(stories)
+    return None

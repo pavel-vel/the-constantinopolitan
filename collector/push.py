@@ -12,6 +12,7 @@ from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 from .archive import DATA, read_json, write_json
+from .slack_channels import classify_stories
 
 WINDOW = DATA / "news-window.json"
 API = "https://api.onesignal.com/notifications"
@@ -120,8 +121,20 @@ def digest(batch, now, fetch=public_news, sleep=time.sleep):
         try:
             with fetch() as response:
                 if response.headers.get("X-News-Window") == batch["slot"]:
-                    visible = {row["id"] for row in json.load(response)}
-                    ids = sorted(set(batch["items"]) & visible)
+                    # Use the final approved copy, including any desk edits, just as
+                    # the public reader does. Keep the whole release in the archive.
+                    wanted = set(batch["items"])
+                    rows = [row for row in json.load(response) if row["id"] in wanted]
+                    if not rows:
+                        return None
+                    choices = classify_stories([
+                        {"title": row["title"], "summary": row.get("summary", ""),
+                         "category": row.get("category", "announcement")}
+                        for row in rows
+                    ])
+                    if choices is None:
+                        raise SystemExit("Cannot distinguish News from Opportunities. Digest withheld.")
+                    ids = sorted(row["id"] for row, choice in zip(rows, choices) if choice["kind"] == "news")
                     return {**batch, "items": ids} if ids else None
         except (OSError, ValueError, KeyError):
             pass

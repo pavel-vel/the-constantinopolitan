@@ -26,7 +26,9 @@ class PushTests(unittest.TestCase):
         fetch = MagicMock()
         response = fetch.return_value.__enter__.return_value
         response.headers = {"X-News-Window": late["slot"]}
-        response.read.return_value = '[{"id":"old"},{"id":"morning"},{"id":"evening"}]'
+        response.read.return_value = json.dumps([
+            {"id": "old"}, {"id": "morning", "title": "New book"}, {"id": "evening", "title": "Exhibition"}
+        ])
         now = datetime.fromisoformat("2026-12-23T18:31")
         self.assertIsNone(digest(early, now.replace(hour=10), fetch))
         self.assertIsNone(digest(window({}, late["slot"], [], []), now, fetch))
@@ -38,6 +40,23 @@ class PushTests(unittest.TestCase):
         response.headers = {}
         with self.assertRaises(SystemExit):
             digest(late, now, fetch, lambda _: None)
+
+    def test_digest_excludes_board_items_even_if_they_are_the_only_approvals(self):
+        batch = window({}, "2026-12-23T18:30", [], ["job", "paper", "story"])
+        now = datetime.fromisoformat("2026-12-23T18:31")
+        fetch = MagicMock()
+        response = fetch.return_value.__enter__.return_value
+        response.headers = {"X-News-Window": batch["slot"]}
+        offers = [
+            {"id": "job", "title": "Assistant Professor in Byzantine History", "summary": "Applications are open."},
+            {"id": "paper", "title": "Call for papers", "category": "call"},
+        ]
+        response.read.return_value = json.dumps(offers)
+        self.assertIsNone(digest(batch, now, fetch))
+        response.read.return_value = json.dumps(offers + [{"id": "story", "title": "A new mosaic in Istanbul"}])
+        self.assertEqual(digest(batch, now, fetch), {**batch, "items": ["story"]})
+        with patch("collector.push.classify_stories", return_value=None), self.assertRaises(SystemExit):
+            digest(batch, now, fetch)
 
     def test_only_opted_in_live_browsers(self):
         batch = window({}, "2026-12-23T18:30", [], ["first","second"])
