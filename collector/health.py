@@ -1,5 +1,6 @@
 """Non-editorial channel telemetry. Never persist feed URLs, captions or errors."""
 from datetime import datetime, timedelta, timezone
+import hashlib
 import logging
 import os
 from pathlib import Path
@@ -7,11 +8,11 @@ import re
 
 from .archive import read_json, write_json
 
-# Free Facebook snapshots normally update daily. Allow one overnight gap.
-MAX_SNAPSHOT_AGE = timedelta(hours=36)
+# A timestamp can measure content age rather than the last successful fetch.
+QUIET_AFTER = timedelta(hours=36)
 FIX = {
-    "stale": "FetchRSS snapshot over 36 hours old. Check My Feeds for a paused subscription.",
-    "clock": "No reliable snapshot time. Check the feed’s channel date.",
+    "regression": "A previously seen newer post is missing. Check the original page for deletions or a feed rollback.",
+    "clock": "Missing or invalid feed timestamp. Check the source date.",
     "partial": "Some posts had unrecognized links, authors, dates or captions. Check the provider format.",
     "unavailable": "Could not read the listing. Check availability and the collector log.",
     "empty": "No usable entries. Check the source format.",
@@ -31,38 +32,76 @@ def failure(exc):
     return "changed"
 
 
-def result(stats, entries, now, error=None):
+def result(stats, entries, now, error=None, previous=None):
     row = dict(stats)
     issues = []
+    quiet = not entries
+    previous = previous or {}
+    newest = row.get("newest_post")
+    # Compare only original posts from the same feed. Never infer a missing
+    # Facebook post from activity on a different platform or from age alone.
+    known = previous.get("last_post")
     if error is not None:
         issues.append(failure(error))
-    elif 'snapshot' in row:
-        stamp = row['snapshot']
-        if not stamp or datetime.fromisoformat(stamp) > now + timedelta(minutes=10):
+    else:
+        stamp = row.get("snapshot", newest)
+        if stamp:
+            observed = datetime.fromisoformat(stamp)
+            if observed > now + timedelta(minutes=10):
+                issues.append("clock")
+            elif now - observed > QUIET_AFTER:
+                quiet = True
+        elif "snapshot" in row:
             issues.append("clock")
-        elif now - datetime.fromisoformat(stamp) > MAX_SNAPSHOT_AGE:
-            issues.append("stale")
-        if row.get('skipped'):
+        if row.get("skipped"):
             issues.append("partial")
-    row.update(issues=issues, count=len(entries), checked=now.isoformat(),
+        if newest and not issues:
+            if datetime.fromisoformat(newest) > now + timedelta(minutes=10):
+                issues.append("clock")
+            elif known and newest < known:
+                issues.append("regression")
+            else:
+                known = newest
+    if known:
+        row["last_post"] = known
+    # Some channels return a rolling list without a feed timestamp. Track
+    # unchanged content regardless of order, retaining only an opaque digest.
+    if not issues:
+        content = sorted((item.url, item.title, item.description, item.published or "", item.event or "")
+                         for item in entries)
+        row["fingerprint"] = hashlib.sha256(repr(content).encode()).hexdigest()
+        unchanged = previous.get("fingerprint") == row["fingerprint"]
+        changed = previous.get("changed") if unchanged else None
+        row["changed"] = changed or now.isoformat()
+        if changed and now - datetime.fromisoformat(changed) > QUIET_AFTER:
+            quiet = True
+    row.update(status="broken" if issues else "quiet" if quiet else "healthy",
+               issues=issues, count=len(entries), checked=now.isoformat(),
                latest=max((item.published for item in entries if item.published), default=None))
     return row
 
 
+def totals(rows):
+    return " · ".join(f"{sum(r['status'] == status for r in rows.values())} {status}"
+                      for status in ("healthy", "quiet", "broken"))
+
+
 def summary(rows):
-    failures = sum(bool(r['issues']) for r in rows.values())
-    lines = [f"### Collection · {len(rows)-failures}/{len(rows)} channels clear",
-             "Counts include previously reviewed items. Times are UTC. A quiet page can still be healthy.", "",
-             "| Source | Channel | Items | Newest publication | Feed snapshot | Result |",
+    lines = [f"### Collection · {totals(rows)}",
+             "Counts include reviewed items. Times are UTC. Quiet means readable with no eligible items "
+             "or over 36 hours without a content change or recent social feed date.", "",
+             "| Source | Channel | Items | Newest eligible date | RSS snapshot or latest original | Result |",
              "|---|---|---:|---|---|---|"]
     for key, row in rows.items():
         name, channel = key.split(' / ', 1)
-        status = ', '.join(row['issues']) or 'OK'
+        status = row["status"].capitalize()
+        if row["issues"]:
+            status += " · " + ", ".join(row["issues"])
         if row.get('fallback'):
             status += ' via ' + row['fallback']
         if row.get('skipped'):
             status += f" ({row['skipped']} skipped)"
-        stamp = (row.get('snapshot') or '—')[:16].replace('T', ' ')
+        stamp = (row.get('snapshot') or row.get('newest_post') or '—')[:16].replace('T', ' ')
         lines.append(f"| {name} | {channel} | {row['count']} | {row.get('latest') or '—'} | {stamp} | {status} |")
     return '\n'.join(lines) + '\n'
 
@@ -84,12 +123,14 @@ def reconcile(rows, previous, send):
             row['last_clear'] = old.get('last_clear')
         else:
             row['last_clear'] = row['checked']
-        if row['issues'] == old.get('issues', []):
+        # Old reports treated age alone as an error. Do not send a spurious
+        # recovery on migration, or for any quiet/healthy transition.
+        if row['issues'] == [i for i in old.get('issues', []) if i != "stale"]:
             continue
         if row['issues']:
             alerts.append(f"• {key} — " + " ".join(FIX[i] for i in row['issues']))
         else:
-            cleared.append(f"• {key}")
+            cleared.append(f"• {key}" + (" (quiet)" if row["status"] == "quiet" else ""))
     if alerts or cleared:
         parts = []
         if alerts:
@@ -112,29 +153,44 @@ def receipt():
         rows = read_json(Path(path))
     except (OSError, ValueError):
         return "\nSource report unavailable."
-    ok = sum(not r['issues'] for r in rows.values())
-    text = f"\n{ok}/{len(rows)} source checks clear."
-    stamps = [r["snapshot"] for r in rows.values() if r.get("snapshot")]
-    if stamps:
-        from zoneinfo import ZoneInfo
-        oldest = datetime.fromisoformat(min(stamps)).astimezone(ZoneInfo("Europe/Sofia"))
-        text += f" Oldest Facebook snapshot {oldest:%d %b, %H:%M} Sofia."
+    text = "\n" + totals(rows) + "."
+    for status in ("quiet", "broken"):
+        names = [name for name, row in rows.items() if row["status"] == status]
+        if names:
+            # Keep routine receipts small even when most institutions are quiet.
+            limit = 3 if status == "quiet" else len(names)
+            text += "\n" + status.capitalize() + " — " + ", ".join(names[:limit])
+            if len(names) > limit:
+                text += f" and {len(names) - limit} more"
     run = os.environ.get("GITHUB_RUN_ID", "")
     if re.fullmatch(r'\d+', run):
         text += f" <https://github.com/pavel-vel/the-constantinopolitan/actions/runs/{run}|Source report>"
     return text
 
 
-def main():
-    from .slack_review import Slack
-    report_path = Path(os.environ["SOURCE_REPORT"])
+def history_path():
     state = Path(os.environ['REVIEW_FILE']).with_name('source-health.json')
     if state.is_symlink() or state.resolve().is_relative_to(Path(__file__).resolve().parents[1]):
         raise ValueError("Source history must be in private review storage.")
+    return state
+
+
+def history():
+    # Standalone diagnostics never open the private review store.
+    if not os.environ.get("REVIEW_FILE"):
+        return {}
+    state = history_path()
+    return read_json(state) if state.exists() else {}
+
+
+def main():
+    from .slack_review import Slack
+    report_path = Path(os.environ["SOURCE_REPORT"])
+    state = history_path()
     rows = read_json(report_path)
     if not rows:
         raise ValueError("Missing source report.")
-    previous = read_json(state) if state.exists() else {}
+    previous = history()
     updated = reconcile(rows, previous, lambda message: Slack().post(message))
     write_json(state, updated)
     logging.info("Recorded source health without changing editorial decisions.")

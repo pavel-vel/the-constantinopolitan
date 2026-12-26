@@ -21,8 +21,8 @@
     "name": "SPBS",
     "fullName": "Society for the Promotion of Byzantine Studies",
     "url": "https://www.byzantium.ac.uk/",
-    "coverage": "Society news from RSS and original Facebook posts.",
-    "facebook": "https://www.facebook.com/TheByzantineSociety"
+    "coverage": "Society news from RSS and original Bluesky posts.",
+    "bluesky": "https://bsky.app/profile/spbsuk.bsky.social"
   },
   "srsb": {
     "name": "SRSB",
@@ -35,8 +35,8 @@
     "name": "Dumbarton Oaks",
     "fullName": "Dumbarton Oaks Research Library and Collection",
     "url": "https://www.doaks.org/",
-    "coverage": "Facebook posts, journal issues and Byzantine Greek books.",
-    "facebook": "https://www.facebook.com/doaksDC"
+    "coverage": "Bluesky posts about Byzantium, journal issues and Byzantine Greek books.",
+    "bluesky": "https://bsky.app/profile/dumbartonoaks.bsky.social"
   },
   "byzantium-and-friends": {
     "name": "Byzantium & Friends",
@@ -60,8 +60,8 @@
   "byzantine-legacy": {
     "name": "The Byzantine Legacy",
     "fullName": "The Byzantine Legacy",
-    "url": "https://www.facebook.com/byzants",
-    "coverage": "Original Facebook posts collected for editorial review.",
+    "url": "https://bsky.app/profile/thebyzantinelegacy.bsky.social",
+    "coverage": "Original Bluesky posts collected for editorial review.",
     "links": {
       "Constantinople reference guide": "https://www.thebyzantinelegacy.com/constantinople"
     }

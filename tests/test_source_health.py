@@ -35,11 +35,10 @@ def snapshot(posts, time="Wed, 23 Dec 2026 10:00:00 GMT"):
 
 
 class SourceHealthTests(unittest.TestCase):
-    def test_existing_feeds_do_not_depend_on_new_secret(self):
-        with patch.dict(os.environ, {"FETCHRSS_DOAKS_URL": URL}, clear=True):
-            self.assertEqual(subscription("doaks"), (URL, PAGE))
+    def test_missing_subscription_is_reported(self):
+        with patch.dict(os.environ, {}, clear=True):
             with self.assertRaises(CollectionError):
-                subscription("spbs")
+                subscription("byzantine-time-traveller")
 
     def test_post_author_path_wins_over_different_guid_namespace(self):
         entries, stats = snapshot([('987654321_345', f'/{PAGE}/posts/123')])
@@ -62,8 +61,56 @@ class SourceHealthTests(unittest.TestCase):
     def test_freshness_uses_snapshot_even_when_zero_eligible_posts(self):
         _, stats = snapshot([('one', '/doaksDC/posts/12')])
         self.assertEqual(health.result(stats, [], NOW)['issues'], [])
-        self.assertEqual(health.result(stats, [], NOW + timedelta(hours=31))['issues'], ['stale'])
+        self.assertEqual(health.result(stats, [], NOW)['status'], 'quiet')
+        self.assertEqual(health.result(stats, [], NOW + timedelta(hours=31))['issues'], [])
         self.assertEqual(health.result({'snapshot':None}, [], NOW)['issues'], ['clock'])
+
+    def test_quiet_is_not_broken_and_prior_age_warnings_expire_silently(self):
+        entries, stats = snapshot([('one', '/doaksDC/posts/12')])
+        fresh = health.result(stats, entries, NOW)
+        quiet = health.result(stats, entries, NOW + timedelta(hours=31))
+        self.assertEqual((fresh["status"], quiet["status"]), ("healthy", "quiet"))
+        self.assertEqual(quiet["issues"], [])
+        self.assertIn("Quiet", health.summary({NAME: quiet}))
+        sent = []
+        previous = {NAME: {"issues": ["stale"]}}
+        for row in (quiet, quiet, fresh, quiet):
+            previous = health.reconcile({NAME: row}, previous, sent.append)
+        self.assertEqual(sent, [])
+        # A real failure still alerts once, including if the last state was quiet.
+        bad = health.result(stats, [], NOW, CollectionError("HTTP 403"))
+        self.assertEqual(bad["status"], "broken")
+        for row in (bad, bad, quiet, fresh):
+            previous = health.reconcile({NAME: row}, previous, sent.append)
+        self.assertEqual(len(sent), 2)
+        self.assertIn("attention", sent[0])
+        self.assertIn("restored", sent[1])
+
+    def test_unchanged_website_is_quiet_without_storing_public_copy(self):
+        from dataclasses import replace
+        entries, _ = snapshot([('one', '/doaksDC/posts/12'), ('two','/doaksDC/posts/13')])
+        initial = health.result({}, entries, NOW)
+        self.assertNotIn(entries[0].url, str(initial))
+        self.assertNotIn(entries[0].title, str(initial))
+        same = health.result({}, entries[::-1], NOW + timedelta(hours=24), previous=initial)
+        old = health.result({}, entries, NOW + timedelta(hours=38), previous=same)
+        self.assertEqual((same["status"], old["status"]), ("healthy", "quiet"))
+        entries[0] = replace(entries[0], title="New lecture date")
+        changed = health.result({}, entries, NOW + timedelta(hours=45), previous=old)
+        self.assertEqual(changed["status"], "healthy")
+
+    def test_newest_original_moves_backwards_even_after_an_outage(self):
+        entries, stats = snapshot([('one', '/doaksDC/posts/12')])
+        fresh = health.result(stats, entries, NOW)
+        outage = health.result({}, [], NOW, CollectionError("HTTP 403"), fresh)
+        regression = health.result({**stats, "newest_post": "2026-12-20T12:00:00+00:00"},
+                                   entries, NOW, previous=outage)
+        self.assertEqual(regression["issues"], ["regression"])
+        self.assertEqual(regression["last_post"], fresh["last_post"])
+        restored = health.result(stats, entries, NOW, previous=regression)
+        self.assertEqual(restored["status"], "healthy")
+        partial = health.result({**stats, "skipped": 1}, entries, NOW + timedelta(days=6))
+        self.assertEqual((partial["status"], partial["issues"]), ("broken", ["partial"]))
 
     def test_missing_instagram_credentials_never_erases_both_checks(self):
         routes = instagram_routes(None)
@@ -111,10 +158,13 @@ class SourceHealthTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             report = Path(tmp, "run.json")
             old = {"snapshot": "2026-12-21T08:23:00+00:00"}
-            write_json(report, {NAME: health.result(old, [], NOW), 's / c': health.result({}, [], NOW)})
+            entries, stats = snapshot([('one', '/doaksDC/posts/12')])
+            write_json(report, {NAME: health.result(old, entries, NOW), 's / c': health.result(stats, entries, NOW),
+                                's / offline': health.result({}, [], NOW, CollectionError('HTTP 403'))})
             with patch.dict(os.environ, SOURCE_REPORT=str(report), GITHUB_RUN_ID="123"):
-                self.assertIn("1/2", health.receipt())
-                self.assertIn("21 Dec, 10:23 Sofia", health.receipt())
+                self.assertIn("1 healthy · 1 quiet · 1 broken", health.receipt())
+                self.assertIn("Quiet — " + NAME, health.receipt())
+                self.assertIn("Broken — s / offline", health.receipt())
                 self.assertIn("/runs/123", health.receipt())
 
     def test_photo_and_post_are_only_coalesced_for_same_source_date_and_caption(self):

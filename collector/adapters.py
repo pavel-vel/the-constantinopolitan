@@ -305,47 +305,58 @@ def bluesky_url(actor):
 JAHARIS_ACTOR = "mjcbac.bsky.social"
 
 
-def bluesky(body, actor, source, evidence=None):
-    payload = json.loads(body)
-    posts = payload.get("feed")
+# Match each public handle to its immutable account ID. New routes start on
+# the handover date so historical posts never flood the editorial queue.
+BLUESKY_FEEDS = (
+    ("doaks", "dumbartonoaks.bsky.social", "did:plc:p2p6ghmfxcmfcjbujbrhe4d5"),
+    ("byzantine-legacy", "thebyzantinelegacy.bsky.social", "did:plc:bdasdzocayjgqdm7yv7zcfsy"),
+    ("spbs", "spbsuk.bsky.social", "did:plc:uyqbzl4ms6xbuuty2fpcyv5l"),
+)
+BLUESKY_START = "2026-12-26"
+
+
+def observe_post(stats, created):
+    if stats is not None:
+        stamp = created.astimezone(timezone.utc).isoformat()
+        stats["newest_post"] = max(stats.get("newest_post", ""), stamp)
+
+
+def bluesky(body, actor, source, evidence=None, *, did=None, since=None, stats=None):
+    posts = json.loads(body).get("feed")
     if not isinstance(posts, list) or not posts:
         raise CollectionError(f"Missing posts from the public feed for {actor}")
     for item in posts:
-        post = item.get("post", {})
-        record = post.get("record", {})
-        if post.get("author", {}).get("handle") != actor or item.get("reason") or record.get("reply"):
+        if item.get("reason"):  # repost or pinned item
             continue
+        post = item.get("post", {})
+        author = post.get("author", {})
+        record = post.get("record", {})
+        if record.get("reply"):
+            continue
+        uri = post.get("uri", "")
+        if did and (author.get("did") != did or author.get("handle") != actor or
+                    not re.fullmatch(rf"at://{re.escape(did)}/app\.bsky\.feed\.post/[a-zA-Z0-9._~:-]+", uri)):
+            raise CollectionError(f"Unverified Bluesky post for {actor}.")
+        if author.get("handle") != actor:
+            continue
+        if not record.get("createdAt") or not uri:
+            raise CollectionError(f"Incomplete post from {actor}.")
+        created = datetime.fromisoformat(record["createdAt"])
+        if not created.tzinfo:
+            raise CollectionError("Missing timezone on Bluesky post.")
+        observe_post(stats, created)
+        published = created.astimezone(timezone.utc).date().isoformat()
         content = record.get("text", "").strip()
-        if not content or not record.get("createdAt") or not post.get("uri"):
+        if not content or (since and published < since):
             continue
         external = record.get("embed", {}).get("external", {})
         external_url = external.get("uri", "")
-        published = datetime.fromisoformat(record["createdAt"]).date().isoformat()
+        links = [external_url] + [feature.get("uri", "") for facet in record.get("facets", [])
+                                  for feature in facet.get("features", [])]
         subject = plain(content.splitlines()[0])
-        post_url = f"https://bsky.app/profile/{actor}/post/{post['uri'].rsplit('/', 1)[-1]}"
-
-        if source == "spbs":
-            category = category_for(subject)
-            if category == "announcement" or len(subject) > 160:
-                continue
-            official = urlsplit(external_url).hostname in {"www.byzantium.ac.uk", "byzantium.ac.uk"}
-            yield Entry(source, subject, category, external_url if official else post_url,
-                        f"{display_type(category)} shared by SPBS on Bluesky.", published)
-        elif source == "doaks":
-            prize = re.search(r"Nominations are open for the (.+?Byzantine Studies Book Prize)[.!]", content, re.I)
-            if prize:
-                yield Entry(source, f"Nominations for the {prize[1]}", "announcement",
-                            external_url if external_url.startswith("https://") else post_url,
-                            "Book prize co-sponsored by Dumbarton Oaks for a monograph in Byzantine Studies.", published)
-            elif "byzantine" in content.casefold() and re.search(r"\b(?:symposium|lecture|conference)\b", subject, re.I):
-                if external.get("title") and external_url.startswith("https://"):
-                    yield Entry(source, external["title"], category_for(subject), external_url,
-                                "Byzantine Studies event shared by Dumbarton Oaks on Bluesky.", published)
-
-        elif source == "mary-jaharis-center":
+        post_url = f"https://bsky.app/profile/{actor}/post/{uri.rsplit('/', 1)[-1]}"
+        if source == "mary-jaharis-center":
             # Discover through the Center's account. Only deliver its own articles.
-            links = [external_url] + [feature.get("uri", "") for facet in record.get("facets", [])
-                                      for feature in facet.get("features", [])]
             official = next((url for url in links if isinstance(url, str) and re.fullmatch(
                 r"https://(?:www[.])?maryjahariscenter[.]org/(?:blog|events|news)/[A-Za-z0-9_-]+/?(?:[?][^#\s]*)?",
                 url)), None)
@@ -361,19 +372,31 @@ def bluesky(body, actor, source, evidence=None):
                 category = "call"
             yield Entry(source, title, category, external_url,
                         "Update shared by the Mary Jaharis Center.", published)
-        elif source == "byzantine-legacy":
-            headline = re.split(r"(?<!\bSt\.)(?<!\br\.)(?<=[.!?])\s+", subject, maxsplit=1)[0].strip()
-            if len(headline) > 125:
-                headline = headline[:122].rsplit(" ", 1)[0] + "…"
-            yield Entry(source, headline, "announcement", post_url,
-                        "Original post by The Byzantine Legacy on Bluesky.", published)
+            continue
+
+        # Dumbarton Oaks also runs unrelated garden and Pre-Columbian programmes.
+        if source == "doaks" and not re.search(
+                r"\b(?:byzant\w*|constantinop\w*|late antiq\w*|eastern roman|dumbarton oaks papers)\b",
+                content + " " + (external.get("title") or ""), re.I):
+            continue
+        # The Society also publishes an RSS feed. Prefer the same canonical
+        # article so a single announcement gets one Slack decision.
+        url = post_url
+        if source == "spbs":
+            url = next((canonical(link) for link in links if isinstance(link, str)
+                        and re.fullmatch(r"https://(?:www\.)?byzantium\.ac\.uk/[\w-]+/[^\s]*", link)), url)
+        headline = re.split(r"(?<!\bSt\.)(?<!\br\.)(?<=[.!?])\s+", subject, maxsplit=1)[0].strip()
+        if len(headline) > 160:
+            headline = headline[:159].rsplit(" ", 1)[0] + "…"
+        if evidence is not None:
+            # Only the public caption, never images, replies or quoted posts.
+            # Keep richer evidence when an official article already arrived.
+            evidence.setdefault(url, plain(content)[:6500])
+        yield Entry(source, headline, category_for(content), url, "Original Bluesky post.", published)
 
 
 FACEBOOK_FEEDS = (
-    ("doaks", "doaksDC"),
-    ("byzantine-legacy", "byzants"),
     ("byzantine-time-traveller", "ByzantineTimeTraveller"),
-    ("spbs", "TheByzantineSociety"),
     ("history-of-byzantium", "100064404620975"),
     ("hidden-face-of-istanbul", "thehiddenfaceofistanbul"),
 )
@@ -419,7 +442,7 @@ def facebook_link(item, page, page_id):
 def facebook_rss(subscription, source, page, evidence=None, stats=None):
     body, page_id = subscription
     # Don't re-queue pre-migration posts. New subscriptions start in December.
-    since = (2026, 12, 1, 0, 0, 0) if source in {"hidden-face-of-istanbul", "doaks"} else (2026, 12, 22, 16, 20, 0)
+    since = (2026, 12, 1, 0, 0, 0) if source == "hidden-face-of-istanbul" else (2026, 12, 22, 16, 20, 0)
     feed = feedparser.parse(body)
     origin = urlsplit(feed.feed.get("link", ""))
     if (origin.scheme != "https" or origin.netloc not in {"facebook.com", "www.facebook.com", "m.facebook.com"}
@@ -448,12 +471,12 @@ def facebook_rss(subscription, source, page, evidence=None, stats=None):
         valid = True
         if stats is not None:
             stats["skipped"] -= 1
+        observe_post(stats, datetime(*published[:6], tzinfo=timezone.utc))
         if published[:6] < since:
             continue
-        category = category_for(title) if source in {"spbs", "doaks"} else "announcement"
         if evidence is not None and caption:
             evidence[canonical(url)] = caption[:6500]
-        yield Entry(source, title[:400], category, url,
+        yield Entry(source, title[:400], "announcement", url,
                     "Original Facebook post.", date(*published[:3]).isoformat())
     if not valid:
         raise CollectionError("No matching Facebook posts. Check the subscription and page ID.")
@@ -642,6 +665,10 @@ def routes(today, evidence=None):
     ) + tuple(
         (source, "Podcast RSS", details[1], partial(podcast_rss, source=source, today=today, evidence=evidence))
         for source, details in PODCASTS.items()
+    ) + tuple(
+        (source, "Bluesky", bluesky_url(actor),
+         partial(bluesky, actor=actor, source=source, did=did, since=BLUESKY_START, evidence=evidence))
+        for source, actor, did in BLUESKY_FEEDS
     ) + tuple(
         (source, "Facebook RSS", partial(read_subscription, source),
          partial(facebook_rss, source=source, page=page, evidence=evidence))

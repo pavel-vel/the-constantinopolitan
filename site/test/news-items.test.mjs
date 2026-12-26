@@ -43,6 +43,17 @@ test('new items use available copy and skip generic captions or repeated titles'
   }
 });
 
+test('new Bluesky stories carry their attribution and copy without reviving retired imports', () => {
+  const post = { ...story, first_seen:'2026-12-26', published:'2026-12-26',
+    description:'Original Bluesky post.', url:'https://bsky.app/profile/spbsuk.bsky.social/post/abc' };
+  const old = { ...post, first_seen:'2026-12-12', published:'2026-12-11', id:'legacy' };
+  const items = newsForSite([old, post], {one:{headline:'Lecture', summary:'Time and place.'}});
+  assert.equal(items.length, 1);
+  assert.equal(items[0].summary, 'Time and place.');
+  assert.equal(platformFor(items[0].url), 'Bluesky');
+  assert.equal(newsForSite([post], {})[0].summary, undefined);
+});
+
 test('the attribution platform comes from the original link', () => {
   for (const [host, expected] of [['example.org','Web'], ['www.facebook.com','Facebook'], ['www.instagram.com','Instagram'], ['open.spotify.com','Spotify'], ['instagram.com.example.org','Web']]) {
     assert.equal(platformFor(`https://${host}/post`), expected);

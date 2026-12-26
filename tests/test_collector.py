@@ -55,11 +55,11 @@ class AdapterTests(unittest.TestCase):
                          ("lecture", "https://www.byzantium.ac.uk/lecture/"))
 
 
-    def test_only_jaharis_uses_bluesky_and_only_for_first_party_links(self):
+    def test_jaharis_uses_bluesky_only_for_first_party_links(self):
         from collector.adapters import routes, JAHARIS_ACTOR
         from datetime import date
         evidence = {}
-        route, = (r for r in routes(date.today(), evidence) if "public.api.bsky.app" in str(r[2]))
+        route, = (r for r in routes(date.today(), evidence) if r[0] == "mary-jaharis-center" and "public.api.bsky.app" in str(r[2]))
         self.assertEqual(route[0], "mary-jaharis-center")
         url = "https://maryjahariscenter.org/blog/example"
         def post(link, actor=JAHARIS_ACTOR):

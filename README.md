@@ -38,23 +38,25 @@ Edit `data/artwork.json` to change the Instagram selection. The preview chooses 
 | Source | Collection channels |
 | --- | --- |
 | AIEB | Congress announcements on the association’s homepage. The Mailchimp archive disallows general crawlers. |
-| SPBS | Society news RSS and public Facebook announcements for review. |
+| SPBS | Society news RSS plus @spbsuk.bsky.social. Prefer the society’s own article when linked. |
 | SRSB | The society’s events, journal, and supplement listings. Its RSS feed was empty during the audit. |
-| Dumbarton Oaks | Current issue of *Dumbarton Oaks Papers*, Byzantine Greek titles in the Medieval Library catalog, and public Facebook posts from @doaksDC. |
-| Mary Jaharis Center | The Center’s own site links shared by @mjcbac.bsky.social, plus direct event checks and the East of Byzantium partner series. Only this account is polled on Bluesky. |
+| Dumbarton Oaks | Current issue of *Dumbarton Oaks Papers*, Byzantine Greek titles in the Medieval Library catalog, and Byzantine topics from @dumbartonoaks.bsky.social. |
+| Mary Jaharis Center | The Center’s own site links shared by @mjcbac.bsky.social, plus direct event checks and the East of Byzantium partner series. |
 | Oxford Byzantine Society | Weekly Byzness bulletin. New issues with recognizable headings yield individual notices. |
 | Boğaziçi University | Recent and upcoming Byzantine Studies events. |
 | Leibniz ScienceCampus Mainz | News listings for Byzantine Studies. |
-| The Byzantine Legacy | Public Facebook posts for review. |
+| The Byzantine Legacy | Original posts from @thebyzantinelegacy.bsky.social. |
 | Byzantine Time Traveller | Public Facebook posts for editorial selection. Only the creator’s own product announcements are eligible. |
 | Byzantium & Friends | Official Podbean RSS, including episode titles and show notes. |
 | The History of Byzantium | The official Acast RSS listed on Podbean, plus public Facebook posts for review. |
 | The Hidden Face of Istanbul | Public Facebook posts about the history, monuments and archaeology of Istanbul. |
 | Byzantine Painting | Three latest Instagram posts per account from @byzantinepainting and @contemporarybyzantinepainting. |
 
-Facebook subscriptions use FetchRSS. The Actions secret `FETCHRSS_FEEDS` maps each source slug to a private HTTPS `url` and a string `page_id` from a verified Facebook author path. The separate `FETCHRSS_DOAKS_URL` secret supplies the Dumbarton Oaks feed. Keep original Facebook links enabled. Never commit subscription URLs. A free snapshot may lag a post by a day and has a limited item window. A week without requests can delete a feed. Recreate it in My Feeds and update the secret if needed.
+Facebook subscriptions use FetchRSS. The Actions secret `FETCHRSS_FEEDS` maps each source slug to a private HTTPS `url` and a string `page_id` from a verified Facebook author path. Keep original Facebook links enabled. Never commit subscription URLs. A free snapshot may lag a post by a day and has a limited item window. A week without requests can delete a feed. Recreate it in My Feeds and update the secret if needed.
 
-For a missing announcement on Facebook or in a newsletter, add an editorial record to `data/manual.json`. Use the organizing institution’s public URL when available, or link directly to the public announcement. Use a short description in your own words. Here is an example of a record shape.
+Bluesky collection uses the public author feed. The three accounts switched from Facebook on 26 December 2026 start on that UTC date, with verified account IDs and no backlog. Original captions can support drafts. Reposts and replies are excluded. Mary Jaharis continues to supply first-party links only.
+
+For a missing announcement on social media or in a newsletter, add an editorial record to `data/manual.json`. Use the organizing institution’s public URL when available, or link directly to the public announcement. Use a short description in your own words. Here is an example of a record shape.
 
 ```json
 {
@@ -79,7 +81,7 @@ The source keys live in `data/sources.json`. Use `lecture`, `conference`, `publi
 - At 09:30 and 18:00, collection sends new drafts to Slack and saves the queue privately. At 10:00 and 18:30, publication reads decisions and commits only approved stories. Undecided items wait for a later sweep. The private importer waits for the matching edition before updating the CMS, production News and Events.
 - At 18:30 the digest combines both windows and includes only stories confirmed live. No new stories means no alert. Retries reuse one daily OneSignal identifier. Readers opt in on the production News page.
 - Dispatch **sources** for live read-only diagnostics. The Actions summary shows item counts, the latest publication date when known, Facebook snapshot times, skipped posts and alternate hosts. This mode does not contact Slack, the review store or the AI editor.
-- During collection, Slack receipts link to the report. Source alerts report new failures, changes and recoveries. A Facebook snapshot over 36 hours old triggers a warning even if the feed still loads. The age of the latest post alone never triggers this warning. The previous status is saved in the private review store.
+- During collection, Slack receipts link to the report. The report distinguishes healthy, quiet and broken channels. Quiet means a readable channel with no eligible items, a listing unchanged for over 36 hours, or a Facebook snapshot or latest Bluesky original older than 36 hours. Only broken channels alert on failure, a change in the problem or recovery. A broken check includes an unreadable or malformed feed, incorrect author, invalid timestamp or a previously observed newest post disappearing behind older entries. An author deleting a post can also explain that last case. The collector stores the newest original timestamp and a digest of listing contents in private review storage. Read-only diagnostics do not read this history. A post never returned by the provider cannot be detected from that feed alone.
 - Dispatch **check** for offline tests, private history validation and an aggregate analytics read. **Collect** sends real proposals. Manual **publish** updates the approved archive without a push. Run the private CMS import manually for immediate delivery. Code pushes do not publish.
 
 

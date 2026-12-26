@@ -40,30 +40,30 @@ class FacebookTests(unittest.TestCase):
         body = '<rss version="2.0"><channel>' + link + "".join(posts) + '</channel></rss>'
         return collect_channel(None, channel, lambda: (body.encode(), PAGE), parse)
 
-    def test_correct_six_sources(self):
+    def test_only_sources_without_a_bluesky_match(self):
         self.assertEqual(set(self.channels), {
-            "byzantine-legacy", "byzantine-time-traveller", "spbs", "history-of-byzantium", ISTANBUL, "doaks",
+            "byzantine-time-traveller", "history-of-byzantium", ISTANBUL,
         })
         self.assertTrue(self.channels.keys() <= self.sources.keys())
 
     def test_feed_aliases_make_one_story_with_caption_and_source_credit(self):
-        posts = self.collect("spbs", item(f"/{PAGE}/posts/321?fbclid=xx"),
-                             item("/TheByzantineSociety/posts/321/", host="m.facebook.com"),
+        posts = self.collect("byzantine-time-traveller", item(f"/{PAGE}/posts/321?fbclid=xx"),
+                             item("/ByzantineTimeTraveller/posts/321/", host="m.facebook.com"),
                              item(f"/permalink.php?id={PAGE}&story_fbid=321"))
         self.assertEqual(len(posts), 3)
         story, = merge([], posts, self.sources, "2026-12-23")
-        self.assertEqual(story["url"], "https://www.facebook.com/TheByzantineSociety/posts/321")
-        self.assertEqual(story["category"], "lecture")
+        self.assertEqual(story["url"], "https://www.facebook.com/ByzantineTimeTraveller/posts/321")
+        self.assertEqual(story["category"], "announcement")
         self.assertEqual(story["title"], "A lecture about the Pantokrator Monastery.")
         self.assertEqual(self.evidence, {story["url"]: story["title"]})
         self.assertEqual(merge([story], posts, self.sources, "2026-12-24"), [story])
 
     def test_quiet_page_is_healthy_but_does_not_repeat_old_slack_decisions(self):
         old = item(f"/{PAGE}/posts/123", "Tue, 22 Dec 2026 16:19:59 GMT")
-        for source in self.channels.keys() - {ISTANBUL, 'doaks'}:
+        for source in self.channels.keys() - {ISTANBUL}:
             self.assertEqual(self.collect(source, old), [])
         self.assertEqual(self.evidence, {})
-        post, = self.collect("byzantine-legacy", old, item("/byzants/posts/pfbidABC"))
+        post, = self.collect("byzantine-time-traveller", old, item("/ByzantineTimeTraveller/posts/pfbidABC"))
         self.assertTrue(post.url.endswith("/posts/pfbidABC"))
 
     def test_initial_istanbul_selection_starts_in_december(self):
@@ -87,13 +87,13 @@ class FacebookTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True):
             for url in ["", FEED.replace("https:", "http:"), FEED + "?next=1",
                         FEED.replace("fetchrss.com", "fetchrss.com.other.test")]:
-                os.environ["FETCHRSS_FEEDS"] = json.dumps({"spbs": {"url": url, "page_id": PAGE}})
+                os.environ["FETCHRSS_FEEDS"] = json.dumps({"byzantine-time-traveller": {"url": url, "page_id": PAGE}})
                 with self.assertRaises(CollectionError):
-                    read_subscription("spbs")
+                    read_subscription("byzantine-time-traveller")
             opener.assert_not_called()
-            os.environ["FETCHRSS_FEEDS"] = json.dumps({"spbs": {"url": FEED, "page_id": PAGE}})
+            os.environ["FETCHRSS_FEEDS"] = json.dumps({"byzantine-time-traveller": {"url": FEED, "page_id": PAGE}})
             opener.return_value.open.side_effect = HTTPError(FEED, 302, FEED, {}, None)
             with self.assertRaisesRegex(CollectionError, "HTTP 302") as failure:
-                read_subscription("spbs")
+                read_subscription("byzantine-time-traveller")
             self.assertIsInstance(opener.call_args.args[0], NoRedirect)
             self.assertNotIn(FEED, str(failure.exception))

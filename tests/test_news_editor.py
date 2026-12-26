@@ -127,18 +127,18 @@ class NewsEditorTests(unittest.TestCase):
 
     def test_collection_passes_facebook_body_to_editor_only_through_temp_file(self):
         def facebook_only(today, evidence):
-            return tuple(route for route in real_routes(today, evidence) if route[0] == "spbs" and route[1] == "Facebook RSS")
+            return tuple(route for route in real_routes(today, evidence) if route[0] == "byzantine-time-traveller" and route[1] == "Facebook RSS")
 
         real_routes = collect.routes
-        xml = f"""<rss version="2.0"><channel><link>https://www.facebook.com/TheByzantineSociety</link><item>
-            <title>New exhibition</title><link>https://m.facebook.com/TheByzantineSociety/posts/1234</link>
+        xml = f"""<rss version="2.0"><channel><link>https://www.facebook.com/ByzantineTimeTraveller</link><item>
+            <title>New exhibition</title><link>https://m.facebook.com/ByzantineTimeTraveller/posts/1234</link>
             <description><![CDATA[<p>{TEXT}</p>]]></description>
             <pubDate>Wed, 23 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>""".encode()
         with tempfile.TemporaryDirectory() as directory:
             data = Path(directory)
             write_json(data / "archive.json", {"items": []})
             write_json(data / "manual.json", [])
-            write_json(data / "sources.json", SOURCES)
+            write_json(data / "sources.json", {"byzantine-time-traveller": {"name": "Time Traveller"}})
             env = {"OPENAI_NEWS_ENABLED": "true", "NEWS_EVIDENCE_FILE": str(data / "temp.json")}
             with (patch.dict(os.environ, env, clear=True), patch("sys.argv", ["collector"]),
                   patch.multiple(collect, DATA=data, routes=facebook_only, instagram_routes=lambda *_: ()),
@@ -148,7 +148,7 @@ class NewsEditorTests(unittest.TestCase):
                 api.assert_not_called()
                 item, = read_json(data / "archive.json")["items"]
                 self.assertNotIn(TEXT, json.dumps(item))
-                self.assertEqual(item["url"], "https://www.facebook.com/TheByzantineSociety/posts/1234")
+                self.assertEqual(item["url"], "https://www.facebook.com/ByzantineTimeTraveller/posts/1234")
                 os.environ["OPENAI_API_KEY"] = "test"
                 self.assertEqual(news.configured_editor().draft(item), COPY)
                 self.assertEqual(json.loads(api.call_args.args[1]["input"])["evidence"], TEXT)
@@ -198,6 +198,20 @@ class ApprovalTests(unittest.TestCase):
         self.slack.request.return_value = {"message": {
             "blocks": blocks, "reactions": [{"name": vote, "users": [user]}]}}
         review.review(self.slack)
+
+    def test_bluesky_caption_gets_a_draft_and_requires_approval(self):
+        url = "https://bsky.app/profile/spbsuk.bsky.social/post/abc"
+        item = {**STORY, "url": url, "description": "Original Bluesky post."}
+        write_json(self.archive, {"items": [item]})
+        self.editor.evidence[url] = TEXT
+        sent = self.send()
+        self.assertIn("Bluesky", sent["text"])
+        self.assertIn(url, sent["text"])
+        self.assertEqual(json.loads(self.api.call_args.args[1]["input"])["evidence"], TEXT)
+        self.assertEqual(read_json(self.archive)["items"], [])
+        self.vote(sent["blocks"])
+        self.assertEqual(read_json(self.edits), {"story": COPY})
+        self.assertEqual(read_json(self.archive)["items"], [item])
 
     def test_only_exact_approved_copy_reaches_site(self):
         sent = self.send()

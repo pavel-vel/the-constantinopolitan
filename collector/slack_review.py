@@ -394,8 +394,7 @@ def notify(slack, *, receipt, decisions_only=False):
         if not editor or item["id"] in existing or record.get("draft_checked"):
             return None
         if (item["first_seen"] < "2026-12"
-                or (item.get("published") or item.get("event") or item["first_seen"]) < "2026-12"
-                or urlsplit(item["url"]).hostname in {"bsky.app", "bsky.social"}):
+                or (item.get("published") or item.get("event") or item["first_seen"]) < "2026-12"):
             return None
         record["draft_checked"] = True
         reference = record.get("reference")

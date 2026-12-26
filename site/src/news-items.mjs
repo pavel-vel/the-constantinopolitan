@@ -1,6 +1,7 @@
 const firstMonth = "2026-12";
 const placeholders = new Set([
   "Original Facebook post.",
+  "Original Bluesky post.",
   "Update shared by the Mary Jaharis Center.",
   "Event from the Byzantine Studies Research Center at Boğaziçi University.",
   "News from Leibniz ScienceCampus Byzantium in Mainz and Frankfurt.",
@@ -22,7 +23,8 @@ export function newsForSite(items, copy) {
   // new archive, then group the remaining stories by the date readers see.
   return items.filter(item => item.first_seen >= firstMonth
     && (item.published || item.event || item.first_seen) >= firstMonth
-    && platformFor(item.url) !== "Bluesky")
+    // Keep retired imports out of the archive when resuming Bluesky collection.
+    && (item.first_seen >= "2026-12-26" || platformFor(item.url) !== "Bluesky"))
     .map(item => {
       const edit = copy[item.id];
       const title = edit?.headline?.trim() || item.headline?.trim() || item.title;

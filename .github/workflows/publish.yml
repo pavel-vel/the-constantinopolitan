@@ -52,7 +52,6 @@ jobs:
       - name: Read sources without posting or publishing
         env:
           FETCHRSS_FEEDS: ${{ secrets.FETCHRSS_FEEDS }}
-          FETCHRSS_DOAKS_URL: ${{ secrets.FETCHRSS_DOAKS_URL }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
         run: python -m collector --dry-run
 
@@ -97,7 +96,6 @@ jobs:
         env:
           OPENAI_NEWS_ENABLED: ${{ vars.OPENAI_NEWS_ENABLED }}
           SOURCE_REPORT: ${{ runner.temp }}/sources.json
-          FETCHRSS_DOAKS_URL: ${{ secrets.FETCHRSS_DOAKS_URL }}
           NEWS_EVIDENCE_FILE: ${{ runner.temp }}/news-evidence.json
           FETCHRSS_FEEDS: ${{ secrets.FETCHRSS_FEEDS }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}

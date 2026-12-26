@@ -20,11 +20,12 @@ def collect_channel(fetcher, channel, request, parse, stats=None):
     for index, location in enumerate(locations):
         try:
             body = location() if callable(location) else fetcher.get(location)
-            results = parse(body, stats=stats) if channel == "Facebook RSS" else parse(body)
+            social = channel == "Facebook RSS" or channel.endswith("Bluesky")
+            results = parse(body, stats=stats) if social else parse(body)
             if channel.endswith(("volumes", "catalog")):
                 results = islice(results, 4)
-            # Both feed parsers verify identity before filtering out older posts.
-            quiet_ok = channel in {"Podcast RSS", "Facebook RSS", "East of Byzantium", "Center events"}
+            # Social parsers verify the source before filtering old or unrelated posts.
+            quiet_ok = social or channel in {"Podcast RSS", "East of Byzantium", "Center events"}
             entries = list(results) if quiet_ok else checked(results, channel)
             if index and stats is not None:
                 stats["fallback"] = urlsplit(location).hostname
@@ -54,6 +55,7 @@ def main():
     # Longer captions and RSS bodies are only for this run, never the tracked archive.
     path = os.environ.get("NEWS_EVIDENCE_FILE")
     evidence = {} if path and os.environ.get("OPENAI_NEWS_ENABLED") == "true" else None
+    previous = {} if args.dry_run else health.history()
     inputs = routes(today, evidence) + instagram_routes(os.environ.get("INSTAGRAM_ACCESS_TOKEN"), evidence)
     for source, channel, request, parse in inputs:
         stats, found, error = {}, [], None
@@ -72,7 +74,8 @@ def main():
             else:
                 logging.warning("%s: %s", key, type(exc).__name__)
             failures += 1
-        row = rows[key] = health.result(stats, found, datetime.now(timezone.utc), error)
+        row = rows[key] = health.result(stats, found, datetime.now(timezone.utc), error, previous.get(key))
+        logging.info("%s: %s", key, row["status"])
         if row.get("snapshot"):
             logging.info("%s: snapshot %s, %d skipped", key, row["snapshot"], row["skipped"])
         for issue in row["issues"]:
@@ -80,10 +83,10 @@ def main():
             logging.warning("%s: %s", key, health.FIX[issue])
     health.report(rows)
     merged = merge(archive, [*manual, *entries], sources, today.isoformat())
-    clear = sum(not r["issues"] for r in rows.values())
-    logging.info("%d items in archive (+%d); %d/%d channels healthy",
-                 len(merged), len(merged) - len(archive), clear, len(inputs))
-    if failures == len(inputs) or args.strict and clear < len(inputs):
+    broken = any(r["issues"] for r in rows.values())
+    logging.info("%d items in archive (+%d); %s",
+                 len(merged), len(merged) - len(archive), health.totals(rows))
+    if failures == len(inputs) or args.strict and broken:
         return 1
     if not args.dry_run:
         write_json(archive_path, {"items": merged})
