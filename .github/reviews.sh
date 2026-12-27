@@ -22,7 +22,7 @@ case "$1" in
     ;;
   save)
     git -C "$store" add -- slack-review.json
-    for file in source-health.json review-backlog.json; do
+    for file in source-health.json review-backlog.json source-baselines.json; do
       if test -f "$store/$file"; then
         git -C "$store" add -- "$file"
       fi

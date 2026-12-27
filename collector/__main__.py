@@ -10,8 +10,12 @@ from urllib.parse import urlsplit
 from . import health
 from .adapters import checked, routes
 from .archive import DATA, Entry, merge, read_json, write_json
+from .expanded import Baselines, CHANNELS
 from .instagram import instagram_routes
 from .transport import CollectionError, Fetcher
+
+
+EXPANDED_LABELS = {label for _, label in CHANNELS}
 
 
 def collect_channel(fetcher, channel, request, parse, stats=None):
@@ -26,7 +30,7 @@ def collect_channel(fetcher, channel, request, parse, stats=None):
                 results = islice(results, 4)
             # Social parsers verify the source before filtering old or unrelated posts.
             quiet_ok = social or channel in {"Podcast RSS", "East of Byzantium", "Center events"}
-            entries = list(results) if quiet_ok else checked(results, channel)
+            entries = list(results) if quiet_ok or channel in EXPANDED_LABELS else checked(results, channel)
             if index and stats is not None:
                 stats["fallback"] = urlsplit(location).hostname
             if index:
@@ -56,6 +60,7 @@ def main():
     path = os.environ.get("NEWS_EVIDENCE_FILE")
     evidence = {} if path and os.environ.get("OPENAI_NEWS_ENABLED") == "true" else None
     previous = {} if args.dry_run else health.history()
+    baseline = Baselines() if not args.dry_run and os.environ.get("REVIEW_FILE") else None
     inputs = routes(today, evidence) + instagram_routes(os.environ.get("INSTAGRAM_ACCESS_TOKEN"), evidence)
     for source, channel, request, parse in inputs:
         stats, found, error = {}, [], None
@@ -63,7 +68,10 @@ def main():
         try:
             raw = collect_channel(fetcher, channel, request, parse, stats)
             found = [entry.clean(sources) for entry in raw]
-            entries.extend(found)
+            if baseline and (source, channel) in CHANNELS:
+                entries.extend(baseline.after_launch(key, found))
+            else:
+                entries.extend(found)
             logging.info("%s: %d items", key, len(found))
         except (CollectionError, ValueError, TypeError, KeyError, AttributeError,
                 IndexError, OverflowError, HTTPException, OSError) as exc:
@@ -90,6 +98,8 @@ def main():
         return 1
     if not args.dry_run:
         write_json(archive_path, {"items": merged})
+        if baseline:
+            baseline.save()
         if evidence is not None:
             write_json(Path(path), evidence)
     return 0

@@ -643,6 +643,7 @@ def mainz_news(body):
 
 
 def routes(today, evidence=None):
+    from .expanded import additional_routes
     return (
         ("oxford-byzantine-society", "Weekly bulletin RSS", OXFORD, partial(oxford_bulletins, evidence=evidence)),
         ("bogazici-byzantine-studies", "Recent and upcoming events", BOGAZICI, partial(bogazici_events, today=today)),
@@ -673,4 +674,4 @@ def routes(today, evidence=None):
         (source, "Facebook RSS", partial(read_subscription, source),
          partial(facebook_rss, source=source, page=page, evidence=evidence))
         for source, page in FACEBOOK_FEEDS
-    )
+    ) + additional_routes(evidence)

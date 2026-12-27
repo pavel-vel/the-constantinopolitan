@@ -35,7 +35,7 @@
     "name": "Dumbarton Oaks",
     "fullName": "Dumbarton Oaks Research Library and Collection",
     "url": "https://www.doaks.org/",
-    "coverage": "Bluesky posts about Byzantium, journal issues and Byzantine Greek books.",
+    "coverage": "Bluesky posts about Byzantium, events, journal issues and Byzantine Greek books.",
     "bluesky": "https://bsky.app/profile/dumbartonoaks.bsky.social"
   },
   "byzantium-and-friends": {
@@ -113,5 +113,113 @@
     "fullName": "Leibniz ScienceCampus Byzantium Mainz/Frankfurt",
     "url": "https://www.byzanz-mainz.de/en/news",
     "coverage": "News and announcements from the research center."
+  },
+  "medievalists": {
+    "name": "Medievalists.net",
+    "fullName": "Medievalists.net · Byzantium",
+    "url": "https://www.medievalists.net/tag/byzantium/",
+    "coverage": "History, interviews and discoveries in the Byzantium section."
+  },
+  "byzrev": {
+    "name": "The Byzantine Review",
+    "fullName": "The Byzantine Review, University of Münster",
+    "url": "https://ejournals.uni-muenster.de/byzrev/",
+    "coverage": "New reviews of books about Byzantium."
+  },
+  "mbp": {
+    "name": "Museum of Byzantine Culture",
+    "fullName": "Museum of Byzantine Culture, Thessaloniki",
+    "url": "https://www.mbp.gr/en/",
+    "coverage": "Exhibitions, lectures and workshops in Thessaloniki."
+  },
+  "ekbmm": {
+    "name": "EKBMM",
+    "fullName": "European Centre for Byzantine and Post-Byzantine Monuments",
+    "url": "https://ekbmm.gr/en/",
+    "coverage": "Monument conservation projects and exhibitions."
+  },
+  "cas-sofia": {
+    "name": "CAS Sofia",
+    "fullName": "Centre for Advanced Study Sofia",
+    "url": "https://cas.bg/en/events/",
+    "coverage": "Seminars on Byzantium and its neighbours in the Balkans."
+  },
+  "visanu": {
+    "name": "Institute for Byzantine Studies, Belgrade",
+    "fullName": "Institute for Byzantine Studies, Serbian Academy of Sciences and Arts",
+    "url": "https://visanu.rs/en/news-page/",
+    "coverage": "Balkan scholarship, new books and public lectures."
+  },
+  "mount-athos": {
+    "name": "Mount Athos Center",
+    "fullName": "Mount Athos Center, Thessaloniki",
+    "url": "https://www.agioritikiestia.gr/en/",
+    "coverage": "Monastic history, manuscripts, exhibitions and research."
+  },
+  "orient-med": {
+    "name": "Orient & Méditerranée",
+    "fullName": "Monde byzantin, Orient & Méditerranée, Paris",
+    "url": "https://www.orient-mediterranee.com/team/monde-byzantin/",
+    "coverage": "French research notices on Byzantine history, texts and inscriptions."
+  },
+  "aisees": {
+    "name": "AISEES",
+    "fullName": "American Institute for Southeast European Studies",
+    "url": "https://aisees.org/",
+    "coverage": "Regional research opportunities and talks relevant to Byzantine studies."
+  },
+  "anatolian-archaeology": {
+    "name": "Anatolian Archaeology",
+    "fullName": "Anatolian Archaeology",
+    "url": "https://www.anatolianarchaeology.net/",
+    "coverage": "Discoveries in Asia Minor and the Eastern Mediterranean."
+  },
+  "archaeology": {
+    "name": "Archaeology Magazine",
+    "fullName": "Archaeology Magazine, Archaeological Institute of America",
+    "url": "https://archaeology.org/",
+    "coverage": "Excavations and discoveries across the Eastern Roman world."
+  },
+  "arkeofili": {
+    "name": "Arkeofili",
+    "fullName": "Arkeofili",
+    "url": "https://arkeofili.com/",
+    "coverage": "Turkish reporting on Byzantine archaeology."
+  },
+  "north-of-byzantium": {
+    "name": "North of Byzantium",
+    "fullName": "North of Byzantium",
+    "url": "https://www.northofbyzantium.org/",
+    "coverage": "Newsletters and events on Byzantine visual culture in Eastern Europe."
+  },
+  "nhrf": {
+    "name": "NHRF · Byzantine Research",
+    "fullName": "National Hellenic Research Foundation, Section of Byzantine Research",
+    "url": "https://www.eie.gr/en/institutes/ihr/research/sections/sbr/",
+    "coverage": "Research news, podcasts, seminars and lectures from Athens."
+  },
+  "bmgs": {
+    "name": "Byzantine and Modern Greek Studies",
+    "fullName": "Byzantine and Modern Greek Studies, Cambridge University Press",
+    "url": "https://www.cambridge.org/core/journals/byzantine-and-modern-greek-studies/firstview",
+    "coverage": "New Byzantine scholarship published online ahead of print."
+  },
+  "byzs": {
+    "name": "Byzantinische Zeitschrift",
+    "fullName": "Byzantinische Zeitschrift, De Gruyter Brill",
+    "url": "https://www.degruyterbrill.com/journal/key/byzs/html",
+    "coverage": "New journal issues and their published contents."
+  },
+  "iae": {
+    "name": "Istanbul Research Institute",
+    "fullName": "İstanbul Araştırmaları Enstitüsü",
+    "url": "https://www.iae.org.tr/Ajanda",
+    "coverage": "Byzantine history, archaeology and the city of Constantinople."
+  },
+  "pera": {
+    "name": "Pera Museum",
+    "fullName": "Pera Museum, Istanbul",
+    "url": "https://www.peramuseum.org/",
+    "coverage": "Istanbul exhibitions and talks on Byzantine art and heritage."
   }
 }
