@@ -203,6 +203,11 @@ def json_rows(source, body):
 
 
 def parse_listing(body, *, source, label, url, evidence):
+    if source == "cas-sofia" and b"<html" in body[:3000].lower():
+        if b"tribe-events-calendar-list" not in body:
+            challenge = re.search(rb"captcha|checking your browser|challenge|just a moment|verify you|access denied|enable javascript", body, re.I)
+            kind = "publisher verification page" if challenge else "non-calendar HTML"
+            raise CollectionError(f"Received {kind} ({len(body)} bytes)")
     if source in {"cas-sofia", "byzs"} and body.lstrip().startswith(b"{"):
         try:
             rows = list(json_rows(source, body))

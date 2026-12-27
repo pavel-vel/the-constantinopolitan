@@ -18,8 +18,9 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 from . import health
-from .archive import DATA, Entry, canonical, merge, plain, read_json, url_key, write_json
-from .news_editor import MAX_CALLS, configured_editor
+from .archive import DATA, Entry, canonical, dated_title, merge, plain, read_json, url_key, write_json
+from .expanded import CHANNELS
+from .news_editor import BACKLOG_CALLS, MAX_CALLS, configured_editor
 from .news_dates import calendar_text, parse_calendar, CHOICES
 from .slack import slack_link
 from .slack_channels import SlackError, check_access, classify, destination
@@ -315,6 +316,16 @@ def photo_alias(item, queue):
     return False
 
 
+def notice_key(item):
+    """Match specific, dated notices across runs, without merging recurring events."""
+    if not (item.get("event") or item.get("published")) or item.get("category") == "publication":
+        return None
+    words, day = dated_title({"event": None, "published": None, **item})
+    if len(day) == 10 and len(words) >= 8:
+        return words, day
+    return None
+
+
 def review(slack, *, stage_only=False):
     """Stage newly found items and allow only editor-approved items into News."""
     queue = load_queue()
@@ -325,6 +336,8 @@ def review(slack, *, stage_only=False):
     manual_urls = {url_key(canonical(item["url"])) for item in read_json(DATA / "manual.json")}
     published = {}
     new_count = 0
+    notices = {key for row in queue.values() if (key := notice_key(row["item"]))}
+    expanded = {source for source, _ in CHANNELS}
     for item in read_json(ARCHIVE)["items"]:
         key = item["id"]
         if key in existing or url_key(item["url"]) in manual_urls:
@@ -332,8 +345,11 @@ def review(slack, *, stage_only=False):
         else:
             record = queue.get(key)
             if record is None:
-                if photo_alias(item, queue):
+                notice = notice_key(item)
+                if photo_alias(item, queue) or (item.get("source") in expanded and notice in notices):
                     continue
+                if notice:
+                    notices.add(notice)
                 queue[key] = {"item": item, "state": "pending"}
                 new_count += 1
             elif record["state"] == "pending" and not record.get("draft_hash"):
@@ -456,9 +472,23 @@ def track_backlog(slack, unsent):
     write_json(path, {"streak": streak})
 
 
+def review_limit(waiting):
+    # A busy first run still uses 15. Only a previous collection's undelivered
+    # links can trigger catch-up. Waiting for the editor's decision never does.
+    path = QUEUE.with_name("review-backlog.json")
+    if path.is_symlink():
+        raise ValueError("Invalid private backlog file")
+    if waiting > MAX_CALLS and path.exists() and read_json(path)["streak"] > 0:
+        return BACKLOG_CALLS
+    return MAX_CALLS
+
+
 def notify(slack, *, receipt, decisions_only=False):
     queue = load_queue()
-    editor = None if decisions_only else configured_editor()
+    unsent = [] if decisions_only else [record for record in queue.values() if record["state"] == "pending" and not record.get("message")]
+    waiting = len(unsent)
+    limit = review_limit(waiting) if receipt and not decisions_only else MAX_CALLS
+    editor = None if decisions_only else configured_editor(limit)
     copy_path = DATA / "news-copy.json"
     existing = read_json(copy_path) if copy_path.exists() else {}
 
@@ -495,11 +525,9 @@ def notify(slack, *, receipt, decisions_only=False):
         published = f" · Published {item['published']}" if item.get("published") else ""
         return f"*{platform}* · {slack_link(item)}{published} · Added {item['first_seen']}"
 
-    unsent = [] if decisions_only else [record for record in queue.values() if record["state"] == "pending" and not record.get("message")]
-    waiting = len(unsent)
     # Share a single budget across News and Opportunities. Keep overflow private.
     pending = []
-    for record in review_batch(unsent, editor.remaining if editor else MAX_CALLS):
+    for record in review_batch(unsent, editor.remaining if editor else limit):
         if editor and (not editor.remaining or time.monotonic() >= editor.deadline):
             logging.warning("Deferring remaining links until the next editorial run.")
             break

@@ -19,12 +19,13 @@ from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 
 from . import news_dates
-from .archive import DATA, plain, read_json
+from .archive import DATA, plain, read_json, write_json
 from .transport import CollectionError, Fetcher, HOSTS, NoRedirect
 
 ENDPOINT = "https://api.openai.com/v1/responses"
 MODEL = "gpt-5.4-mini"
 MAX_CALLS = 15
+BACKLOG_CALLS = 40
 MAX_BYTES = 6500
 MAX_OUTPUT = 900
 INSTRUCTIONS = """You edit News for The Constantinopolitan, a publication about the Eastern Roman world.
@@ -203,14 +204,46 @@ def extract_copy(response, request_body):
     return {"headline": title, "summary": summary} | news_dates.suggestions(result, facts)
 
 
+def record_usage(limit, usage=None):
+    """Keep token counters in the private review store, including held drafts."""
+    location = os.environ.get("REVIEW_FILE")
+    run = os.environ.get("GITHUB_RUN_ID", "")
+    if not location or not run.isdigit() or os.environ.get("GITHUB_ACTIONS") != "true":
+        return
+    path = Path(location).with_name("news-usage.json")
+    if path.is_symlink() or path.resolve().is_relative_to(DATA.parent):
+        raise ValueError("Invalid private usage location")
+    try:
+        history = read_json(path) if path.exists() else {}
+        today = datetime.now(ZoneInfo("Europe/Sofia")).date().isoformat()
+        key = run + "." + os.environ.get("GITHUB_RUN_ATTEMPT", "1")
+        row = history.setdefault(today[:7], {}).setdefault(key, {
+            "date": today, "model": MODEL, "limit": limit, "calls": 0, "missing_usage": 0,
+            "input_tokens": 0, "cached_tokens": 0, "output_tokens": 0,
+        })
+        if usage is not None:
+            row["calls"] += 1
+            if all(isinstance(usage.get(k), int) and usage[k] >= 0 for k in ("input_tokens", "output_tokens")):
+                row["input_tokens"] += usage["input_tokens"]
+                row["output_tokens"] += usage["output_tokens"]
+                cached = (usage.get("input_tokens_details") or {}).get("cached_tokens", 0)
+                if isinstance(cached, int) and 0 <= cached <= usage["input_tokens"]:
+                    row["cached_tokens"] += cached
+            else:
+                row["missing_usage"] += 1
+        write_json(path, history)
+    except (OSError, ValueError, AttributeError, KeyError, TypeError):
+        logging.warning("Could not save private usage. Check the workflow token counts.")
+
+
 class Editor:
     def __init__(self, key, evidence, sources, limit=MAX_CALLS):
         self.key = key
         self.evidence = evidence
         self.sources = sources
-        self.remaining = min(MAX_CALLS, limit)
+        self.limit = self.remaining = min(BACKLOG_CALLS, limit)
         self.fetcher = Fetcher()
-        self.deadline = time.monotonic() + 150
+        self.deadline = time.monotonic() + (300 if self.limit > MAX_CALLS else 150)
         self.reason = ""
 
     def draft(self, item):
@@ -232,6 +265,7 @@ class Editor:
             self.reason = "The drafting service was unavailable."
             response = request_draft(self.key, data)
             usage = response.get("usage") or {}
+            record_usage(self.limit, usage)
             for field in ("input_tokens", "output_tokens"):
                 count = usage.get(field)
                 if isinstance(count, int):
@@ -251,7 +285,7 @@ class Editor:
         return None
 
 
-def configured_editor():
+def configured_editor(limit=MAX_CALLS):
     key = os.environ.get("OPENAI_API_KEY", "").strip()
     if os.environ.get("OPENAI_NEWS_ENABLED") != "true":
         return None
@@ -266,7 +300,8 @@ def configured_editor():
     except (OSError, ValueError):
         logging.warning("No temporary source text available. Falling back to public descriptions.")
         evidence = {}
-    return Editor(key, evidence, read_json(DATA / "sources.json"))
+    record_usage(limit)
+    return Editor(key, evidence, read_json(DATA / "sources.json"), limit)
 
 
 def main():
