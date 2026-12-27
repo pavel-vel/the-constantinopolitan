@@ -37,7 +37,7 @@ class SlackReviewTests(unittest.TestCase):
                 archive.write_text('{"items": []}')
                 slack_review.notify(slack, receipt=True)
                 root, first, second = slack.post.call_args_list
-                self.assertIn("Found 2 new items", root.args[0])
+                self.assertIn("2 items ready for review", root.args[0])
                 self.assertEqual(first.args[1], "100.0")
                 self.assertEqual(second.args[1], "100.0")
                 self.assertIn("/one", first.args[0])

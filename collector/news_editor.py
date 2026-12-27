@@ -22,7 +22,7 @@ from .transport import CollectionError, Fetcher, HOSTS, NoRedirect
 
 ENDPOINT = "https://api.openai.com/v1/responses"
 MODEL = "gpt-5.4-mini"
-MAX_CALLS = 5
+MAX_CALLS = 15
 MAX_BYTES = 6500
 MAX_OUTPUT = 900
 INSTRUCTIONS = """You edit News for The Constantinopolitan, a publication about the Eastern Roman world.

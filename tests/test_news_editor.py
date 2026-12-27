@@ -96,9 +96,9 @@ class NewsEditorTests(unittest.TestCase):
         self.assertIsNone(editor.draft({**STORY, "description": "Original Facebook post."}))
         self.assertIsNone(editor.draft({**STORY, "title": TEXT, "description": TEXT}))
         api.assert_not_called()
-        for _ in range(10):
+        for _ in range(20):
             editor.draft({**STORY, "description": TEXT})
-        self.assertEqual(api.call_count, 5)
+        self.assertEqual(api.call_count, 15)
 
     @patch.object(news, "request_draft")
     def test_rate_limit_stops_other_attempts(self, api):
@@ -198,6 +198,77 @@ class ApprovalTests(unittest.TestCase):
         self.slack.request.return_value = {"message": {
             "blocks": blocks, "reactions": [{"name": vote, "users": [user]}]}}
         review.review(self.slack)
+
+    def test_fresh_posts_and_oldest_waits_share_the_same_budget(self):
+        queued = {}
+
+        def add(key, added, published=None):
+            item = {**STORY, "id": key, "url": f"https://example.org/{key}", "description": TEXT,
+                    "first_seen": added, "published": published, "event": "2027-02-01"}
+            queued[key] = {"item": item, "state": "pending"}
+
+        add("import", "2026-12-27", "2026-12-01")
+        for day in range(20, 25):
+            add(f"old{day}", f"2026-12-{day}")
+        for i in range(13):
+            add(f"fresh{i}", "2026-12-27", "2026-12-26")
+        write_json(self.queue, queued)
+        review.notify(self.slack, receipt=True)
+        sent = self.slack.request.call_args_list
+        self.assertIn("4 more queued", sent[0].args[1]["text"])
+        self.assertIn("Published 2026-12-26 · Added 2026-12-27", sent[1].args[1]["text"])
+        self.assertIn("Added 2026-12-20", sent[5].args[1]["text"])
+        self.assertNotIn("Published", sent[5].args[1]["text"])
+        self.assertEqual(self.api.call_count, 15)
+        remaining = {key for key, row in read_json(self.queue).items() if not row.get("message")}
+        self.assertEqual(remaining, {"import", "old23", "old24", "fresh12"})
+
+    def test_backlog_warns_once_across_collections_and_resets_after_clearance(self):
+        def enqueue(prefix):
+            queue = read_json(self.queue)
+            for i in range(4):
+                key = f"{prefix}{i}"
+                queue[key] = {"item": {**STORY, "id": key}, "state": "pending"}
+            write_json(self.queue, queue)
+
+        def collect():
+            self.editor.remaining = 1
+            review.notify(self.slack, receipt=True)
+
+        def warnings():
+            return [call.args[1]["text"] for call in self.slack.request.call_args_list
+                    if "Review backlog" in call.args[1]["text"]]
+
+        enqueue("first")
+        collect()
+        review.notify(self.slack, receipt=False, decisions_only=True)
+        self.assertFalse(warnings())
+        collect()
+        self.assertIn("2 still waiting for Slack", warnings()[0])
+        collect()
+        collect()
+        self.assertEqual(len(warnings()), 1)
+        self.assertEqual(self.api.call_count, 4)
+        # All four are still pending in Slack. They do not constitute a backlog.
+        enqueue("second")
+        collect()
+        self.assertEqual(len(warnings()), 1)
+        collect()
+        self.assertEqual(len(warnings()), 2)
+
+    def test_timeout_preserves_waiting_links_and_original_dates(self):
+        item = {**STORY, "published": "2026-12-12"}
+        write_json(self.queue, {"story": {"item": item, "state": "pending"}})
+        self.editor.deadline = 0
+        with self.assertLogs(level="WARNING"):
+            review.notify(self.slack, receipt=True)
+        self.slack.request.assert_not_called()
+        self.api.assert_not_called()
+        self.assertNotIn("message", read_json(self.queue)["story"])
+        with patch.object(review, "configured_editor", return_value=None):
+            review.notify(self.slack, receipt=True)
+        link = self.slack.request.call_args.args[1]["text"]
+        self.assertIn("Published 2026-12-12 · Added 2026-12-17", link)
 
     def test_bluesky_caption_gets_a_draft_and_requires_approval(self):
         url = "https://bsky.app/profile/spbsuk.bsky.social/post/abc"

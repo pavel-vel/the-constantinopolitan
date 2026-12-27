@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 from . import health
 from .archive import DATA, Entry, canonical, merge, plain, read_json, url_key, write_json
-from .news_editor import configured_editor
+from .news_editor import MAX_CALLS, configured_editor
 from .news_dates import calendar_text, parse_calendar, CHOICES
 from .slack import slack_link
 from .slack_channels import SlackError, check_access, classify, destination
@@ -417,6 +417,45 @@ def review(slack, *, stage_only=False):
     print(f"Slack review staged {new_count} new links.")
 
 
+def review_batch(unsent, limit):
+    """Interleave fresh stories and long waits, even if drafting stops early."""
+    def freshness(record):
+        item = record["item"]
+        added = item["first_seen"]
+        # A future issue date must not jump the queue. Event dates are unrelated.
+        return min(item.get("published") or added, added), added
+
+    fresh = iter(sorted(unsent, key=freshness, reverse=True))
+    oldest = iter(sorted(unsent, key=lambda record: record["item"]["first_seen"]))
+    chosen = set()
+    batch = []
+    for slot in range(1, min(len(unsent), limit) + 1):
+        # Each queue is keyed by unique item ID. A pick from either list
+        # consumes that item from both, so an unused slot always rolls over.
+        pool = oldest if slot % 5 == 0 else fresh
+        record = next(r for r in pool if r["item"]["id"] not in chosen)
+        chosen.add(record["item"]["id"])
+        batch.append(record)
+    return batch
+
+
+def track_backlog(slack, unsent):
+    """Warn once per uninterrupted backlog, across collection runs only."""
+    path = QUEUE.with_name("review-backlog.json")
+    if path.is_symlink():
+        raise ValueError("Invalid private backlog file")
+    previous = read_json(path)["streak"] if path.exists() else 0
+    streak = min(previous + 1, 2) if unsent else 0
+    if streak == previous:
+        return
+    if streak == 2:
+        oldest = min(record["item"]["first_seen"] for record in unsent)
+        slack.post("⚠️ *Review backlog* · The queue has carried over for two consecutive collections. "
+                   f"{len(unsent)} still waiting for Slack. Oldest added {oldest}. "
+                   "The collector will keep working through them automatically.")
+    write_json(path, {"streak": streak})
+
+
 def notify(slack, *, receipt, decisions_only=False):
     queue = load_queue()
     editor = None if decisions_only else configured_editor()
@@ -452,20 +491,15 @@ def notify(slack, *, receipt, decisions_only=False):
             "bsky.app": "Bluesky",
         }.get(host.removeprefix("www.").removeprefix("m."), "Web")
         if edited:
-            credit = editor.sources[item["source"]]["name"]
-            link = slack_link({**item, "title": credit})
-            return f"*{platform}* · {link} · Added {item['first_seen']}"
-        return f"*{platform}* · {slack_link(item)}"
+            item = {**item, "title": editor.sources[item["source"]]["name"]}
+        published = f" · Published {item['published']}" if item.get("published") else ""
+        return f"*{platform}* · {slack_link(item)}{published} · Added {item['first_seen']}"
 
     unsent = [] if decisions_only else [record for record in queue.values() if record["state"] == "pending" and not record.get("message")]
     waiting = len(unsent)
-    if editor:
-        # Leave overflow for the next receipt instead of permanently posting unedited links.
-        unsent = unsent[:editor.remaining]
-    # Draft only once, within the original time and model limits, before choosing
-    # a thread. Keep pending copy in memory and Slack, never in the export.
+    # Share a single budget across News and Opportunities. Keep overflow private.
     pending = []
-    for record in unsent:
+    for record in review_batch(unsent, editor.remaining if editor else MAX_CALLS):
         if editor and (not editor.remaining or time.monotonic() >= editor.deadline):
             logging.warning("Deferring remaining links until the next editorial run.")
             break
@@ -481,7 +515,7 @@ def notify(slack, *, receipt, decisions_only=False):
             target = channel if choice and choice["kind"] != "news" else None
         batches.setdefault(target, []).append((record, draft, reason, choice))
 
-    if receipt and not unsent:
+    if receipt and not decisions_only and not waiting:
         slack.post("No new links in the available feeds." + health.receipt())
 
     # Complete the regular inbox first. A failed secondary post cannot prevent News.
@@ -498,7 +532,7 @@ def notify(slack, *, receipt, decisions_only=False):
             if extra and (not target or None not in batches):
                 instructions += f" {extra} more queued for later collections."
             info = "" if target and None in batches else health.receipt()
-            header = f"Found {len(new)} new {noun}. {instructions}" + info
+            header = f"{len(new)} {noun} ready for review. {instructions}" + info
             try:
                 thread = client.post(header)
             except SlackError as error:
@@ -532,6 +566,9 @@ def notify(slack, *, receipt, decisions_only=False):
                     text += " · No draft. " + (reason or "Outside the editorial coverage window.")
                 record["message"] = client.post(text, record["thread"])
             write_json(QUEUE, queue)
+
+    if receipt and not decisions_only:
+        track_backlog(slack, [record for record in unsent if not record.get("message")])
 
     for record in queue.values():
         if not record.get("thread"):
