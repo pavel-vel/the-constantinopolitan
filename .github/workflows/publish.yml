@@ -73,6 +73,8 @@ jobs:
       - run: python -m unittest discover -s tests
       - name: Read sources without posting or publishing
         env:
+          CAS_SOFIA_CALENDAR_ID: ${{ secrets.CAS_SOFIA_CALENDAR_ID }}
+          GOOGLE_CALENDAR_API_KEY: ${{ secrets.GOOGLE_CALENDAR_API_KEY }}
           FETCHRSS_FEEDS: ${{ secrets.FETCHRSS_FEEDS }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
         run: python -m collector --dry-run
@@ -119,6 +121,8 @@ jobs:
           OPENAI_NEWS_ENABLED: ${{ vars.OPENAI_NEWS_ENABLED }}
           SOURCE_REPORT: ${{ runner.temp }}/sources.json
           NEWS_EVIDENCE_FILE: ${{ runner.temp }}/news-evidence.json
+          CAS_SOFIA_CALENDAR_ID: ${{ secrets.CAS_SOFIA_CALENDAR_ID }}
+          GOOGLE_CALENDAR_API_KEY: ${{ secrets.GOOGLE_CALENDAR_API_KEY }}
           FETCHRSS_FEEDS: ${{ secrets.FETCHRSS_FEEDS }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
         id: collection

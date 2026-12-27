@@ -6,11 +6,12 @@ import json
 import os
 from pathlib import Path
 import re
-from urllib.parse import unquote, urljoin, urlsplit
+from urllib.parse import parse_qs, unquote, urljoin, urlsplit
 
 from bs4 import BeautifulSoup
 import feedparser
 
+from . import cas_calendar
 from .adapters import category_for, linked_heading, markup, text
 from .archive import Entry, canonical, plain, read_json, write_json
 from .transport import CollectionError, VerificationRequired
@@ -99,7 +100,13 @@ def rss_rows(source, body):
             author = plain(item.get("author", ""))
             if author:
                 lead = f"Book review by {author}. {lead}"
-        yield title, item.get("link", ""), lead, published, event
+        link = item.get("link", "")
+        if source == "cas-sofia":
+            guid = urlsplit(item.get("id", ""))
+            number = parse_qs(guid.query).get("p")
+            if number and guid.netloc == "cas.bg" and urlsplit(link).netloc == "cas.bg":
+                link = cas_calendar.shortlink(number[0])
+        yield title, link, lead, published, event
 
 
 def programme_rows(source, label, page, url):
@@ -108,7 +115,11 @@ def programme_rows(source, label, page, url):
             a = node.select_one('h3 a[href*="/event/"]')
             stamp = node.select_one("time[datetime]")
             if a and stamp:
-                yield text(a), a["href"], text(node), None, date.fromisoformat(stamp["datetime"][:10]).isoformat()
+                link = a["href"]
+                number = next((cls[5:] for cls in node["class"] if re.fullmatch(r"post-\d+", cls)), None)
+                if number and urlsplit(urljoin(url, link)).netloc == "cas.bg":
+                    link = cas_calendar.shortlink(number)
+                yield text(a), link, text(node), None, date.fromisoformat(stamp["datetime"][:10]).isoformat()
     elif label == "Newsletters":
         for a in page.select('.post-content a[href$=".pdf"]'):
             if match := re.fullmatch(r"(Fall|Spring|Autumn|Winter|Summer) (20\d\d)", text(a)):
@@ -179,7 +190,10 @@ def calendar_rows(body):
             fields[name.split(";")[0]] = re.sub(r"\\([,;nN])", lambda m: " " if m[1] in "nN" else m[1], value)
         if {"DTSTART", "SUMMARY", "URL"} <= fields.keys():
             start = date.fromisoformat(fields["DTSTART"][:8]).isoformat()
-            yield fields["SUMMARY"], fields["URL"], fields.get("DESCRIPTION", ""), None, start
+            link = fields["URL"]
+            if "UID" in fields and urlsplit(link).netloc == "cas.bg":
+                link = cas_calendar.from_uid(fields["UID"])
+            yield fields["SUMMARY"], link, fields.get("DESCRIPTION", ""), None, start
 
 
 def json_rows(source, body):
@@ -187,7 +201,10 @@ def json_rows(source, body):
     if source == "cas-sofia":
         for row in data.get("events", []):
             start = date.fromisoformat(row["start_date"][:10]).isoformat()
-            yield text(BeautifulSoup(row["title"], "html.parser")), row["url"], text(
+            link = row["url"]
+            if "id" in row and urlsplit(link).netloc == "cas.bg":
+                link = cas_calendar.shortlink(row["id"])
+            yield text(BeautifulSoup(row["title"], "html.parser")), link, text(
                 BeautifulSoup(row["description"], "html.parser")), None, start
     elif source == "byzs":
         issues = {}
@@ -203,13 +220,18 @@ def json_rows(source, body):
 
 
 def parse_listing(body, *, source, label, url, evidence):
-    if source == "cas-sofia" and b"<html" in body[:3000].lower():
+    if source == "cas-sofia" and isinstance(body, cas_calendar.Calendar):
+        if not body.rows:
+            return []
+        rows = body.rows
+    elif source == "cas-sofia" and b"<html" in body[:3000].lower():
         if b"tribe-events-calendar-list" not in body:
             challenge = re.search(rb"captcha|checking your browser|challenge|just a moment|verify you|access denied|enable javascript", body, re.I)
             if challenge:
                 raise VerificationRequired("Publisher requires interactive verification")
             raise CollectionError("Received non-calendar HTML")
-    if source in {"cas-sofia", "byzs"} and body.lstrip().startswith(b"{"):
+        rows = programme_rows(source, label, markup(body), url)
+    elif source in {"cas-sofia", "byzs"} and body.lstrip().startswith(b"{"):
         try:
             rows = list(json_rows(source, body))
         except (ValueError, KeyError, TypeError, AttributeError) as error:
@@ -252,7 +274,8 @@ def additional_routes(evidence):
     def locations(source, url):
         # CAS dates in RSS refer to the seminar, not to the announcement.
         if source == "cas-sofia":
-            return (CAS_EVENTS, url, CAS_CALENDAR, url + "feed/")
+            direct = (CAS_EVENTS, url, CAS_CALENDAR, url + "feed/")
+            return (cas_calendar.fetch, *direct) if os.environ.get("CAS_SOFIA_CALENDAR_ID") else direct
         if source == "byzs":
             return (url, ISSUES)
         return url

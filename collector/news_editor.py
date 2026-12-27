@@ -115,6 +115,10 @@ def source_text(item, evidence, fetcher):
             logging.warning("Newsletter text unavailable. Keeping the PDF link for review.")
         return ""
     supplied = evidence.get(url, "")
+    if item["source"] == "cas-sofia":
+        # Use the subscribed event details even for short descriptions and
+        # queued drafts. The publisher may serve a verification page to CI.
+        return clean_text(supplied or item.get("description", ""))
     if supplied and (len(supplied) >= 500 or target.hostname not in HOSTS):
         return clean_text(supplied)
     episode = target.hostname == "open.spotify.com"
