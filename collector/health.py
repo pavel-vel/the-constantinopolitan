@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 
 from .archive import read_json, write_json
+from .transport import VerificationRequired
 
 # A timestamp can measure content age rather than the last successful fetch.
 QUIET_AFTER = timedelta(hours=36)
@@ -15,6 +16,7 @@ FIX = {
     "clock": "Missing or invalid feed timestamp. Check the source date.",
     "partial": "Some posts had unrecognized links, authors, dates or captions. Check the provider format.",
     "unavailable": "Could not read the listing. Check availability and the collector log.",
+    "verification": "The publisher requires browser verification. Check its events page directly.",
     "empty": "No usable entries. Check the source format.",
     "credentials": "Check the feed subscription or account credentials in Actions.",
     "changed": "The listing format or origin did not match. Check the source.",
@@ -22,6 +24,8 @@ FIX = {
 
 
 def failure(exc):
+    if isinstance(exc, VerificationRequired):
+        return "verification"
     reason = str(exc)
     if any(key in reason for key in ("FETCHRSS_", "ACCESS_TOKEN", "API returned HTTP 40", "HTTP 401")):
         return "credentials"

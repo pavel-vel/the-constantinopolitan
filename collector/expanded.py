@@ -13,7 +13,7 @@ import feedparser
 
 from .adapters import category_for, linked_heading, markup, text
 from .archive import Entry, canonical, plain, read_json, write_json
-from .transport import CollectionError
+from .transport import CollectionError, VerificationRequired
 
 # The label is also part of a persistent health and baseline key.
 LISTINGS = (
@@ -206,8 +206,9 @@ def parse_listing(body, *, source, label, url, evidence):
     if source == "cas-sofia" and b"<html" in body[:3000].lower():
         if b"tribe-events-calendar-list" not in body:
             challenge = re.search(rb"captcha|checking your browser|challenge|just a moment|verify you|access denied|enable javascript", body, re.I)
-            kind = "publisher verification page" if challenge else "non-calendar HTML"
-            raise CollectionError(f"Received {kind} ({len(body)} bytes)")
+            if challenge:
+                raise VerificationRequired("Publisher requires interactive verification")
+            raise CollectionError("Received non-calendar HTML")
     if source in {"cas-sofia", "byzs"} and body.lstrip().startswith(b"{"):
         try:
             rows = list(json_rows(source, body))

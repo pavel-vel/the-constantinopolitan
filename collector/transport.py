@@ -50,6 +50,10 @@ class CollectionError(RuntimeError):
     pass
 
 
+class VerificationRequired(CollectionError):
+    """The publisher returned an interactive check instead of a listing."""
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None

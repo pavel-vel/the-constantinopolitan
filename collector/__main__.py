@@ -12,7 +12,7 @@ from .adapters import checked, routes
 from .archive import DATA, Entry, merge, read_json, write_json
 from .expanded import Baselines, CHANNELS
 from .instagram import instagram_routes
-from .transport import CollectionError, Fetcher
+from .transport import CollectionError, Fetcher, VerificationRequired
 
 
 EXPANDED_LABELS = {label for _, label in CHANNELS}
@@ -36,6 +36,8 @@ def collect_channel(fetcher, channel, request, parse, stats=None):
             if index:
                 logging.info("%s: recovered from %s", channel, urlsplit(location).hostname)
             return entries
+        except VerificationRequired:
+            raise
         except CollectionError as error:
             if index + 1 == len(locations):
                 raise

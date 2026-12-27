@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from collector import expanded as feeds, news_editor as editor, slack_review as review
+from collector import health
 from collector.__main__ import collect_channel
 from collector.archive import read_json, write_json, DATA
 from collector.transport import HOSTS, CollectionError
@@ -68,6 +69,15 @@ class Listings(unittest.TestCase):
         ics = b"BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Byzantine Bal\r\n kans\r\nDTSTART;TZID=Europe/Sofia:20270114T163000\r\nURL:https://cas.bg/en/event/fellow/\r\nEND:VEVENT\r\nEND:VCALENDAR"
         synced, = parse(ics)
         self.assertEqual((synced.title, synced.url, synced.event), (item.title, item.url, item.event))
+
+    def test_interactive_check_stops_automatic_requests(self):
+        label, urls, parse = listing("cas-sofia")
+        fetcher = Mock()
+        fetcher.get.return_value = b"<html>Just a moment, verify your browser</html>"
+        with self.assertRaises(CollectionError) as error:
+            collect_channel(fetcher, label, urls, parse)
+        fetcher.get.assert_called_once_with(urls[0])
+        self.assertEqual(health.failure(error.exception), "verification")
 
     def test_issues_keep_same_link(self):
         _, _, parse = listing("byzs")
