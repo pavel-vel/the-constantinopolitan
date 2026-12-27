@@ -8,6 +8,8 @@ import logging
 import os
 from pathlib import Path
 import re
+import subprocess
+import sys
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
@@ -32,6 +34,9 @@ strings if the source is vague, contradictory, truncated at a key detail or too 
 useful fact. For ready, return exactly one sentence-case headline and one summary in English.
 Use a specific subject or action. No alternate headlines, magazine titles, greetings, labels,
 markdown, URLs or emoji. Use natural British English. Keep original names, diacritics and credits.
+For other languages translate the substance into concise English in both fields. Keep supporting
+quotes in the original language. Distinguish reviews from book releases. For a newsletter or
+contents page highlight one or two relevant topics. Never imply access to the full articles.
 Prefer Eastern Roman in general history and Byzantine for established fields, art and proper names.
 Write one or two short sentences, generally 25–50 words. Add a detail the headline leaves out.
 Make the story stand alone. Identify the institution, place, speaker or researcher where useful.
@@ -82,7 +87,10 @@ def article_text(body, *, episode=False):
     for tag in page.select("script, style, form, iframe, nav, aside, footer, noscript, [hidden]"):
         tag.decompose()
     # Boğaziçi wraps the entire site in <main>. Mainz has no <main> at all.
-    article = (page.select_one(".inner-page__content, .news-single .article")
+    contents = page.select("a[data-doi] .ahead-of-print-title")
+    if contents:
+        return clean_text("Contents: " + " / ".join(a.get_text(" ", strip=True) for a in contents))
+    article = (page.select_one(".inner-page__content, .news-single .article, .tribe-events-single-event-description, .single-item")
                or page.select_one("article") or page.select_one('main, [role="main"]'))
     if article and len(article.get_text(strip=True)) >= 90:
         return clean_text(article.get_text(" ", strip=True))
@@ -92,6 +100,19 @@ def article_text(body, *, episode=False):
 def source_text(item, evidence, fetcher):
     url = item["url"]
     target = urlsplit(url)
+    if (item["source"] == "north-of-byzantium" and target.netloc == "www.northofbyzantium.org"
+            and re.fullmatch(r"/wp-content/uploads/\d{4}/\d{2}/[^/]+\.pdf", target.path, re.I)):
+        try:
+            data = fetcher.get(url)
+            if data.startswith(b"%PDF") and len(data) <= 4_000_000:
+                report = subprocess.run(
+                    [sys.executable, "-I", str(Path(__file__).with_name("bulletin.py"))],
+                    input=data, capture_output=True, check=True, timeout=7, env={},
+                )
+                return clean_text(report.stdout.decode("utf-8", "replace"))
+        except (CollectionError, HTTPException, OSError, subprocess.SubprocessError):
+            logging.warning("Newsletter text unavailable. Keeping the PDF link for review.")
+        return ""
     supplied = evidence.get(url, "")
     if supplied and (len(supplied) >= 500 or target.hostname not in HOSTS):
         return clean_text(supplied)

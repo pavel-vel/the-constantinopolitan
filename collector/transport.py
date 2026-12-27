@@ -67,7 +67,9 @@ class Fetcher:
         # the general list of story hosts the editorial assistant can visit.
         archive_search = (target.netloc == "archive.org"
                           and target.path == ("/robots.txt" if robots else "/advancedsearch.php"))
-        if target.scheme != "https" or (target.netloc.lower() not in HOSTS and not archive_search):
+        issue_metadata = (target.netloc == "api.crossref.org"
+                          and target.path == ("/robots.txt" if robots else "/journals/1868-9027/works"))
+        if target.scheme != "https" or (target.netloc.lower() not in HOSTS and not archive_search and not issue_metadata):
             raise CollectionError(f"Destination is outside the configured origins: {url}")
 
         origin = f"{target.scheme}://{target.netloc}"

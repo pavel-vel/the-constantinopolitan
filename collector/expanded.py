@@ -2,6 +2,7 @@
 from datetime import date, datetime
 from functools import partial
 from hashlib import sha256
+import json
 import os
 from pathlib import Path
 import re
@@ -40,7 +41,10 @@ LISTINGS = (
 )
 
 CHANNELS = {(source, label) for source, label, _ in LISTINGS}
-ORIGINS = {urlsplit(url).netloc for _, _, url in LISTINGS}
+CAS_EVENTS = "https://cas.bg/en/wp-json/tribe/events/v1/events/"
+CAS_CALENDAR = "https://cas.bg/en/?post_type=tribe_events&ical=1&eventDisplay=list"
+ISSUES = ("https://api.crossref.org/journals/1868-9027/works?rows=20&sort=published"
+          "&order=desc&select=title,volume,issue,published,DOI,container-title")
 BROAD = {"cas-sofia", "orient-med", "aisees", "anatolian-archaeology", "archaeology",
          "arkeofili", "bmgs", "iae", "pera"}
 
@@ -165,9 +169,51 @@ def programme_rows(source, label, page, url):
                 yield title, linked_heading(urljoin(url, a["href"]), when.strip()), text(node), None, None
 
 
+def calendar_rows(body):
+    # Read only the published local date, title, description and link.
+    calendar = re.sub(r"\r?\n[ \t]", "", body.decode("utf-8-sig"))
+    for event in re.findall(r"BEGIN:VEVENT(.*?)END:VEVENT", calendar, re.S):
+        fields = {}
+        for line in event.splitlines():
+            name, _, value = line.partition(":")
+            fields[name.split(";")[0]] = re.sub(r"\\([,;nN])", lambda m: " " if m[1] in "nN" else m[1], value)
+        if {"DTSTART", "SUMMARY", "URL"} <= fields.keys():
+            start = date.fromisoformat(fields["DTSTART"][:8]).isoformat()
+            yield fields["SUMMARY"], fields["URL"], fields.get("DESCRIPTION", ""), None, start
+
+
+def json_rows(source, body):
+    data = json.loads(body)
+    if source == "cas-sofia":
+        for row in data.get("events", []):
+            start = date.fromisoformat(row["start_date"][:10]).isoformat()
+            yield text(BeautifulSoup(row["title"], "html.parser")), row["url"], text(
+                BeautifulSoup(row["description"], "html.parser")), None, start
+    elif source == "byzs":
+        issues = {}
+        for row in data["message"]["items"]:
+            vol, num = row.get("volume", ""), row.get("issue", "")
+            if (vol.isdigit() and num.isdigit() and "Byzantinische Zeitschrift" in row.get("container-title", [])
+                    and row.get("DOI", "").startswith("10.1515/bz-") and row.get("title")):
+                issues.setdefault((int(vol), int(num)), []).extend(row["title"])
+        if issues:
+            vol, num = max(issues)
+            title = f"Byzantinische Zeitschrift, volume {vol}, issue {num}"
+            yield title, f"/journal/key/byzs/{vol}/{num}/html", "Contents: " + " / ".join(issues[vol, num]), None, None
+
+
 def parse_listing(body, *, source, label, url, evidence):
-    rows = (rss_rows(source, body) if label.endswith(" RSS") or (source == "cas-sofia" and b"<rss" in body[:2000])
-            else programme_rows(source, label, markup(body), url))
+    if source in {"cas-sofia", "byzs"} and body.lstrip().startswith(b"{"):
+        try:
+            rows = list(json_rows(source, body))
+        except (ValueError, KeyError, TypeError, AttributeError) as error:
+            raise CollectionError("Unexpected listing metadata") from error
+    elif source == "cas-sofia" and b"BEGIN:VCALENDAR" in body[:120]:
+        rows = calendar_rows(body)
+    elif label.endswith(" RSS") or source == "cas-sofia" and b"<rss" in body[:2000]:
+        rows = rss_rows(source, body)
+    else:
+        rows = programme_rows(source, label, markup(body), url)
     found, seen = [], set()
     valid = False
     for title, href, lead, published, event in rows:
@@ -199,7 +245,11 @@ def parse_listing(body, *, source, label, url, evidence):
 def additional_routes(evidence):
     def locations(source, url):
         # CAS dates in RSS refer to the seminar, not to the announcement.
-        return (url, url + "feed/") if source == "cas-sofia" else url
+        if source == "cas-sofia":
+            return (CAS_EVENTS, url, CAS_CALENDAR, url + "feed/")
+        if source == "byzs":
+            return (url, ISSUES)
+        return url
 
     return tuple((source, label, locations(source, url), partial(parse_listing, source=source, label=label,
                                               url=url, evidence=evidence))

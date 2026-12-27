@@ -1,6 +1,7 @@
 beautifulsoup4==4.15.0
 feedparser==6.0.14
 protego==0.7.0
+pypdf==7.4.2
 feedparser-sgmllib==2.1.0
 soupsieve==4.1.6
 typing-extensions==4.15.0
