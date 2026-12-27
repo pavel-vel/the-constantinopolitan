@@ -51,12 +51,14 @@ Edit `data/artwork.json` to change the Instagram selection. The preview chooses 
 | The History of Byzantium | The official Acast RSS listed on Podbean, plus public Facebook posts for review. |
 | The Hidden Face of Istanbul | Public Facebook posts about the history, monuments and archaeology of Istanbul. |
 | Byzantine Painting | Three latest Instagram posts per account from @byzantinepainting and @contemporarybyzantinepainting. |
-| CAS Sofia | Byzantine seminars from the centre’s event listings, public calendar and RSS. Seminar dates are event dates. |
+| CAS Sofia | Byzantine seminars from the centre’s public Google Calendar subscription, with direct listings, iCalendar and RSS as fallbacks. |
 | Institute for Byzantine Studies, Belgrade · Mount Athos Center · Orient & Méditerranée · AISEES | Institute feeds, Balkan research, seminars, fieldwork and funding. |
 | National Hellenic Research Foundation · North of Byzantium · Istanbul Research Institute | Section news and events, programme listings and North of Byzantium newsletters. |
 | Museum of Byzantine Culture · EKBMM · Pera Museum | Museum events, exhibitions and monument conservation. |
 | The Byzantine Review · Byzantine and Modern Greek Studies · Byzantinische Zeitschrift | Book reviews, Cambridge FirstView and journal issue announcements. Crossref supplies issue metadata when necessary. |
 | Medievalists.net · Anatolian Archaeology · Archaeology Magazine · Arkeofili | Byzantium features and relevant archaeological reporting. |
+
+The CAS subscription is separate from the publication’s Events calendar. Keep `CAS_SOFIA_CALENDAR_ID` set to the imported CAS calendar and `GOOGLE_CALENDAR_API_KEY` restricted to Calendar API. The collector reads public listings only. It checks CAS event identifiers, normalises times to Sofia and uses CAS short links for consistent matching across sources. The subscription may lag the original. A matching seminar goes through regular Slack review. The collection step never writes to the website calendar.
 
 For the listings in `collector/expanded.py`, the first successful scheduled read of each listing saves existing links as private fingerprints. A failed read never sets that baseline. A readable listing with no relevant items is quiet. Diagnostics do not change the baseline or the review queue. Broad feeds must match topic and region rules before drafting. The editor summarises foreign-language evidence in English in the same request and checks supporting quotes against the original. If the evidence is insufficient the original link can still be reviewed in Slack. Only North of Byzantium newsletter PDFs are eligible for bounded text extraction.
 
