@@ -20,7 +20,7 @@ LISTINGS = (
     ("byzrev", "Reviews RSS", "https://ejournals.uni-muenster.de/byzrev/gateway/plugin/WebFeedGatewayPlugin/rss2"),
     ("mbp", "Museum events RSS", "https://www.mbp.gr/news-category/ekdiloseis/feed/"),
     ("ekbmm", "Monuments RSS", "https://ekbmm.gr/en/feed/"),
-    ("cas-sofia", "Seminars RSS", "https://cas.bg/en/events/feed/"),
+    ("cas-sofia", "Seminars", "https://cas.bg/en/events/"),
     ("visanu", "Institute RSS", "https://visanu.rs/en/feed/"),
     ("mount-athos", "Athos RSS", "https://www.agioritikiestia.gr/en/?format=feed&type=rss"),
     ("orient-med", "Research RSS", "https://www.orient-mediterranee.com/feed/"),
@@ -46,11 +46,11 @@ BROAD = {"cas-sofia", "orient-med", "aisees", "anatolian-archaeology", "archaeol
 
 # Test the headline and the lead, never site navigation or related-story links.
 TOPIC = re.compile(
-    r"\b(?:byzan\w*|bizans\w*|byzance|βυζαν\w*|визан\w*|визант\w*|constantinop\w*|"
+    r"\b(?:byzan\w*|bizans\w*|βυζαν\w*|визан\w*|constantinop\w*|"
     r"konstantinop\w*|eastern roman\w*|east roman\w*|doğu roma\w*|empire romain d.orient|"
     r"hagia sophia|aya ?sofya\w*|justinian\w*|justinien\w*|justinyen\w*|palaiolog\w*|"
-    r"komnen\w*|theodosian walls|iconoclasm|middle byzantine|late roman east|"
-    r"byzanz|byzantin\w*|mésobyzantin\w*|protobyzantin\w*|constantinopol\w*)\b", re.I)
+    r"komnen\w*|theodosian walls|iconoclasm|late roman east|"
+    r"mésobyzantin\w*|protobyzantin\w*)\b", re.I)
 PERIOD = re.compile(r"late antiq\w*|late roman|geç antik|geç roma|antiquité tardive|early christian", re.I)
 REGION = re.compile(r"anatoli\w*|anadolu|aegean|balkans?|greece|thessalon\w*|istanbul|"
                     r"ephes\w*|efes|cyprus|cappadocia|levant|syria|antioch|eastern mediterranean", re.I)
@@ -78,7 +78,8 @@ def rss_rows(source, body):
     # Feedparser must receive bytes, never a URL supplied by a publisher.
     feed = feedparser.parse(body)
     if not feed.version or not feed.entries or feed.bozo:
-        raise CollectionError("Malformed or empty expanded feed")
+        problem = type(feed.bozo_exception).__name__ if feed.bozo else "no entries"
+        raise CollectionError(f"Malformed or empty expanded feed ({problem})")
     for item in feed.entries:
         title = plain(item.get("title", ""))
         raw = (item.get("content") or [{}])[0].get("value") or item.get("summary", "")
@@ -94,18 +95,21 @@ def rss_rows(source, body):
             author = plain(item.get("author", ""))
             if author:
                 lead = f"Book review by {author}. {lead}"
-        if source == "ekbmm" and re.search(r"^Δ\.Τ\.", title):
-            # The English feed also includes the parallel Greek press release.
-            continue
         yield title, item.get("link", ""), lead, published, event
 
 
 def programme_rows(source, label, page, url):
-    if label == "Newsletters":
+    if source == "cas-sofia":
+        for node in page.select("article.tribe-events-calendar-list__event"):
+            a = node.select_one('h3 a[href*="/event/"]')
+            stamp = node.select_one("time[datetime]")
+            if a and stamp:
+                yield text(a), a["href"], text(node), None, date.fromisoformat(stamp["datetime"][:10]).isoformat()
+    elif label == "Newsletters":
         for a in page.select('.post-content a[href$=".pdf"]'):
             if match := re.fullmatch(r"(Fall|Spring|Autumn|Winter|Summer) (20\d\d)", text(a)):
                 title = "North of Byzantium newsletter, " + text(a)
-                yield title, a["href"], title, match[2], None
+                yield title, a["href"], title, None, None
     elif label == "North events":
         for node in page.select(".post-content li"):
             a = node.find("a", href=True)
@@ -155,14 +159,14 @@ def programme_rows(source, label, page, url):
             a = node.select_one(".cardTitle a[href]")
             desc = node.select_one(".cardDescription")
             if a and desc:
-                when, _, summary = text(desc).partition("|")
+                when = text(desc).partition("|")[0]
                 # The same URLs are reused every year. Preserve that year's identity.
                 title = f"{text(a)} · {when.strip()}"
-                yield title, linked_heading(a["href"], when.strip()), text(desc), None, None
+                yield title, linked_heading(urljoin(url, a["href"]), when.strip()), text(node), None, None
 
 
 def parse_listing(body, *, source, label, url, evidence):
-    rows = (rss_rows(source, body) if label.endswith(" RSS")
+    rows = (rss_rows(source, body) if label.endswith(" RSS") or (source == "cas-sofia" and b"<rss" in body[:2000])
             else programme_rows(source, label, markup(body), url))
     found, seen = [], set()
     valid = False
@@ -193,7 +197,11 @@ def parse_listing(body, *, source, label, url, evidence):
 
 
 def additional_routes(evidence):
-    return tuple((source, label, url, partial(parse_listing, source=source, label=label,
+    def locations(source, url):
+        # CAS dates in RSS refer to the seminar, not to the announcement.
+        return (url, url + "feed/") if source == "cas-sofia" else url
+
+    return tuple((source, label, locations(source, url), partial(parse_listing, source=source, label=label,
                                               url=url, evidence=evidence))
                  for source, label, url in LISTINGS)
 
