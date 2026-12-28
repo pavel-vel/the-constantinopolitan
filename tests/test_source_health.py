@@ -162,7 +162,12 @@ class SourceHealthTests(unittest.TestCase):
             write_json(report, {NAME: health.result(old, entries, NOW), 's / c': health.result(stats, entries, NOW),
                                 's / offline': health.result({}, [], NOW, CollectionError('HTTP 403'))})
             with patch.dict(os.environ, SOURCE_REPORT=str(report), GITHUB_RUN_ID="123"):
-                self.assertIn("1 healthy · 1 quiet · 1 broken", health.receipt())
+                self.assertIn("3 checks across 2 sources · 1 healthy · 1 quiet · 1 broken", health.receipt())
+                short = health.receipt(compact=True)
+                self.assertIn("3 checks across 2 sources", short)
+                self.assertIn("1 broken", short)
+                self.assertIn("/runs/123", short)
+                self.assertNotIn(NAME, short)
                 self.assertIn("Quiet — " + NAME, health.receipt())
                 self.assertIn("Broken — s / offline", health.receipt())
                 self.assertIn("/runs/123", health.receipt())

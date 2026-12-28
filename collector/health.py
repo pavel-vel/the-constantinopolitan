@@ -86,8 +86,13 @@ def result(stats, entries, now, error=None, previous=None):
 
 
 def totals(rows):
-    return " · ".join(f"{sum(r['status'] == status for r in rows.values())} {status}"
-                      for status in ("healthy", "quiet", "broken"))
+    checks = len(rows)
+    sources = len({key.partition(" / ")[0] for key in rows})
+    scope = (f"{checks} {'check' if checks == 1 else 'checks'} across "
+             f"{sources} {'source' if sources == 1 else 'sources'}")
+    counts = [f"{sum(r['status'] == status for r in rows.values())} {status}"
+              for status in ("healthy", "quiet", "broken")]
+    return " · ".join([scope, *counts])
 
 
 def summary(rows):
@@ -148,7 +153,7 @@ def reconcile(rows, previous, send):
     return rows
 
 
-def receipt():
+def receipt(*, compact=False):
     """A small status line on the existing Slack receipt, even on quiet days."""
     path = os.environ.get("SOURCE_REPORT")
     if not path:
@@ -158,7 +163,8 @@ def receipt():
     except (OSError, ValueError):
         return "\nSource report unavailable."
     text = "\n" + totals(rows) + "."
-    for status in ("quiet", "broken"):
+    details = () if compact else ("quiet", "broken")
+    for status in details:
         names = [name for name, row in rows.items() if row["status"] == status]
         if names:
             # Keep routine receipts small even when most institutions are quiet.

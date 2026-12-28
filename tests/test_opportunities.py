@@ -72,6 +72,55 @@ class ChannelTests(unittest.TestCase):
     def seed(self, *items):
         write_json(self.queue, {i["id"]: {"item": i, "state": "pending"} for i in items})
 
+    def test_empty_collection_posts_once_per_channel_without_creating_review_items(self):
+        with patch.object(review, "classify") as classify_batch:
+            review.notify(self.slack, receipt=True)
+            review.notify(self.slack, receipt=True, decisions_only=True)
+            review.notify(self.slack, receipt=False)
+            classify_batch.assert_not_called()
+        self.assertEqual(len(self.sent[NEWS]), 1)
+        self.assertEqual(len(self.sent[BOARD]), 1)
+        self.assertIn("Collection complete. No new opportunities for review.", self.sent[BOARD][0]["text"])
+        self.assertNotIn("thread_ts", self.sent[BOARD][0])
+        self.assertEqual(read_json(self.queue), {})
+
+    def test_news_only_posts_board_receipt_and_does_not_repeat_at_publication(self):
+        self.seed(LECTURE)
+        review.notify(self.slack, receipt=True)
+        review.notify(self.slack, receipt=False, decisions_only=True)
+        self.assertEqual(len(self.sent[NEWS]), 2)
+        self.assertEqual(len(self.sent[BOARD]), 1)
+        self.assertIn("No new opportunities", self.sent[BOARD][0]["text"])
+
+    def test_deferred_items_and_sorting_failures_are_distinct_from_empty_results(self):
+        self.seed(LECTURE, FUNDING)
+        with patch.object(review, "review_limit", return_value=1):
+            review.notify(self.slack, receipt=True)
+        self.assertIn("1 still queued", self.sent[BOARD][0]["text"])
+        with patch.object(review, "classify", return_value=[None]):
+            review.notify(self.slack, receipt=True)
+        self.assertIn("sorting failed", self.sent[BOARD][1]["text"])
+        self.assertIn("#newsfeed", self.sent[BOARD][1]["text"])
+        self.assertNotIn("No new opportunities", self.sent[BOARD][1]["text"])
+
+    def test_empty_channel_access_failure_warns_news(self):
+        self.broken = True
+        review.notify(self.slack, receipt=True)
+        self.assertFalse(self.sent[BOARD])
+        self.assertIn("Could not verify access", self.sent[NEWS][0]["text"])
+
+    def test_receipt_failure_surfaces_after_delivering_news(self):
+        self.seed(LECTURE)
+        def fail_receipt(method, fields, **options):
+            if fields["channel"] == BOARD and method == "chat.postMessage":
+                raise SlackError("chat.postMessage: restricted_action")
+            return self.request(method, fields, **options)
+        self.slack.request.side_effect = fail_receipt
+        with self.assertRaises(SlackError):
+            review.notify(self.slack, receipt=True)
+        self.assertEqual(len(self.sent[NEWS]), 2)
+        self.assertTrue(read_json(self.queue)[LECTURE["id"]]["message"])
+
     def test_one_run_shared_drafts_separate_reactions_and_receipts(self):
         self.seed(LECTURE, OFFER, FUNDING)
         editor = Mock(remaining=2, deadline=float("inf"), reason="", sources={"doaks": {"name": "Dumbarton Oaks"}})
@@ -80,6 +129,7 @@ class ChannelTests(unittest.TestCase):
         review.notify(self.slack, receipt=True)
         self.assertEqual(editor.draft.call_count, 2)
         self.assertIn(LECTURE["url"], self.sent[NEWS][1]["text"])
+        self.assertEqual(len(self.sent[BOARD]), 2)
         self.assertIn("Call for papers", self.sent[BOARD][1]["text"])
         self.assertEqual(self.sent[BOARD][1]["thread_ts"], "1.0")
         history = read_json(self.queue)
@@ -106,13 +156,15 @@ class ChannelTests(unittest.TestCase):
         write_json(self.queue, records)
         review.notify(self.slack, receipt=True)
         self.assertEqual(self.sent[NEWS][0]["thread_ts"], "1234.5")
-        self.assertFalse(self.sent[BOARD])
+        self.assertEqual(len(self.sent[BOARD]), 1)
+        self.assertIn("existing #newsfeed threads", self.sent[BOARD][0]["text"])
 
     def test_unavailable_channel_falls_back_before_any_message(self):
         self.seed(FUNDING)
         self.broken = True
         review.notify(self.slack, receipt=True)
         self.assertEqual(len(self.sent[NEWS]), 2)
+        self.assertIn("Could not verify access", self.sent[NEWS][0]["text"])
         self.assertFalse(self.sent[BOARD])
         self.assertNotIn("channel_id", read_json(self.queue)[FUNDING["id"]])
 

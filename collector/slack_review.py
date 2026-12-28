@@ -487,7 +487,8 @@ def notify(slack, *, receipt, decisions_only=False):
     queue = load_queue()
     unsent = [] if decisions_only else [record for record in queue.values() if record["state"] == "pending" and not record.get("message")]
     waiting = len(unsent)
-    limit = review_limit(waiting) if receipt and not decisions_only else MAX_CALLS
+    collecting = receipt and not decisions_only
+    limit = review_limit(waiting) if collecting else MAX_CALLS
     editor = None if decisions_only else configured_editor(limit)
     copy_path = DATA / "news-copy.json"
     existing = read_json(copy_path) if copy_path.exists() else {}
@@ -533,8 +534,8 @@ def notify(slack, *, receipt, decisions_only=False):
             break
         draft = propose(record)
         pending.append((record, draft, editor.reason if editor else ""))
-    channel = opportunities_channel(slack) if pending else None
-    choices = classify(pending) if channel else [None] * len(pending)
+    channel = opportunities_channel(slack) if pending or collecting else None
+    choices = classify(pending) if channel and pending else [None] * len(pending)
     batches = {}
     for (record, draft, reason), choice in zip(pending, choices):
         if record.get("thread"):
@@ -543,8 +544,11 @@ def notify(slack, *, receipt, decisions_only=False):
             target = channel if choice and choice["kind"] != "news" else None
         batches.setdefault(target, []).append((record, draft, reason, choice))
 
-    if receipt and not decisions_only and not waiting:
-        slack.post("No new links in the available feeds." + health.receipt())
+    warning = ""
+    if collecting and not channel and os.environ.get("SLACK_OPPORTUNITIES_CHANNEL_ID", "").strip():
+        warning = "\n⚠️ Could not verify access to #opportunities. Check the bot’s channel membership."
+    if collecting and not waiting:
+        slack.post("No new links in the available feeds." + warning + health.receipt())
 
     # Complete the regular inbox first. A failed secondary post cannot prevent News.
     for target in sorted(batches, key=bool):
@@ -560,7 +564,7 @@ def notify(slack, *, receipt, decisions_only=False):
             if extra and (not target or None not in batches):
                 instructions += f" {extra} more queued for later collections."
             info = "" if target and None in batches else health.receipt()
-            header = f"{len(new)} {noun} ready for review. {instructions}" + info
+            header = f"{len(new)} {noun} ready for review. {instructions}" + warning + info
             try:
                 thread = client.post(header)
             except SlackError as error:
@@ -573,7 +577,7 @@ def notify(slack, *, receipt, decisions_only=False):
                     raise
                 logging.warning("Opportunities posting unavailable. Routing new notices to News.")
                 target = None
-                thread = slack.post(header)
+                thread = slack.post(header + "\n⚠️ Slack refused delivery to #opportunities. Review these items here.")
             for record in new:
                 record["thread"] = thread
                 if target:
@@ -595,7 +599,7 @@ def notify(slack, *, receipt, decisions_only=False):
                 record["message"] = client.post(text, record["thread"])
             write_json(QUEUE, queue)
 
-    if receipt and not decisions_only:
+    if collecting:
         track_backlog(slack, [record for record in unsent if not record.get("message")])
 
     for record in queue.values():
@@ -658,6 +662,21 @@ def notify(slack, *, receipt, decisions_only=False):
         else:
             continue
         write_json(QUEUE, queue)
+
+    # A review thread already serves as a receipt. Keep status posts out of the
+    # queue and send them last so a Slack error cannot interrupt review delivery.
+    if collecting and channel and channel not in batches:
+        if any(choice is None for choice in choices):
+            message = "⚠️ Collection ran, but sorting failed. Check #newsfeed for possible opportunities."
+        elif any(choice["kind"] != "news" for choice in choices):
+            message = "Collection complete. Check existing #newsfeed threads for opportunities."
+        elif waiting > len(pending):
+            message = "Collection complete. No opportunities in this batch."
+        else:
+            message = "Collection complete. No new opportunities for review."
+        if waiting > len(pending):
+            message += f" {waiting - len(pending)} still queued for later collections."
+        slack.in_channel(channel).post(message + health.receipt(compact=True))
 
 
 def main():
