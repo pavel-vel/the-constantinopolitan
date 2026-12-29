@@ -1,3 +1,5 @@
+import os
+import re
 import time
 from urllib.error import HTTPError, URLError
 from urllib.parse import urljoin, urlsplit
@@ -7,13 +9,16 @@ from protego import Protego
 
 
 USER_AGENT = "ByzNews"
-HOSTS = {
-    "aisees.org",
-    "archaeology.org",
-    "arkeofili.com",
+RESEARCH_HOSTS = {
     "byzantioexplained.substack.com",
     "jondellisola.substack.com",
     "liturgicabyzantinoslavica.substack.com",
+}
+HOSTS = {
+    *RESEARCH_HOSTS,
+    "aisees.org",
+    "archaeology.org",
+    "arkeofili.com",
     "cas.bg",
     "ejournals.uni-muenster.de",
     "ekbmm.gr",
@@ -62,6 +67,20 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
+def research_request(target, connection):
+    # Never attach the credential to a publisher, a redirect or a URL supplied by a feed.
+    host, _, token = connection.partition(" ")
+    if (not re.fullmatch(r"constantinopolitan-research-rss\.[a-z0-9-]+\.workers\.dev", host)
+            or not re.fullmatch(r"[a-f0-9]{64}", token)
+            or target.netloc not in RESEARCH_HOSTS or target.path not in {"/robots.txt", "/feed"}
+            or target.query or target.fragment):
+        raise CollectionError("Invalid Independent Research reader configuration or request")
+    name = target.netloc.split(".")[0]
+    return Request(f"https://{host}/{name}{target.path}", headers={
+        "User-Agent": USER_AGENT + "/1.0", "Authorization": "Bearer " + token,
+    })
+
+
 class Fetcher:
     def __init__(self):
         self.opener = build_opener(NoRedirect())
@@ -94,6 +113,10 @@ class Fetcher:
             "User-Agent": f"{USER_AGENT}/1.0 (+https://github.com/pavel-vel/the-constantinopolitan)",
             "Accept": "application/json, application/rss+xml, text/html, text/plain, */*;q=0.1",
         })
+        reader = os.environ.get("RESEARCH_READER") if target.netloc in RESEARCH_HOSTS else None
+        if reader:
+            request = research_request(target, reader)
+            redirects = 0
         self.last_request[origin] = time.monotonic()
         limit = 512_000 if robots else 4_000_000
         try:
@@ -109,7 +132,7 @@ class Fetcher:
             if error.code in {301, 302, 303, 307, 308} and location and redirects:
                 redirected = urljoin(url, location)
                 return self._request(redirected, robots=robots, redirects=redirects - 1)
-            if robots and error.code in {404, 410}:
+            if robots and not reader and error.code in {404, 410}:
                 return b""
             raise CollectionError(f"HTTP {error.code} at {url}") from error
         except (URLError, OSError) as error:

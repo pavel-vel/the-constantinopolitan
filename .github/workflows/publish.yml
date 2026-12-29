@@ -75,6 +75,7 @@ jobs:
         env:
           CAS_SOFIA_CALENDAR_ID: ${{ secrets.CAS_SOFIA_CALENDAR_ID }}
           GOOGLE_CALENDAR_API_KEY: ${{ secrets.GOOGLE_CALENDAR_API_KEY }}
+          RESEARCH_READER: ${{ secrets.RESEARCH_READER }}
           FETCHRSS_FEEDS: ${{ secrets.FETCHRSS_FEEDS }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
         run: python -m collector --dry-run
@@ -123,6 +124,7 @@ jobs:
           NEWS_EVIDENCE_FILE: ${{ runner.temp }}/news-evidence.json
           CAS_SOFIA_CALENDAR_ID: ${{ secrets.CAS_SOFIA_CALENDAR_ID }}
           GOOGLE_CALENDAR_API_KEY: ${{ secrets.GOOGLE_CALENDAR_API_KEY }}
+          RESEARCH_READER: ${{ secrets.RESEARCH_READER }}
           FETCHRSS_FEEDS: ${{ secrets.FETCHRSS_FEEDS }}
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
         id: collection

@@ -10,7 +10,7 @@ from collector import expanded as feeds, news_editor as editor, slack_review as 
 from collector import health, slack_channels
 from collector.__main__ import collect_channel
 from collector.archive import read_json, write_json, DATA
-from collector.transport import HOSTS, CollectionError
+from collector.transport import HOSTS, CollectionError, Fetcher, research_request
 
 
 def listing(source, evidence=None):
@@ -135,6 +135,27 @@ class Listings(unittest.TestCase):
 
 
 class IndependentResearch(unittest.TestCase):
+    def test_reader_keeps_the_publisher_policy_and_never_takes_a_destination(self):
+        connection = "constantinopolitan-research-rss.example.workers.dev " + "a" * 64
+        url = "https://jondellisola.substack.com/feed"
+        request = research_request(feeds.urlsplit(url), connection)
+        self.assertEqual(request.full_url, "https://constantinopolitan-research-rss.example.workers.dev/jondellisola/feed")
+        for bad in (url + "/private", url + "?next=another", "https://unknown.substack.com/feed"):
+            with self.assertRaises(CollectionError):
+                research_request(feeds.urlsplit(bad), connection)
+        with self.assertRaises(CollectionError):
+            research_request(feeds.urlsplit(url), "unrelated.example " + "a" * 64)
+        fetcher = Fetcher()
+        with patch.dict(os.environ, {"RESEARCH_READER": connection}), patch.object(fetcher.opener, "open") as opened:
+            response = opened.return_value.__enter__.return_value
+            response.read.return_value = b"User-agent: *\nDisallow: /feed\n"
+            with self.assertRaisesRegex(CollectionError, "robots.txt disallows"):
+                fetcher.get(url)
+            self.assertEqual(opened.call_count, 1)
+            self.assertTrue(opened.call_args.args[0].full_url.endswith("/jondellisola/robots.txt"))
+            fetcher._request("https://www.doaks.org/robots.txt", robots=True)
+            self.assertFalse(opened.call_args.args[0].has_header("Authorization"))
+
     def post(self, source, title, body, slug="issue", host=None, evidence=None):
         label, url, parse = listing(source, evidence)
         host = host or feeds.urlsplit(url).netloc
