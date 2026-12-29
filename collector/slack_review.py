@@ -19,7 +19,7 @@ from zoneinfo import ZoneInfo
 
 from . import health
 from .archive import DATA, Entry, canonical, dated_title, merge, plain, read_json, url_key, write_json
-from .expanded import CHANNELS
+from .expanded import CHANNELS, listing_key
 from .news_editor import BACKLOG_CALLS, MAX_CALLS, configured_editor
 from .news_dates import calendar_text, parse_calendar, CHOICES
 from .slack import slack_link
@@ -318,6 +318,8 @@ def photo_alias(item, queue):
 
 def notice_key(item):
     """Match specific, dated notices across runs, without merging recurring events."""
+    if item.get("source") == "among-the-ruins":
+        return listing_key(item["source"], item["url"], item["title"])
     if not (item.get("event") or item.get("published")) or item.get("category") == "publication":
         return None
     words, day = dated_title({"event": None, "published": None, **item})

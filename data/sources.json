@@ -221,5 +221,23 @@
     "fullName": "Pera Museum, Istanbul",
     "url": "https://www.peramuseum.org/",
     "coverage": "Istanbul exhibitions and talks on Byzantine art and heritage."
+  },
+  "liturgica-byzantino-slavica": {
+    "name": "Liturgica Byzantino-Slavica",
+    "fullName": "Liturgica Byzantino-Slavica by Georgi Mitov",
+    "url": "https://liturgicabyzantinoslavica.substack.com/",
+    "coverage": "Independent research on Byzantine and Slavonic liturgy, manuscripts and the people who copied them."
+  },
+  "among-the-ruins": {
+    "name": "Among the Ruins",
+    "fullName": "Among the Ruins by Jon Dell Isola",
+    "url": "https://jondellisola.substack.com/",
+    "coverage": "Independent research and new books on Byzantium from What’s New in Medieval Studies."
+  },
+  "byzantio-explained": {
+    "name": "Βυζάντιο explained",
+    "fullName": "Βυζάντιο explained (Byzantio explained)",
+    "url": "https://byzantioexplained.substack.com/",
+    "coverage": "Independent research, events, publications and opportunities in Byzantine studies in Greek and English."
   }
 }

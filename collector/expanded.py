@@ -39,15 +39,19 @@ LISTINGS = (
     ("iae", "Istanbul agenda", "https://www.iae.org.tr/Ajanda"),
     ("pera", "Pera programme", "https://www.peramuseum.org/"),
     ("doaks", "Byzantine events", "https://www.doaks.org/events/byzantine-studies"),
+    ("liturgica-byzantino-slavica", "Substack RSS", "https://liturgicabyzantinoslavica.substack.com/feed"),
+    ("among-the-ruins", "Substack RSS", "https://jondellisola.substack.com/feed"),
+    ("byzantio-explained", "Substack RSS", "https://byzantioexplained.substack.com/feed"),
 )
 
 CHANNELS = {(source, label) for source, label, _ in LISTINGS}
+INDEPENDENT = {source: urlsplit(url).netloc for source, label, url in LISTINGS if label == "Substack RSS"}
 CAS_EVENTS = "https://cas.bg/en/wp-json/tribe/events/v1/events/"
 CAS_CALENDAR = "https://cas.bg/en/?post_type=tribe_events&ical=1&eventDisplay=list"
 ISSUES = ("https://api.crossref.org/journals/1868-9027/works?rows=20&sort=published"
           "&order=desc&select=title,volume,issue,published,DOI,container-title")
 BROAD = {"cas-sofia", "orient-med", "aisees", "anatolian-archaeology", "archaeology",
-         "arkeofili", "bmgs", "iae", "pera"}
+         "arkeofili", "bmgs", "iae", "pera", "among-the-ruins"}
 
 # Test the headline and the lead, never site navigation or related-story links.
 TOPIC = re.compile(
@@ -67,6 +71,9 @@ NOISE = re.compile(r"\b(?:merry christmas|holiday greetings|happy new year|openi
 def relevant(source, title, lead):
     if NOISE.search(title):
         return False
+    if source == "byzantio-explained" and re.search(
+            r"expand its reach|on social media|christmas wishes|καλοκαιρινή παύση|our merch", title, re.I):
+        return False
     if source == "mbp":
         return bool(re.search(r"βυζαντ|αγιογραφ|ψηφιδωτ|εικόν|έκθεσ|αρχαιολογ|χειρογράφ|"
                               r"αγιορειτικ|τοιχογραφ|Byzant|iconograph|exhibition", title, re.I)
@@ -77,6 +84,43 @@ def relevant(source, title, lead):
         return not re.search(r"awardees|winners|recipients", title, re.I)
     sample = f"{title} {lead[:600]}"
     return bool(TOPIC.search(sample) or (PERIOD.search(sample) and REGION.search(sample)))
+
+
+def research_rows(source, link, fragment, title, day):
+    """Keep provenance at the publication, even when a notice contains other links."""
+    target = urlsplit(link)
+    if (target.scheme != "https" or target.netloc != INDEPENDENT[source]
+            or not re.fullmatch(r"/p/[^/]+/?", target.path) or not title or not day):
+        return
+    link = target._replace(query="", fragment="").geturl()
+    for tag in fragment.select(".button-wrapper, .subscription-widget-wrap, .footnotes, .captioned-image-container"):
+        tag.decompose()
+    if source == "among-the-ruins" and re.search("new in medieval studies", title, re.I):
+        # A match for one book must not admit the entire medieval bibliography.
+        books = fragment.select("li")
+        if not books:
+            raise CollectionError("Unrecognised medieval book listing")
+        for book in books:
+            name = text(book)
+            if name:
+                yield name, linked_heading(link, name[:200]), name, day, None
+        return
+    headings = fragment.select("h4") if source == "byzantio-explained" else []
+    if len(headings) >= 2 and not re.search(r"new episode", title, re.I):
+        for heading in headings:
+            original = text(heading)
+            if not original:
+                continue
+            name = re.sub(r"^#?cfp\b\s*[-–—:]?\s*", "Call for papers — ", original, flags=re.I)
+            lines = [original]
+            for block in heading.find_next_siblings():
+                if block.name in {"h1", "h2", "h3", "h4", "hr"} or block.find("hr"):
+                    break
+                if block.name in {"p", "ol", "ul", "blockquote"}:
+                    lines.append(text(block))
+            yield name, linked_heading(link, original[:200]), plain(" ".join(lines)), day, None
+        return
+    yield title, link, text(fragment), day, None
 
 
 def rss_rows(source, body):
@@ -91,16 +135,19 @@ def rss_rows(source, body):
         fragment = BeautifulSoup(raw, "html.parser")
         for tag in fragment.select("nav, aside, script, style, form, iframe, .related-posts, figure"):
             tag.decompose()
-        lead = re.sub(r"\s*The post .{1,550} appeared first on .{1,120}$", "", text(fragment))
         stamp = item.get("published_parsed") or item.get("updated_parsed")
         day = date(*stamp[:3]).isoformat() if stamp else None
+        link = item.get("link", "")
+        if source in INDEPENDENT:
+            yield from research_rows(source, link, fragment, title, day)
+            continue
+        lead = re.sub(r"\s*The post .{1,550} appeared first on .{1,120}$", "", text(fragment))
         published, event = (None, day) if source == "cas-sofia" else (day, None)
         if source == "byzrev":
             title = re.sub(r"^ByzRev [\w.]+:\s*", "", title)
             author = plain(item.get("author", ""))
             if author:
                 lead = f"Book review by {author}. {lead}"
-        link = item.get("link", "")
         if source == "cas-sofia":
             guid = urlsplit(item.get("id", ""))
             number = parse_qs(guid.query).get("p")
@@ -219,6 +266,14 @@ def json_rows(source, body):
             yield title, f"/journal/key/byzs/{vol}/{num}/html", "Contents: " + " / ".join(issues[vol, num]), None, None
 
 
+def listing_key(source, url, title):
+    # Among the Ruins sometimes lists the same book again in a later instalment.
+    # Keep one review for the citation while retaining the actual post as attribution.
+    if source == "among-the-ruins" and urlsplit(url).fragment.startswith(":~:text="):
+        return "book:" + plain(title).casefold()
+    return url
+
+
 def parse_listing(body, *, source, label, url, evidence):
     if source == "cas-sofia" and isinstance(body, cas_calendar.Calendar):
         if not body.rows:
@@ -252,13 +307,15 @@ def parse_listing(body, *, source, label, url, evidence):
             continue
         link = canonical(target)
         valid = True
-        if link in seen or not relevant(source, title, lead):
+        key = listing_key(source, link, title[:400])
+        if key in seen or not relevant(source, title, lead):
             continue
-        seen.add(link)
+        seen.add(key)
         if evidence is not None and lead and lead != title:
             evidence[link] = lead[:6500]
         category = category_for(title)
-        if source in {"byzrev", "byzs", "bmgs"} or label == "Newsletters":
+        if (source in {"byzrev", "byzs", "bmgs"} or label == "Newsletters"
+                or source in {"liturgica-byzantino-slavica", "among-the-ruins"} and category == "announcement"):
             category = "publication"
         elif source == "cas-sofia":
             category = "lecture"
@@ -296,7 +353,7 @@ class Baselines:
 
     def after_launch(self, key, entries):
         def fingerprint(entry):
-            return sha256(entry.url.encode()).hexdigest()
+            return sha256(listing_key(entry.source, entry.url, entry.title).encode()).hexdigest()
         if key not in self.records:
             self.records[key] = sorted(fingerprint(item) for item in entries)
             return []

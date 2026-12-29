@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from collector import expanded as feeds, news_editor as editor, slack_review as review
-from collector import health
+from collector import health, slack_channels
 from collector.__main__ import collect_channel
 from collector.archive import read_json, write_json, DATA
 from collector.transport import HOSTS, CollectionError
@@ -25,8 +25,8 @@ def rss(title, path="/test", lead=""):
 class Listings(unittest.TestCase):
     def test_inventory_and_hosts(self):
         names = {source for source, _, _ in feeds.LISTINGS}
-        self.assertEqual(len(names - {"doaks"}), 18)
-        self.assertEqual(len(feeds.CHANNELS), 21)
+        self.assertEqual(len(names - {"doaks"}), 21)
+        self.assertEqual(len(feeds.CHANNELS), 24)
         self.assertTrue(names <= read_json(DATA / "sources.json").keys())
         self.assertTrue(all(feeds.urlsplit(url).hostname in HOSTS for _, _, url in feeds.LISTINGS))
 
@@ -132,6 +132,66 @@ class Listings(unittest.TestCase):
         fetcher.get.assert_not_called()
         self.assertEqual(editor.source_text(item, {}, fetcher), "")
         fetcher.get.assert_called_once_with(item["url"])
+
+
+class IndependentResearch(unittest.TestCase):
+    def post(self, source, title, body, slug="issue", host=None, evidence=None):
+        label, url, parse = listing(source, evidence)
+        host = host or feeds.urlsplit(url).netloc
+        xml = f"""<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+          <channel><item><title>{title}</title><link>https://{host}/p/{slug}?utm_source=test</link>
+          <pubDate>Tue, 29 Dec 2026 10:00:00 GMT</pubDate>
+          <content:encoded><![CDATA[{body}]]></content:encoded></item></channel></rss>"""
+        return collect_channel(None, label, xml.encode, parse)
+
+    def test_public_article_stays_on_its_own_host(self):
+        source = "liturgica-byzantino-slavica"
+        evidence = {}
+        entry, = self.post(source, "A witness to Vespers", "<p>A Slavonic manuscript.</p>"
+                          "<div class='subscription-widget-wrap'>Subscribe</div>", evidence=evidence)
+        self.assertEqual(entry.published, "2026-12-29")
+        self.assertEqual(entry.url, "https://liturgicabyzantinoslavica.substack.com/p/issue")
+        fetcher = Mock()
+        self.assertEqual(editor.source_text(vars(entry), evidence, fetcher), "A Slavonic manuscript.")
+        fetcher.get.assert_not_called()
+        with self.assertRaises(CollectionError):
+            self.post(source, "A text", "Some writing", host="other.substack.com")
+
+    def test_only_relevant_books_are_reviewed_once_across_issues(self):
+        series = "What’s New in Medieval Studies"
+        source = "among-the-ruins"
+        self.assertEqual(self.post(source, "Politics today", "<p>Other news</p>"), [])
+        self.assertEqual(self.post(source, series, "<ul><li>Medieval Bristol</li></ul>"), [])
+        book = "<li>Byzantine Silk (<a href='https://publisher.test'>Press</a>)</li>"
+        first, = self.post(source, series, f"<ul><li>Medieval Bristol</li>{book}{book}</ul>")
+        self.assertNotIn("Bristol", first.description)
+        self.assertEqual(first.category, "publication")
+        again, fresh = self.post(source, series, f"<ol>{book}<li>Eastern Roman seals</li></ol>", "next")
+        self.assertEqual(review.notice_key(vars(first)), review.notice_key(vars(again)))
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {"REVIEW_FILE": tmp+"/queue.json"}):
+            start = feeds.Baselines()
+            self.assertEqual(start.after_launch(source, [first]), [])
+            start.save()
+            self.assertEqual(feeds.Baselines().after_launch(source, [again, fresh]), [fresh])
+
+    def test_split_news_and_opportunities_without_crossing_sections(self):
+        evidence = {}
+        talk, call = self.post("byzantio-explained", "December newsletter", """
+            <h4>Byzantine lecture</h4><p>In Athens. <a href="https://zoom.us/j/42">Join</a></p>
+            <div><hr></div><p>Buy our merch.</p>
+            <h4>#CfP - Constantinople and its port</h4><p>Send abstracts by 15 January.</p>
+            <h4>Help Βυζάντιο explained Expand Its Reach</h4><p>Subscribe.</p>""", evidence=evidence)
+        self.assertEqual(talk.category, "lecture")
+        self.assertEqual(call.category, "call")
+        self.assertNotEqual(talk.url, call.url)
+        self.assertIn("/p/issue#:~:text=", talk.url)
+        self.assertIn("Athens", evidence[talk.url])
+        self.assertNotIn("abstracts", evidence[talk.url])
+        self.assertNotIn("merch", evidence[talk.url])
+        self.assertNotIn("Athens", evidence[call.url])
+        self.assertIn("15 January", evidence[call.url])
+        routes = slack_channels.classify([({"item": vars(item)}, None, "") for item in (talk, call)])
+        self.assertEqual([r["kind"] for r in routes], ["news", "papers"])
 
 
 class ReviewBudget(unittest.TestCase):

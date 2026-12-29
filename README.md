@@ -56,6 +56,7 @@ Edit `data/artwork.json` to change the Instagram selection. The preview chooses 
 | National Hellenic Research Foundation · North of Byzantium · Istanbul Research Institute | Section news and events, programme listings and North of Byzantium newsletters. |
 | Museum of Byzantine Culture · EKBMM · Pera Museum | Museum events, exhibitions and monument conservation. |
 | The Byzantine Review · Byzantine and Modern Greek Studies · Byzantinische Zeitschrift | Book reviews, Cambridge FirstView and journal issue announcements. Crossref supplies issue metadata when necessary. |
+| Independent Research | Public feeds from Liturgica Byzantino-Slavica, Among the Ruins and Βυζάντιο explained. Review Byzantine book listings and individual notices separately, with links back to the original post. |
 | Medievalists.net · Anatolian Archaeology · Archaeology Magazine · Arkeofili | Byzantium features and relevant archaeological reporting. |
 
 The CAS subscription is separate from the publication’s Events calendar. Keep `CAS_SOFIA_CALENDAR_ID` set to the imported CAS calendar and `GOOGLE_CALENDAR_API_KEY` restricted to Calendar API. The collector reads public listings only. It checks CAS event identifiers, normalises times to Sofia and uses CAS short links for consistent matching across sources. The subscription may lag the original. A matching seminar goes through regular Slack review. The collection step never writes to the website calendar.

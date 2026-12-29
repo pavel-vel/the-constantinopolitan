@@ -20,6 +20,7 @@ from bs4 import BeautifulSoup
 
 from . import news_dates
 from .archive import DATA, plain, read_json, write_json
+from .expanded import INDEPENDENT
 from .transport import CollectionError, Fetcher, HOSTS, NoRedirect
 
 ENDPOINT = "https://api.openai.com/v1/responses"
@@ -115,9 +116,9 @@ def source_text(item, evidence, fetcher):
             logging.warning("Newsletter text unavailable. Keeping the PDF link for review.")
         return ""
     supplied = evidence.get(url, "")
-    if item["source"] == "cas-sofia":
-        # Use the subscribed event details even for short descriptions and
-        # queued drafts. The publisher may serve a verification page to CI.
+    if item["source"] == "cas-sofia" or item["source"] in INDEPENDENT:
+        # Stick to the public feed, including for short notices and queued drafts.
+        # A newsletter page can contain unrelated dates or a subscriber prompt.
         return clean_text(supplied or item.get("description", ""))
     if supplied and (len(supplied) >= 500 or target.hostname not in HOSTS):
         return clean_text(supplied)
