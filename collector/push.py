@@ -33,28 +33,41 @@ def visits():
     if not os.getenv("CLOUDFLARE_ANALYTICS_API_TOKEN"):
         return None
     until = datetime.now(timezone.utc).replace(microsecond=0)
-    query = """query Visits($account: String!, $site: String!, $since: Time!, $until: Time!) {
-      viewer { accounts(filter: {accountTag: $account}) {
-        groups: rumPageloadEventsAdaptiveGroups(
-          filter: {siteTag: $site, datetime_geq: $since, datetime_lt: $until}
-          limit: 1) { sum { visits } }
-      } }
-    }"""
+    # Web Analytics samples long ranges much more heavily. Add disjoint
+    # 24-hour windows in small batches. Never publish a partial total.
     try:
-        variables = {"account": os.environ["CLOUDFLARE_ANALYTICS_ACCOUNT_ID"],
-                     "site": os.environ["CLOUDFLARE_ANALYTICS_SITE_TAG"],
-                     "since": (until - timedelta(days=30)).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                     "until": until.strftime("%Y-%m-%dT%H:%M:%SZ")}
-        req = Request("https://api.cloudflare.com/client/v4/graphql",
-                      data=json.dumps({"query": query, "variables": variables}).encode(),
-                      headers={"Authorization": "Bearer " + os.environ["CLOUDFLARE_ANALYTICS_API_TOKEN"],
-                               "Content-Type": "application/json"})
-        with urlopen(req, timeout=8) as response:
-            result = json.load(response)
-        groups = result["data"]["viewer"]["accounts"][0]["groups"]
-        value = groups[0]["sum"]["visits"] if groups else 0
-        if not result.get("errors") and type(value) is int and value >= 0:
-            return value
+        account = os.environ["CLOUDFLARE_ANALYTICS_ACCOUNT_ID"]
+        site = os.environ["CLOUDFLARE_ANALYTICS_SITE_TAG"]
+        values = []
+        for offset in range(0, 30, 5):
+            dates = [(until - timedelta(days=offset + i)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                     for i in range(6)]
+            groups = "\n".join(
+                f'day{i}: rumPageloadEventsAdaptiveGroups(filter: {{siteTag: $site, '
+                f'datetime_geq: "{dates[i+1]}", datetime_lt: "{dates[i]}"}} '
+                'limit: 1) { sum { visits } }' for i in range(5))
+            query = """query Visits($account: String!, $site: String!) {
+              viewer { accounts(filter: {accountTag: $account}) {
+            """ + groups + " } } }"
+            req = Request("https://api.cloudflare.com/client/v4/graphql",
+                          data=json.dumps({"query": query, "variables": {"account": account, "site": site}}).encode(),
+                          headers={"Authorization": "Bearer " + os.environ["CLOUDFLARE_ANALYTICS_API_TOKEN"],
+                                   "Content-Type": "application/json"})
+            with urlopen(req, timeout=8) as response:
+                result = json.load(response)
+            if result.get("errors"):
+                raise ValueError("Analytics error")
+            days = result["data"]["viewer"]["accounts"][0]
+            for i in range(5):
+                group = days[f"day{i}"]
+                if group == []:
+                    continue
+                value = group[0]["sum"]["visits"]
+                if type(value) is not int or value < 0:
+                    raise ValueError("Invalid analytics count")
+                values.append(value)
+        if values:
+            return sum(values)
     except (OSError, KeyError, ValueError, TypeError, IndexError):
         pass
     print("::warning::Cloudflare rolling visit count unavailable.")

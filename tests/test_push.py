@@ -76,3 +76,38 @@ class PushTests(unittest.TestCase):
             response = open_url.return_value.__enter__.return_value
             response.read.return_value = '{"players":12,"messageable_players":0}'
             self.assertEqual(follower_count("app-id", "test-key"), 0)
+
+
+@patch.dict("os.environ", {"CLOUDFLARE_ANALYTICS_API_TOKEN": "test",
+                           "CLOUDFLARE_ANALYTICS_ACCOUNT_ID": "account",
+                           "CLOUDFLARE_ANALYTICS_SITE_TAG": "site"})
+@patch("collector.push.urlopen")
+class AnalyticsTests(unittest.TestCase):
+    @staticmethod
+    def response(value):
+        row = [] if value is None else [{"sum": {"visits": value}}]
+        days = {f"day{i}": row for i in range(5)}
+        result = MagicMock()
+        result.__enter__.return_value.read.return_value = json.dumps({"data": {"viewer": {"accounts": [days]}}})
+        return result
+
+    def test_disjoint_intervals(self, fetch):
+        import re
+        from collector.push import visits
+        fetch.side_effect = [self.response(v) for v in [2, 1, None, 1, 0, 2]]
+        self.assertEqual(visits(), 30)
+        windows = [pair for call in fetch.call_args_list for pair in re.findall(
+            r'datetime_geq: "(.*?)", datetime_lt: "(.*?)"', json.loads(call.args[0].data)["query"])]
+        self.assertEqual(len(windows), 30)
+        self.assertTrue(all(a[0] == b[1] for a, b in zip(windows, windows[1:])))
+        self.assertEqual((datetime.fromisoformat(windows[0][1].rstrip("Z")) -
+                          datetime.fromisoformat(windows[-1][0].rstrip("Z"))).days, 30)
+
+    def test_zero_is_distinct_from_no_measurement_or_partial_result(self, fetch):
+        from collector.push import visits
+        fetch.return_value = self.response(None)
+        self.assertIsNone(visits())
+        fetch.return_value = self.response(0)
+        self.assertEqual(visits(), 0)
+        fetch.side_effect = [self.response(3), TimeoutError()]
+        self.assertIsNone(visits())
