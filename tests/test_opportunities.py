@@ -30,7 +30,8 @@ PAPER = {"headline": "The title of the workshop",
 class ChannelTests(unittest.TestCase):
     def setUp(self):
         self.enterContext(patch.dict(os.environ, SLACK_CHANNEL_ID=NEWS, SLACK_BOT_TOKEN="fake",
-                                     SLACK_OPPORTUNITIES_CHANNEL_ID=BOARD, SLACK_EDITOR_USER_ID="editor"))
+                                     SLACK_OPPORTUNITIES_CHANNEL_ID=BOARD, SLACK_EDITOR_USER_ID="editor",
+                                     GITHUB_OUTPUT=""))
         data = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.queue = data / "review.json"
         self.archive = data / "archive.json"
@@ -50,6 +51,8 @@ class ChannelTests(unittest.TestCase):
         self.broken = False
 
     def request(self, method, fields, **options):
+        if method == "auth.test":
+            return {"user_id": "collector", "bot_id": "B123"}
         channel = fields["channel"]
         if channel == BOARD and self.broken:
             raise SlackError(method + ": not_in_channel")
@@ -57,6 +60,8 @@ class ChannelTests(unittest.TestCase):
             return {"channel": {"name": "opportunities", "is_member": True}}
         if method == "conversations.history":
             return {"messages": self.posts[channel]}
+        if method == "conversations.replies":
+            return {"messages": [{"ts": fields["ts"]}, *self.posts[(channel, fields["ts"])]]}
         if method == "chat.postMessage":
             self.sent[channel].append(fields)
             # Deliberately use the same timestamps in both channels.
@@ -158,6 +163,151 @@ class ChannelTests(unittest.TestCase):
         self.assertEqual(self.sent[NEWS][0]["thread_ts"], "1234.5")
         self.assertEqual(len(self.sent[BOARD]), 1)
         self.assertIn("existing #newsfeed threads", self.sent[BOARD][0]["text"])
+
+    def test_missing_ack_recovers_original_draft_and_calendar_vote(self):
+        self.seed(OFFER)
+        draft = dict(PAPER, dates=[dict(start="2027-01-01", end="2027-01-01",
+                     label="Abstract deadline", title="Books in Motion", location="")])
+        editor = Mock(remaining=1, deadline=float("inf"), reason="", sources={"doaks": {"name": "Dumbarton Oaks"}})
+        editor.draft.return_value = draft
+        self.editor.return_value = editor
+
+        def accepted(method, fields, **options):
+            result = self.request(method, fields, **options)
+            if method == "chat.postMessage" and fields.get("thread_ts"):
+                self.posts[(BOARD, "1.0")].append(dict(fields, ts="2.0", bot_id="B123"))
+                raise SlackError("chat.postMessage did not return a usable response")
+            return result
+
+        self.slack.request.side_effect = accepted
+        review.notify(self.slack, receipt=True)
+        self.assertEqual(len(self.sent[BOARD]), 2)
+        record = read_json(self.queue)[OFFER["id"]]
+        self.assertEqual(record["message"], "2.0")
+        self.assertEqual(record["draft_hash"], review.draft_hash(OFFER, draft))
+        self.assertTrue(record["calendar_preview"])
+        self.assertNotIn(PAPER["summary"], self.queue.read_text())
+        self.votes[(BOARD, "2.0")] = "white_check_mark"
+        review.review(self.slack)
+        self.assertEqual(read_json(self.archive)["items"], [OFFER])
+        self.assertEqual(read_json(self.queue)[OFFER["id"]]["calendar"], draft["dates"])
+        self.assertEqual(editor.draft.call_count, 1)
+
+    def test_recover_pre_fix_reply_on_second_page_before_approval_sweep(self):
+        item = dict(OFFER, url="https://example.test/december#:~:text=Books%20in%20Motion")
+        self.seed(item)
+        records = read_json(self.queue)
+        record = records[item["id"]]
+        record.update(thread="1.0", channel_id=BOARD, draft_checked=True)
+        write_json(self.queue, records)
+        text = f"*Web* · {review.slack_link(item)} · Added {item['first_seen']}"
+        client = self.slack.in_channel(BOARD)
+        client.post("header")
+        client.post(text, "1.0", draft=PAPER)
+        match = dict(self.sent[BOARD][1], user="collector", ts="2.0")
+
+        def paged(method, fields, **options):
+            if method == "conversations.replies":
+                self.assertEqual(fields["channel"], BOARD)
+                if fields.get("cursor") == "page2":
+                    return {"messages": [match]}
+                return {"messages": [{"ts": "1.0"}, dict(match, user="other", ts="1.1")],
+                        "has_more": True, "response_metadata": {"next_cursor": "page2"}}
+            return self.request(method, fields, **options)
+
+        self.slack.request.side_effect = paged
+        self.votes[(BOARD, "2.0")] = "white_check_mark"
+        review.review(self.slack)
+        self.assertEqual(read_json(self.archive)["items"], [item])
+        self.assertEqual(read_json(self.archive.parent / "news-copy.json"), {item["id"]: PAPER})
+        self.assertEqual(len(self.sent[BOARD]), 2)
+        self.editor.assert_not_called()
+
+    def test_partial_delivery_caps_counts_and_redrafts_only_after_verified_absence(self):
+        self.seed(LECTURE, OFFER, FUNDING)
+        editor = Mock(remaining=2, deadline=float("inf"), reason="", sources={"doaks": {"name": "Dumbarton Oaks"}})
+        editor.draft.side_effect = [None, PAPER, PAPER]
+        self.editor.return_value = editor
+        output = self.queue.with_name("outputs")
+        self.enterContext(patch.dict(os.environ, GITHUB_OUTPUT=str(output)))
+
+        def fail(method, fields, **options):
+            if method == "chat.postMessage" and fields.get("thread_ts") and fields["channel"] == BOARD:
+                return {}  # No usable timestamp and no matching reply.
+            return self.request(method, fields, **options)
+
+        self.slack.request.side_effect = fail
+        with self.assertRaises(SlackError):
+            review.notify(self.slack, receipt=True)
+        self.assertEqual(output.read_text(), "review=1 of 2 confirmed, 1 queued\n")
+        record = read_json(self.queue)[OFFER["id"]]
+        self.assertNotIn("message", record)
+        self.assertNotIn(PAPER["summary"], self.queue.read_text())
+        self.assertIn("draft_hash", record)
+        editor.remaining = 1
+        self.slack.request.side_effect = self.request
+        review.notify(self.slack, receipt=True)
+        self.assertEqual(editor.draft.call_count, 3)
+        self.assertEqual(len(self.sent[BOARD]), 2)
+        self.assertIn(PAPER["summary"], self.sent[BOARD][-1]["text"])
+        self.assertEqual(self.sent[BOARD][-1]["thread_ts"], "1.0")
+
+    def test_unreadable_or_ambiguous_reply_does_not_duplicate_or_block_news(self):
+        self.seed(OFFER, LECTURE)
+        records = read_json(self.queue)
+        record = records[OFFER["id"]]
+        record.update(thread="1.0", channel_id=BOARD, draft_checked=True)
+        write_json(self.queue, records)
+        self.broken = True
+        with self.assertRaises(SlackError):
+            review.notify(self.slack, receipt=True)
+        self.assertEqual(len(self.sent[NEWS]), 2)
+        self.assertFalse(self.sent[BOARD])
+        self.broken = False
+        reply = dict(ts="2.0", user="collector", thread_ts="1.0",
+                     text=f"*Web* · {review.slack_link(OFFER)} · Added {OFFER['first_seen']}")
+        self.posts[(BOARD, "1.0")] = [reply, dict(reply, ts="3.0")]
+        with self.assertRaises(SlackError):
+            review.notify(self.slack, receipt=True)
+        self.assertFalse(self.sent[BOARD])
+        self.assertNotIn("message", read_json(self.queue)[OFFER["id"]])
+
+    def test_mismatch_and_incomplete_reads_never_become_receipts(self):
+        item = dict(OFFER, url="https://example.test/p/december#:~:text=one")
+        record = dict(item=item, state="pending", thread="1.0", channel_id=BOARD)
+        line = f"*Web* · {review.slack_link(item)} · Added {item['first_seen']}"
+        reply = dict(ts="2.0", user="collector", thread_ts="1.0", text=line)
+        self.posts[(BOARD, "1.0")] = [dict(reply, user="editor"), dict(reply, thread_ts="other"),
+                                     dict(reply, text=line.replace("text=one", "text=two"))]
+        self.assertFalse(review.reconcile(self.slack, [record]))
+        self.assertNotIn("message", record)
+        self.slack.request.side_effect = [{"user_id": "collector"}, {"messages": [{"ts": "1.0"}], "has_more": True}]
+        self.assertEqual(review.reconcile(self.slack, [record]), [record])
+        self.assertNotIn("message", record)
+
+    def test_delivery_probe_is_read_only_even_when_the_reply_exists(self):
+        record = dict(item=OFFER, state="pending", thread="1.0", channel_id=BOARD)
+        write_json(self.queue, {OFFER["id"]: record})
+        original = self.queue.read_bytes()
+        line = f"*Web* · {review.slack_link(OFFER)} · Added {OFFER['first_seen']}"
+        self.posts[(BOARD, "1.0")] = [dict(ts="2.0", user="collector", thread_ts="1.0", text=line)]
+        with patch.object(review, "Slack", return_value=self.slack), \
+                patch("sys.argv", ["slack_review", "check-delivery"]), patch("builtins.print") as output:
+            self.assertEqual(review.main(), 0)
+        self.assertIn("Found: 1.", output.call_args.args[0])
+        self.assertEqual(self.queue.read_bytes(), original)
+        self.assertFalse(self.sent)
+        self.editor.assert_not_called()
+
+    def test_changed_draft_keeps_its_original_hash_and_waits(self):
+        record = dict(item=OFFER, state="pending", thread="1.0", channel_id=BOARD)
+        review.remember_draft(record, PAPER)
+        line = f"*Web* · {review.slack_link(OFFER)} · Added {OFFER['first_seen']}"
+        self.slack.in_channel(BOARD).post(line, "1.0", draft=dict(PAPER, headline="Changed"))
+        self.posts[(BOARD, "1.0")] = [dict(self.sent[BOARD][0], ts="2.0", user="collector")]
+        self.assertEqual(review.reconcile(self.slack, [record]), [record])
+        self.assertNotIn("message", record)
+        self.assertEqual(record["draft_hash"], review.draft_hash(OFFER, PAPER))
 
     def test_unavailable_channel_falls_back_before_any_message(self):
         self.seed(FUNDING)

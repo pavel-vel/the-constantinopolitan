@@ -5,6 +5,7 @@ from copy import copy as clone
 from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from html import escape, unescape
+from http.client import HTTPException
 import json
 import logging
 import os
@@ -12,7 +13,7 @@ from pathlib import Path
 import re
 import subprocess
 import time
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
 from urllib.parse import unquote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
@@ -40,6 +41,20 @@ def draft_hash(item, draft):
     if preview := calendar_text(draft):
         fields.append(preview)
     return sha256(json.dumps(fields).encode()).hexdigest()
+
+
+def read_draft(item, blocks, expected):
+    """Reconstruct the displayed copy, including dates, before binding any vote."""
+    texts = [block["text"]["text"] for block in blocks]
+    # Slack can echo HTML entities even in plain-text blocks.
+    for decode in (lambda value: value, unescape):
+        title, body, *dates = map(decode, texts)
+        draft = {"headline": title, "summary": body}
+        if dates:
+            draft.update(parse_calendar(dates[0]))
+        if expected is None or draft_hash(item, draft) == expected:
+            return draft
+    raise ValueError("Review draft changed")
 
 
 class Slack:
@@ -79,8 +94,10 @@ class Slack:
                     time.sleep(min(15, max(1, int(error.headers.get("Retry-After", "1")))))
                     continue
                 raise SlackError(f"{method} returned HTTP {error.code}") from None
-            except (URLError, TimeoutError, ValueError):
+            except (OSError, HTTPException, ValueError):
                 raise SlackError(f"{method} did not return a usable response") from None
+            if not isinstance(result, dict):
+                raise SlackError(f"{method} did not return a usable response")
             if not result.get("ok"):
                 raise SlackError(f"{method}: {result.get('error', 'unknown Slack error')}")
             return result
@@ -104,7 +121,32 @@ class Slack:
             ] + [{"type": "section", "text": {"type": "mrkdwn", "text": text, "verbatim": True}}]
         if thread:
             fields["thread_ts"] = thread
-        return self.request("chat.postMessage", fields, post=True)["ts"]
+        timestamp = self.request("chat.postMessage", fields, post=True).get("ts")
+        if not timestamp:
+            raise SlackError("chat.postMessage returned no timestamp")
+        return timestamp
+
+    def review_replies(self, thread):
+        """Only a complete thread from the original channel can establish absence."""
+        fields = {"channel": self.channel, "ts": thread, "limit": 100}
+        messages = []
+        seen = set()
+        while True:
+            page = self.request("conversations.replies", fields)
+            rows = page.get("messages")
+            if not isinstance(rows, list) or not all(isinstance(m, dict) and m.get("ts") for m in rows):
+                raise SlackError("Invalid Slack thread response")
+            messages.extend(rows)
+            cursor = (page.get("response_metadata") or {}).get("next_cursor")
+            if not cursor:
+                if (page.get("has_more") or not messages or messages[0]["ts"] != thread
+                        or messages[0].get("reply_count", 0) > len(messages) - 1):
+                    raise SlackError("Incomplete Slack thread")
+                return messages[1:]
+            if cursor in seen:
+                raise SlackError("Repeated Slack thread cursor")
+            seen.add(cursor)
+            fields["cursor"] = cursor
 
     def editor_posts(self):
         oldest = (datetime.now(timezone.utc) - timedelta(days=45)).timestamp()
@@ -133,17 +175,10 @@ class Slack:
             return state, None
         try:
             count = 3 if record.get("calendar_preview") else 2
-            texts = [block["text"]["text"] for block in message["blocks"][:count]]
-            # Slack can echo HTML entities even in plain-text blocks.
-            for decode in (lambda value: value, unescape):
-                title, body, *dates = map(decode, texts)
-                draft = {"headline": title, "summary": body}
-                if dates:
-                    draft.update(parse_calendar(dates[0]))
-                if draft_hash(record["item"], draft) == record["draft_hash"]:
-                    if state == "news-only":
-                        draft.pop("dates", None)
-                    return "approved", draft
+            draft = read_draft(record["item"], message["blocks"][:count], record["draft_hash"])
+            if state == "news-only":
+                draft.pop("dates", None)
+            return "approved", draft
         except (ValueError, KeyError, TypeError, AttributeError):
             pass
         logging.warning("Draft missing or changed for %s. Approval deferred.", record["item"]["id"])
@@ -278,9 +313,77 @@ def review_submissions(slack, queue, published, channel=None):
 
 
 def remember_draft(record, draft):
+    record["draft_checked"] = True
     record["draft_hash"] = draft_hash(record["item"], draft)
     if calendar_text(draft):
         record["calendar_preview"] = True
+
+
+def recover_reply(record, messages, identity):
+    """Bind a lost receipt to one original review, never to a decision or a user's reply."""
+    item = record["item"]
+    # Several opportunities can share a newsletter. Keep its full text fragment.
+    link = slack_link(item).split("|", 1)[0] + "|"
+    matches = []
+    for msg in messages:
+        if msg.get("thread_ts") != record["thread"]:
+            continue
+        if not (msg.get("user") == identity["user_id"] or
+                (identity.get("bot_id") and msg.get("bot_id") == identity["bot_id"])):
+            continue
+        blocks = msg.get("blocks") or []
+        formatted = blocks and blocks[0].get("type") == "section"
+        line = blocks[-1]["text"]["text"] if formatted else msg.get("text", "")
+        if link in line and f" · Added {item['first_seen']}" in line:
+            matches.append((msg, blocks if formatted else []))
+    if not matches:
+        return False
+    if len(matches) != 1 or matches[0][0].get("edited"):
+        raise SlackError("Multiple or edited review replies")
+    msg, blocks = matches[0]
+    if blocks:
+        if (len(blocks) not in (3, 4) or blocks[-1]["text"]["type"] != "mrkdwn"
+                or any(b["text"]["type"] != "plain_text" for b in blocks[:-1])):
+            raise SlackError("Unexpected review draft format")
+        # Older undelivered records only have draft_checked. For those, bind the
+        # bot's exact displayed copy here. Approval still requires a matching hash.
+        remember_draft(record, read_draft(item, blocks[:-1], record.get("draft_hash")))
+    elif record.get("draft_hash") or record.get("draft_checked"):
+        raise SlackError("Missing review draft")
+    record["message"] = msg["ts"]
+    return True
+
+
+def reconcile(slack, records):
+    """Recheck each uncertain thread once. Hold unreadable items without blocking other reviews."""
+    groups = {}
+    for record in records:
+        if record["state"] == "pending" and record.get("thread") and not record.get("message"):
+            groups.setdefault((record.get("channel_id"), record["thread"]), []).append(record)
+    held = []
+    if not groups:
+        return held
+    try:
+        identity = slack.request("auth.test", {})
+        if not identity.get("user_id"):
+            raise SlackError("Missing Slack bot identity")
+    except SlackError:
+        logging.warning("Could not verify editorial bot identity. Holding uncertain deliveries.")
+        return [r for group in groups.values() for r in group]
+    for (_, thread), group in groups.items():
+        try:
+            replies = inbox(slack, group[0]).review_replies(thread)
+        except (SlackError, AttributeError, TypeError):
+            logging.warning("Could not read the full review thread. Deferring retries.")
+            held.extend(group)
+            continue
+        for record in group:
+            try:
+                recover_reply(record, replies, identity)
+            except (SlackError, ValueError, KeyError, TypeError, AttributeError):
+                logging.warning("Review reply could not be matched safely. Deferring retry.")
+                held.append(record)
+    return held
 
 
 def accept_draft(copy, record, draft):
@@ -363,6 +466,9 @@ def review(slack, *, stage_only=False):
         print(f"Slack review staged {new_count} new links.")
         return
 
+    # A reply may have reached Slack even though the last collector lost
+    # the response. Honour the editor's reaction in this very sweep.
+    reconcile(slack, queue.values())
     deferred = set()
     for record in queue.values():
         key = record["item"]["id"]
@@ -485,10 +591,25 @@ def review_limit(waiting):
     return MAX_CALLS
 
 
+def report_delivery(pending, held, extra):
+    """Expose counts only. The health monitor reads the final workflow step name."""
+    total = len(pending) + len(held)
+    confirmed = sum(bool(record.get("message")) for record, *_ in pending)
+    if confirmed < total and (path := os.getenv("GITHUB_OUTPUT")):
+        with open(path, "a") as out:
+            print(f"review={confirmed} of {total} confirmed, {extra} queued", file=out)
+
+
 def notify(slack, *, receipt, decisions_only=False):
     queue = load_queue()
     unsent = [] if decisions_only else [record for record in queue.values() if record["state"] == "pending" and not record.get("message")]
+    held = reconcile(slack, unsent)
+    recovered = [r for r in unsent if r.get("message")]
+    if recovered:
+        write_json(QUEUE, queue)
+    unsent = [r for r in unsent if not r.get("message") and r not in held]
     waiting = len(unsent)
+    outstanding = waiting + len(held)
     collecting = receipt and not decisions_only
     limit = review_limit(waiting) if collecting else MAX_CALLS
     editor = None if decisions_only else configured_editor(limit)
@@ -497,22 +618,18 @@ def notify(slack, *, receipt, decisions_only=False):
 
     def propose(record):
         item = record["item"]
-        if not editor or item["id"] in existing or record.get("draft_checked"):
+        if not editor or item["id"] in existing or (record.get("message") and record.get("draft_checked")):
             return None
         if (item["first_seen"] < "2026-12"
                 or (item.get("published") or item.get("event") or item["first_seen"]) < "2026-12"):
             return None
-        record["draft_checked"] = True
         reference = record.get("reference")
         if reference:
             # Editor-checked facts can supplement sparse public captions. Do not fetch
             # arbitrary URLs or send the editor's Slack comments to the model.
             caption = editor.evidence.get(item["url"], "")
             editor.evidence[item["url"]] = (caption + " " + reference["facts"]).strip()
-        draft = editor.draft(item)
-        if not draft:
-            record.pop("draft_checked", None)
-        return draft
+        return editor.draft(item)
 
     def attribution(item, edited=False):
         host = urlsplit(item["url"]).hostname or ""
@@ -535,7 +652,12 @@ def notify(slack, *, receipt, decisions_only=False):
             logging.warning("Deferring remaining links until the next editorial run.")
             break
         draft = propose(record)
+        if record.get("draft_checked") and not draft:
+            # Never downgrade a previously drafted proposal to a bare link.
+            held.append(record)
+            continue
         pending.append((record, draft, editor.reason if editor else ""))
+    extra = outstanding - len(held) - len(pending)
     channel = opportunities_channel(slack) if pending or collecting else None
     choices = classify(pending) if channel and pending else [None] * len(pending)
     batches = {}
@@ -549,7 +671,7 @@ def notify(slack, *, receipt, decisions_only=False):
     warning = ""
     if collecting and not channel and os.environ.get("SLACK_OPPORTUNITIES_CHANNEL_ID", "").strip():
         warning = "\n⚠️ Could not verify access to #opportunities. Check the bot’s channel membership."
-    if collecting and not waiting:
+    if collecting and not waiting and not held and not recovered:
         slack.post("No new links in the available feeds." + warning + health.receipt())
 
     # Complete the regular inbox first. A failed secondary post cannot prevent News.
@@ -562,7 +684,6 @@ def notify(slack, *, receipt, decisions_only=False):
             instructions = "Review each link in this thread with ✅ to publish or ❌ to decline."
             if editor:
                 instructions += " Approving a draft also approves its headline and summary."
-            extra = waiting - len(pending)
             if extra and (not target or None not in batches):
                 instructions += f" {extra} more queued for later collections."
             info = "" if target and None in batches else health.receipt()
@@ -576,6 +697,7 @@ def notify(slack, *, receipt, decisions_only=False):
                     "chat.postMessage: not_in_channel", "chat.postMessage: channel_not_found",
                     "chat.postMessage: is_archived", "chat.postMessage: restricted_action",
                 }:
+                    report_delivery(pending, held, extra)
                     raise
                 logging.warning("Opportunities posting unavailable. Routing new notices to News.")
                 target = None
@@ -593,14 +715,24 @@ def notify(slack, *, receipt, decisions_only=False):
                 if choice["review"]:
                     text += " · " + choice["review"]
             if draft:
-                record["message"] = client.post(text, record["thread"], draft=draft)
+                record.pop("calendar_preview", None)
                 remember_draft(record, draft)
-            else:
-                if editor:
-                    text += " · No draft. " + (reason or "Outside the editorial coverage window.")
-                record["message"] = client.post(text, record["thread"])
+            elif editor:
+                text += " · No draft. " + (reason or "Outside the editorial coverage window.")
+            try:
+                record["message"] = client.post(text, record["thread"], draft=draft)
+            except SlackError:
+                # Read back once. Never submit the same reply a second time in this run.
+                reconcile(slack, [record])
+                if not record.get("message"):
+                    write_json(QUEUE, queue)
+                    report_delivery(pending, held, extra)
+                    raise
             write_json(QUEUE, queue)
 
+    if held:
+        report_delivery(pending, held, extra)
+        raise SlackError("Unconfirmed review messages held for a safe retry")
     if collecting:
         track_backlog(slack, [record for record in unsent if not record.get("message")])
 
@@ -667,7 +799,7 @@ def notify(slack, *, receipt, decisions_only=False):
 
     # A review thread already serves as a receipt. Keep status posts out of the
     # queue and send them last so a Slack error cannot interrupt review delivery.
-    if collecting and channel and channel not in batches:
+    if collecting and channel and channel not in batches and not any(r.get("channel_id") == channel for r in recovered):
         if any(choice is None for choice in choices):
             message = "⚠️ Collection ran, but sorting failed. Check #newsfeed for possible opportunities."
         elif any(choice["kind"] != "news" for choice in choices):
@@ -683,13 +815,23 @@ def notify(slack, *, receipt, decisions_only=False):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("stage", "review", "notify", "decisions", "check-channel"))
+    parser.add_argument("phase", choices=("stage", "review", "notify", "decisions", "check-channel", "check-delivery"))
     parser.add_argument("--receipt", action="store_true", help="Send a receipt even when no new links are found.")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
     try:
         slack = Slack()
-        if args.phase == "check-channel":
+        if args.phase == "check-delivery":
+            # In-memory probe only. No queue writes, drafts, votes or Slack posts.
+            pending = [r for r in load_queue().values() if r["state"] == "pending"
+                       and r.get("thread") and not r.get("message")]
+            held = reconcile(slack, pending)
+            found = sum(bool(r.get("message")) for r in pending)
+            print(f"Unconfirmed reviews checked: {len(pending)}. Found: {found}. "
+                  f"Absent: {len(pending)-found-len(held)}. Inconclusive: {len(held)}.")
+            if held:
+                return 1
+        elif args.phase == "check-channel":
             channel = destination(slack)
             if not channel:
                 raise SlackError("No Opportunities channel configured")

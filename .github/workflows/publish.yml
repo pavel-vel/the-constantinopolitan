@@ -107,6 +107,13 @@ jobs:
         run: |
           python -m collector.review_export
           git diff --quiet -- data/slack-review.json || { echo "::error::Approval export out of sync. Reconcile from private history before publishing."; exit 1; }
+      - name: Check unconfirmed Slack deliveries without posting or saving
+        if: inputs.mode == 'check'
+        env:
+          SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
+          SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}
+          SLACK_EDITOR_USER_ID: ${{ vars.SLACK_EDITOR_USER_ID }}
+        run: python -m collector.slack_review check-delivery
       - name: Resolve Sofia slot from dispatch time
         id: clock
         env:
@@ -214,6 +221,6 @@ jobs:
             git commit -m "Update The Constantinopolitan archive"
             git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:main
           fi
-      - name: Report incomplete Slack delivery after preserving receipts
+      - name: Report incomplete Slack delivery after preserving receipts ${{ steps.delivery.outputs.review }}
         if: steps.delivery.outcome == 'failure' || steps.decisions.outcome == 'failure' || steps.health.outcome == 'failure'
         run: exit 1
