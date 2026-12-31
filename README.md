@@ -92,13 +92,13 @@ The source keys live in `data/sources.json`. Use `lecture`, `conference`, `publi
 - To add a source, register its origin in `collector/transport.py`, add its metadata to `data/sources.json`, and add a route and parser in `collector/adapters.py`. Include a small offline parsing fixture or test. Check the source policies before enabling automated collection.
 - Google Cloud Scheduler dispatches **Collect and publish** in Europe/Sofia. The half-hour job runs at 09:30 and 18:30 and the hour job at 10:00 and 18:00. The workflow uses the dispatch time to select the phase.
 - At 09:30 and 18:00, collection sends new drafts to Slack and saves the queue privately. At 10:00 and 18:30, publication reads decisions and commits only approved stories. Undecided items wait for a later sweep. The private importer waits for the matching edition before updating the CMS, production News and Events.
-- At 18:30 the digest combines both windows and includes only stories confirmed live. No new stories means no alert. Retries reuse one daily OneSignal identifier. Readers opt in on the production News page.
+- The public News RSS feed follows the approved reader after each publication.
 - To separate editorial review, invite the existing editorial Slack app to the workspace's own #opportunities channel. Set the Actions secret **SLACK_OPPORTUNITIES_CHANNEL_ID** to its channel ID. The same bot handles both channels. The webhook test is unrelated. Dispatch **check-channel** to confirm access without sending messages.
 - The collector drafts each item once and uses the board's local classification rules to route it. Each channel has its own review thread. The private queue keeps the channel ID with the message timestamp. Earlier threads stay in #newsfeed. Both channels feed the existing approval export. Removing the optional channel setting returns fresh discoveries to #newsfeed.
 - Each collection sends a short receipt to #opportunities when there is nothing to review there, including on News-only runs. The receipt flags deferred links or a sorting failure. Publication sweeps skip this step. The health totals count individual checks, grouped by source ID. The public directory can show a separate card for a social account or a manually curated podcast.
 - Dispatch **sources** for live read-only diagnostics. The Actions summary shows item counts, the latest publication date when known, Facebook snapshot times, skipped posts and alternate hosts. This mode does not contact Slack, the review store or the AI editor.
 - During collection, Slack receipts link to the report. The report distinguishes healthy, quiet and broken channels. Quiet means a readable channel with no eligible items, a listing unchanged for over 36 hours, or a Facebook snapshot or latest Bluesky original older than 36 hours. Only broken channels alert on failure, a change in the problem or recovery. A broken check includes an unreadable or malformed feed, incorrect author, invalid timestamp or a previously observed newest post disappearing behind older entries. An author deleting a post can also explain that last case. The collector stores the newest original timestamp and a digest of listing contents in private review storage. Read-only diagnostics do not read this history. A post never returned by the provider cannot be detected from that feed alone.
-- Dispatch **check** for offline tests, private history validation and an aggregate analytics read. **Collect** sends real proposals. Manual **publish** updates the approved archive without a push. Run the private CMS import manually for immediate delivery. Code pushes do not publish.
+- Dispatch **check** for offline tests, private history validation and an aggregate analytics read. **Collect** sends real proposals. Manual **publish** updates the approved archive. Run the private CMS import manually for immediate delivery. Code pushes do not publish.
 
 
 ## News stories
@@ -127,11 +127,9 @@ The same ceiling applies to all OpenAI calls, including requested edits. The dra
 
 For a local preview, run `python -m collector.news_editor 4e0a9748908c6d6e7faa` to see the request using the archived description offline. To test with a full university announcement, set `OPENAI_API_KEY` in your environment and run `python -m collector.news_editor eb475e9f733b56689c69 --live` for one billable draft in your terminal. Neither command changes files or sends messages.
 
-## News browser alerts
+## News RSS
 
-Use OneSignal Custom Code on the production origin. The public identifier is in the reader build and the Actions variable PUBLIC_ONESIGNAL_APP_ID. Keep ONESIGNAL_REST_API_KEY in Actions secrets. The site serves /push/OneSignalSDKWorker.js. Follow News tags opted-in browsers for the daily digest. Legacy preview subscriptions are excluded.
-
-The collector writes the latest publication slot, rolling aggregate visit count, eligible IDs and one daily identifier in data/news-window.json. The importer takes the approval export and marker from the same commit. A matching production response is required before a push. Rerunning the evening job within its slot reuses the saved delivery identifier.
+The public reader serves [the News feed](https://theconstantinopolitan.com/news/rss.xml) from the current published stories. The collector records the publication slot and aggregate visit count in data/news-window.json. The importer takes the approval export and marker from the same commit, including on quiet days. RSS needs no delivery job or API credentials.
 
 ## On this day
 

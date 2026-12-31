@@ -194,8 +194,8 @@ jobs:
           CLOUDFLARE_ANALYTICS_SITE_TAG: ${{ vars.CLOUDFLARE_ANALYTICS_SITE_TAG }}
           CLOUDFLARE_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_ANALYTICS_API_TOKEN }}
         run: |
-          if [ -n "$NEWS_SLOT" ]; then python -m collector.push reserve
-          else python -m collector.push check
+          if [ -n "$NEWS_SLOT" ]; then python -m collector.edition record
+          else python -m collector.edition check
           fi
       - name: Save review history privately before publishing
         if: steps.clock.outputs.mode != 'check'
@@ -214,12 +214,6 @@ jobs:
             git commit -m "Update The Constantinopolitan archive"
             git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin HEAD:main
           fi
-      - name: Send one daily digest after verifying production
-        if: inputs.mode == 'clock' && endsWith(steps.clock.outputs.slot, 'T18:30')
-        env:
-          PUBLIC_ONESIGNAL_APP_ID: ${{ vars.PUBLIC_ONESIGNAL_APP_ID }}
-          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
-        run: python -m collector.push send
       - name: Report incomplete Slack delivery after preserving receipts
         if: steps.delivery.outcome == 'failure' || steps.decisions.outcome == 'failure' || steps.health.outcome == 'failure'
         run: exit 1
