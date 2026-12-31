@@ -19,8 +19,10 @@ from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
 from . import health
+from .adapters import PODCASTS
 from .archive import DATA, Entry, canonical, dated_title, merge, plain, read_json, url_key, write_json
 from .expanded import CHANNELS, listing_key
+from .references import allowed_page, article_day, matching_book, episode_title
 from .news_editor import BACKLOG_CALLS, MAX_CALLS, configured_editor
 from .news_dates import calendar_text, parse_calendar, CHOICES
 from .slack import slack_link
@@ -388,10 +390,60 @@ def reconcile(slack, records):
 
 def accept_draft(copy, record, draft):
     key = record["item"]["id"]
-    copy.setdefault(key, {k: draft[k] for k in ("headline", "summary")})
+    edit = copy.setdefault(key, {})
+    for field in ("headline", "summary"):
+        if not edit.get(field, "").strip():
+            edit[field] = draft[field]
     if draft.get("dates"):
         # Pending text stays in Slack. Only exact, approved rows reach the private importer.
         record["calendar"] = draft["dates"]
+
+
+def edit_command(record):
+    return "Edit " + record["item"]["id"][:10]
+
+
+def edit_help(record):
+    return (f"Reply in this thread with `{edit_command(record)}` on line 1, a headline on line 2 "
+            "(160 characters max) and a summary on line 3 (400 max). Use plain text without links. "
+            "✅ your reply to publish, or ❌ this item to decline. A tick here alone cannot publish it.")
+
+
+def approved_edit(client, record, threads):
+    """Only the editor's explicitly approved reply in this channel and thread is copy."""
+    thread = record.get("thread")
+    if not thread:
+        return None
+    key = (client.channel, thread)
+    if key not in threads:
+        try:
+            threads[key] = client.review_replies(thread)
+        except SlackError:
+            logging.warning("Could not read the full thread. Holding edits for a later sweep.")
+            threads[key] = []
+    for msg in reversed(threads[key]):
+        if (msg.get("thread_ts") != thread or msg.get("user") != client.editor
+                or msg.get("bot_id") or msg.get("subtype")):
+            continue
+        lines = [unescape(line.strip()) for line in msg.get("text", "").splitlines() if line.strip()]
+        if not lines or lines[0].strip("`").casefold() != edit_command(record).casefold():
+            continue
+        # A newer edit supersedes an older one, even while awaiting its tick.
+        if len(lines) < 3:
+            return None
+        try:
+            reply = client.reaction_message(msg["ts"])
+        except SlackError:
+            logging.warning("Could not confirm an edit. Leaving the original item on hold.")
+            return None
+        if (reply.get("user") != client.editor or reply.get("text") != msg["text"]
+                or client.vote(reply) != "approved"):
+            return None
+        title, summary = plain(lines[1]), plain(" ".join(lines[2:]))
+        if (0 < len(title) <= 160 and 0 < len(summary) <= 400 and title.casefold() != summary.casefold()
+                and not re.search(r"[<>]|https?://|www\.|@(channel|everyone|here)\b", title + " " + summary, re.I)):
+            return {"headline": title, "summary": summary}
+        return None
 
 
 def photo_alias(item, queue):
@@ -443,21 +495,48 @@ def review(slack, *, stage_only=False):
     new_count = 0
     notices = {key for row in queue.values() if (key := notice_key(row["item"]))}
     expanded = {source for source, _ in CHANNELS}
-    for item in read_json(ARCHIVE)["items"]:
+    rows = read_json(ARCHIVE)["items"]
+    originals = {}
+    if stage_only and (path := os.getenv("NEWS_EVIDENCE_FILE")) and Path(path).is_file():
+        originals = read_json(Path(path)).get("_originals", {})
+    # Match the entire batch before sorting. The primary may arrive after its repost.
+    known = [r["item"] for r in queue.values()]
+    episodes = [item for item in rows + known if item.get("source") in PODCASTS and item.get("category") == "podcast"]
+    titles = {tuple(episode_title(item["title"])) for item in episodes}
+    destinations = {url_key(item["url"]) for item in rows + known}
+    for item in rows:
         key = item["id"]
         if key in existing or url_key(item["url"]) in manual_urls:
             published[key] = item
         else:
             record = queue.get(key)
             if record is None:
+                if item.get("source") == "medievalists" and tuple(episode_title(item["title"])) in titles:
+                    continue
+                if (item.get("source") in {"byzantio-explained", "among-the-ruins"}
+                        and any(matching_book(item["title"], item.get("description", ""), ep, PODCASTS[ep["source"]][3])
+                                for ep in episodes)):
+                    continue
                 notice = notice_key(item)
                 if photo_alias(item, queue) or (item.get("source") in expanded and notice in notices):
                     continue
                 if notice:
                     notices.add(notice)
-                queue[key] = {"item": item, "state": "pending"}
+                record = {"item": item, "state": "pending"}
+                original = originals.get(item["url"])
+                if original and allowed_page(urlsplit(original)):
+                    day = article_day(original)
+                    if (url_key(original) in destinations or
+                            (day and item.get("published") and day[:7] < item["published"][:7])):
+                        continue
+                    destinations.add(url_key(original))
+                    record["via"] = item["url"]
+                    # Preserve the private discovery key. The date of the
+                    # roundup is not the publication date of the source.
+                    record["item"] = {**item, "url": original, "published": day}
+                queue[key] = record
                 new_count += 1
-            elif record["state"] == "pending" and not record.get("draft_hash"):
+            elif record["state"] == "pending" and not record.get("thread") and not record.get("via"):
                 record["item"] = {**item, "first_seen": record["item"]["first_seen"]}
 
     if stage_only:
@@ -470,6 +549,7 @@ def review(slack, *, stage_only=False):
     # the response. Honour the editor's reaction in this very sweep.
     reconcile(slack, queue.values())
     deferred = set()
+    threads = {}
     for record in queue.values():
         key = record["item"]["id"]
         if record.get("channel_id") in deferred:
@@ -481,7 +561,19 @@ def review(slack, *, stage_only=False):
             if record.get("draft_hash"):
                 decision, draft = inbox(slack, record).draft_decision(record)
             else:
-                decision = inbox(slack, record).decision(record["message"])
+                client = inbox(slack, record)
+                decision = client.decision(record["message"])
+                if (not record.get("submitted") and not copy.get(key, {}).get("summary", "").strip()
+                        and decision not in ("rejected", "conflict")):
+                    # A check mark on an unedited link never authorises publication.
+                    # Also cover older pending links whose original prompt lacked instructions.
+                    if not record.get("needs_copy") and decision == "approved":
+                        record["needs_copy"] = True
+                    decision = None
+                    if record.get("needs_copy"):
+                        draft = approved_edit(client, record, threads)
+                        if draft:
+                            decision = "approved"
         except SlackError as error:
             if str(error) == "reactions.get: message_not_found":
                 record.pop("draft_hash", None)
@@ -681,7 +773,7 @@ def notify(slack, *, receipt, decisions_only=False):
         new = [record for record, *_ in batch if not record.get("thread")]
         if new:
             noun = "item" if len(new) == 1 else "items"
-            instructions = "Review each link in this thread with ✅ to publish or ❌ to decline."
+            instructions = "✅ to publish a draft or ❌ to decline. Items marked ✏️ need an edit first."
             if editor:
                 instructions += " Approving a draft also approves its headline and summary."
             if extra and (not target or None not in batches):
@@ -710,15 +802,22 @@ def notify(slack, *, receipt, decisions_only=False):
         for record, draft, reason, choice in batch:
             client = inbox(slack, record)
             text = attribution(record["item"], bool(draft))
+            if record.get("via"):
+                text += " · " + slack_link({"url": record["via"], "title": "Found in newsletter"})
             if choice and (choice["kind"] != "news" or choice["review"]):
                 text = f"*{choice['label']}* · " + text
                 if choice["review"]:
                     text += " · " + choice["review"]
             if draft:
+                record.pop("needs_copy", None)
+                record.pop("edit_help_sent", None)
                 record.pop("calendar_preview", None)
                 remember_draft(record, draft)
-            elif editor:
-                text += " · No draft. " + (reason or "Outside the editorial coverage window.")
+            elif not existing.get(record["item"]["id"], {}).get("summary", "").strip():
+                record["needs_copy"] = True
+                record["edit_help_sent"] = True
+                text = ("✏️ *Needs editing* · " + text + "\n" +
+                        (reason or "No verified summary is available.") + " " + edit_help(record))
             try:
                 record["message"] = client.post(text, record["thread"], draft=draft)
             except SlackError:
@@ -765,6 +864,9 @@ def notify(slack, *, receipt, decisions_only=False):
         if record.get("conflict") and not record.get("conflict_sent"):
             client.post(f"Conflicting reactions were registered for {slack_link(record['item'])}. Leave one reaction to decide.", record["thread"])
             record["conflict_sent"] = True
+        elif record["state"] == "pending" and record.get("needs_copy") and not record.get("edit_help_sent"):
+            client.post("✏️ *Needs editing* · " + slack_link(record["item"]) + "\n" + edit_help(record), record["thread"])
+            record["edit_help_sent"] = True
         elif record["state"] != "pending" and not record.get("receipt_sent"):
             state = record["state"]
             item = record["item"]

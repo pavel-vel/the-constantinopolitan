@@ -24,6 +24,8 @@ class SlackReviewTests(unittest.TestCase):
             queue.write_text("{}")
             archive.write_text(json.dumps({"items": items}))
             (data / "manual.json").write_text("[]")
+            (data / "news-copy.json").write_text(json.dumps({"one": {
+                "headline": "First article", "summary": "The existing editorial summary for this story."}}))
             (data / "sources.json").write_text("{}")
             with (
                 patch.object(slack_review, "DATA", data),

@@ -135,6 +135,82 @@ class Listings(unittest.TestCase):
 
 
 class IndependentResearch(unittest.TestCase):
+    def test_external_lookups_are_limited_to_the_allowed_pages_and_exact_metadata_query(self):
+        fetcher = Fetcher()
+        with patch.object(fetcher, "_policy") as policy:
+            for url in ["https://press.uchicago.edu/other", "https://press.uchicago.edu/ucp/books/book/P/bo1.html?x=1",
+                        "https://api.crossref.org/works?rows=100", "https://api.crossref.org/works?filter=isbn:123",
+                        "https://unrelated.example/ucp/books/book/chicago/P/bo1.html"]:
+                with self.assertRaises(CollectionError):
+                    fetcher.get(url)
+            policy.assert_not_called()
+
+    def test_roundups_are_leads_and_only_specific_catalogue_links_are_followed(self):
+        source = "byzantio-explained"
+        evidence = {}
+        self.assertEqual(self.post(source, "December newsletter", "<p>Other news</p>"), [])
+        catalogue = "https://www.degruyterbrill.com/document/doi/10.1515/9783111589619/html"
+        book, lecture, third = self.post(source, "December newsletter", f"""
+            <h4><a href="{catalogue}?utm_source=test">Alchemy in Byzantium</a></h4>
+            <p>Edited by Gerasimos Merianos.</p>
+            <h4><a href="https://unknown.example/book">A lecture</a></h4><p>In Athens.</p>
+            <h4><a href="https://press.uchicago.edu/redirect">Another book</a></h4>
+            <p>Other chapters</p>""", evidence=evidence)
+        self.assertEqual(evidence["_originals"], {book.url: catalogue})
+        self.assertIn("Merianos", evidence[catalogue])
+        self.assertNotIn("Athens", evidence[catalogue])
+        self.assertNotIn("chapters", evidence[catalogue])
+
+    def test_chapter_metadata_must_match_parent_title_and_doi(self):
+        url = "https://www.degruyterbrill.com/document/doi/10.1515/9783111589619/html"
+        title = "Alchemy in Byzantium . De Gruyter, 2026"
+        item = dict(source="byzantio-explained", title=title, url=url, description=title + " edited by G. Merianos")
+        chapter = {"container-title": ["Alchemy in Byzantium"], "DOI": "10.1515/9783111589619-003",
+                   "title": ["Homeric Alchemy between Byzantium and Baghdad"]}
+        wrong = [dict(chapter, DOI="10.1515/9783111589620-003", title=["Another book with similar topics"]),
+                 {**chapter, "container-title": ["A different title"], "title": ["A chapter on the wrong book"]}]
+        for rows in [wrong, [*wrong, chapter, chapter]]:
+            fetcher = Mock()
+            fetcher.get.side_effect = [b"", json.dumps({"message": {"items": rows}}).encode()]
+            body = editor.source_text(item, {}, fetcher)
+            self.assertEqual(fetcher.get.call_args_list[0].args[0], url)
+            self.assertIn("filter=isbn:9783111589619,type:book-chapter", fetcher.get.call_args.args[0])
+            self.assertEqual(body.count("Homeric Alchemy"), int(chapter in rows))
+            self.assertNotIn("Another book", body)
+            self.assertNotIn("wrong book", body)
+            if rows == wrong:
+                self.assertEqual(body, "")
+
+    def test_syndication_is_quiet_but_an_original_article_can_still_pass(self):
+        _, _, parse = listing("medievalists", {})
+        body = b"""<rss version="2.0"><channel><item><title>A discussion</title>
+            <link>https://www.medievalists.net/2026/12/interview/</link>
+            <category>Podcast</category><category>Byzantium &amp; Friends</category>
+            <description>A conversation on late antique evidence.</description></item></channel></rss>"""
+        self.assertEqual(parse(body), [])
+        self.assertEqual(len(parse(body.replace(b">Podcast<", b">Research<"))), 1)
+
+    def test_podcast_has_the_original_notes_and_only_matching_book_context(self):
+        url = "https://byzantiumandfriends.podbean.com/e/episode/"
+        item = dict(source="byzantium-and-friends", category="podcast", url=url,
+                    title="165. A discussion of my new book Phantom Byzantium, with Bryan Lauer",
+                    description="Hosted by Anthony Kaldellis. 87 min.")
+        note = "A conversation with Bryan Lauer about my recent book Phantom Byzantium and its subject."
+        original = "https://press.uchicago.edu/ucp/books/book/chicago/P/bo262368024.html"
+        evidence = {url: note, "_originals": {"notice": original}}
+        for name, match in [("Phantom Byzantium: Europe, Empire", True),
+                            ("Phantom Byzantium Revisited", False), ("Review of Phantom Byzantium", False)]:
+            evidence["notice"] = name + " by Anthony Kaldellis"
+            fetcher = Mock()
+            fetcher.get.return_value = b"<article>Publisher description " + b"book content " * 12 + b"</article>"
+            body = editor.source_text(item, evidence, fetcher)
+            self.assertIn(note, body)
+            self.assertIn("Anthony Kaldellis", body)
+            self.assertIn("87 min.", body)
+            self.assertEqual(fetcher.get.called, match)
+            self.assertEqual("Publisher description" in body, match)
+        self.assertEqual(editor.source_text(item, {url: item["title"]}, Mock()), "")
+
     def test_reader_keeps_the_publisher_policy_and_never_takes_a_destination(self):
         connection = "constantinopolitan-research-rss.example.workers.dev " + "a" * 64
         url = "https://jondellisola.substack.com/feed"

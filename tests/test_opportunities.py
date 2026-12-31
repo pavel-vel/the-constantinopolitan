@@ -68,6 +68,9 @@ class ChannelTests(unittest.TestCase):
             return {"ts": str(len(self.sent[channel])) + ".0"}
         if method == "reactions.get":
             ts = fields["timestamp"]
+            for msg in self.posts[(channel, "1.0")]:
+                if msg.get("ts") == ts and msg.get("user") == "editor":
+                    return {"message": msg}
             vote = self.votes.get((channel, ts))
             reactions = [{"name": vote, "users": ["editor"]}] if vote else []
             blocks = self.sent[channel][int(float(ts))-1].get("blocks", []) if ts == "2.0" else []
@@ -76,6 +79,40 @@ class ChannelTests(unittest.TestCase):
 
     def seed(self, *items):
         write_json(self.queue, {i["id"]: {"item": i, "state": "pending"} for i in items})
+
+    def test_digest_leads_prefer_originals_and_dont_inherit_the_digest_date(self):
+        lead = dict(item("a", "Alchemy in Byzantium"), source="byzantio-explained", published="2026-12-31")
+        stale = dict(item("b", "An old discovery"), source="byzantio-explained", published="2026-12-31")
+        repeat = dict(lead, id="c" * 20, url="https://example.test/other")
+        primary = "https://www.degruyterbrill.com/document/doi/10.1515/9783111589619/html"
+        origins = {lead["url"]: primary, repeat["url"]: primary,
+                   stale["url"]: "https://greekreporter.com/2026/05/12/discovery/"}
+        evidence = self.archive.parent / "evidence.json"
+        write_json(evidence, {"_originals": origins})
+        write_json(self.archive, {"items": [lead, stale, repeat]})
+        with patch.dict(os.environ, NEWS_EVIDENCE_FILE=str(evidence)):
+            review.review(self.slack, stage_only=True)
+            review.review(self.slack, stage_only=True)
+        records = read_json(self.queue)
+        self.assertEqual(list(records), [lead["id"]])
+        self.assertEqual(records[lead["id"]]["via"], lead["url"])
+        self.assertEqual(records[lead["id"]]["item"], dict(lead, url=primary, published=None))
+        self.slack.request.assert_not_called()
+
+    def test_prefer_podcast_over_matching_book_notice_but_keep_a_separate_review(self):
+        notice = dict(item("a", "Phantom Byzantium: Europe, Empire"), source="byzantio-explained",
+                      description="Phantom Byzantium: Europe, Empire by Anthony Kaldellis")
+        episode = dict(item("b", "165. My new book Phantom Byzantium, with Bryan Lauer"),
+                       source="byzantium-and-friends", category="podcast")
+        repost = dict(item("c", episode["title"][5:]), source="medievalists")
+        article = dict(item("d", notice["title"]), source="byzantio-explained",
+                       description="A review of Phantom Byzantium by Anthony Kaldellis")
+        write_json(self.archive, {"items": [notice, repost, article, episode]})
+        review.review(self.slack, stage_only=True)
+        self.assertEqual(set(read_json(self.queue)), {episode["id"], article["id"]})
+        write_json(self.archive, {"items": [notice, repost]})
+        review.review(self.slack, stage_only=True)
+        self.assertEqual(set(read_json(self.queue)), {episode["id"], article["id"]})
 
     def test_empty_collection_posts_once_per_channel_without_creating_review_items(self):
         with patch.object(review, "classify") as classify_batch:
@@ -341,12 +378,54 @@ class ChannelTests(unittest.TestCase):
 
     def test_one_channel_failure_cannot_approve_or_block_the_other(self):
         self.seed(FUNDING, LECTURE)
+        write_json(self.archive.parent / "news-copy.json", {LECTURE["id"]: {
+            "headline": "A lecture in Athens", "summary": "Scholars discuss the city walls of Constantinople."}})
         review.notify(self.slack, receipt=True)
         self.votes = {(NEWS, "2.0"): "white_check_mark"}
         self.broken = True
         review.review(self.slack)
         self.assertEqual(read_json(self.archive)["items"], [LECTURE])
         self.assertEqual(read_json(self.queue)[FUNDING["id"]]["state"], "pending")
+
+    def test_only_approved_editor_copy_from_the_right_thread_unlocks_a_hold(self):
+        self.seed(FUNDING)
+        review.notify(self.slack, receipt=True)
+        record = read_json(self.queue)[FUNDING["id"]]
+        self.assertIn("Needs editing", self.sent[BOARD][1]["text"])
+        self.assertTrue(record["needs_copy"])
+        self.votes[(BOARD, "2.0")] = "white_check_mark"
+        replies = self.posts[(BOARD, "1.0")]
+        command = review.edit_command(record)
+        body = command + "\n" + PAPER["headline"] + "\n" + PAPER["summary"]
+        msg = dict(ts="3.0", thread_ts="1.0", user="editor", text=body,
+                   reactions=[{"name":"white_check_mark", "users":["editor"]}])
+        for invalid in [dict(msg, user="elsewhere"), dict(msg, thread_ts="2.0"), dict(msg, text="Edit other\nA\nB"),
+                        dict(msg, text=command+"\nHeadline"), dict(msg, reactions=[]),
+                        dict(msg, text=body + " https://example.test/"), dict(msg, bot_id="fake"),
+                        dict(msg, reactions=[{"name":"white_check_mark", "users":["elsewhere"]}])]:
+            replies[:] = [invalid]
+            review.review(self.slack)
+            self.assertEqual(read_json(self.archive)["items"], [])
+        replies[:] = [msg, dict(msg, ts="4.0", reactions=[])]
+        review.review(self.slack)
+        self.assertEqual(read_json(self.archive)["items"], [])
+        replies[:] = [msg]
+        with patch.object(review.Slack, "review_replies", side_effect=SlackError("offline")):
+            review.review(self.slack)
+        self.assertEqual(read_json(self.archive)["items"], [])
+        review.review(self.slack)
+        self.assertEqual(read_json(self.archive)["items"], [FUNDING])
+        self.assertEqual(read_json(self.archive.parent/"news-copy.json"), {FUNDING["id"]: PAPER})
+        self.assertNotIn(command, self.queue.read_text())
+        self.editor.assert_called_once()
+
+    def test_rejection_beats_an_edit_and_does_not_send_another_copy(self):
+        self.seed(LECTURE)
+        review.notify(self.slack, receipt=True)
+        self.votes[(NEWS, "2.0")] = "x"
+        review.review(self.slack)
+        self.assertEqual(read_json(self.queue)[LECTURE["id"]]["state"], "rejected")
+        self.assertEqual(read_json(self.archive)["items"], [])
 
     def test_manual_links_in_opportunities_read_once(self):
         ts = "1797253200.000100"

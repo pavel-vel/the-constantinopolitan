@@ -14,6 +14,7 @@ import feedparser
 from . import cas_calendar
 from .adapters import category_for, linked_heading, markup, text
 from .archive import Entry, canonical, plain, read_json, write_json
+from .references import original_link
 from .transport import CollectionError, VerificationRequired
 
 # The label is also part of a persistent health and baseline key.
@@ -86,8 +87,8 @@ def relevant(source, title, lead):
     return bool(TOPIC.search(sample) or (PERIOD.search(sample) and REGION.search(sample)))
 
 
-def research_rows(source, link, fragment, title, day):
-    """Keep provenance at the publication, even when a notice contains other links."""
+def research_rows(source, link, fragment, title, day, evidence=None):
+    """Keep stable discovery IDs, and retain a specific primary link per notice."""
     target = urlsplit(link)
     if (target.scheme != "https" or target.netloc != INDEPENDENT[source]
             or not re.fullmatch(r"/p/[^/]+/?", target.path) or not title or not day):
@@ -95,6 +96,11 @@ def research_rows(source, link, fragment, title, day):
     link = target._replace(query="", fragment="").geturl()
     for tag in fragment.select(".button-wrapper, .subscription-widget-wrap, .footnotes, .captioned-image-container"):
         tag.decompose()
+    def notice(node, name):
+        discover = linked_heading(link, name[:200])
+        if evidence is not None and (original := original_link(node)):
+            evidence.setdefault("_originals", {})[discover] = original
+        return discover
     if source == "among-the-ruins" and re.search("new in medieval studies", title, re.I):
         # A match for one book must not admit the entire medieval bibliography.
         books = fragment.select("li")
@@ -103,7 +109,7 @@ def research_rows(source, link, fragment, title, day):
         for book in books:
             name = text(book)
             if name:
-                yield name, linked_heading(link, name[:200]), name, day, None
+                yield name, notice(book, name), name, day, None
         return
     headings = fragment.select("h4") if source == "byzantio-explained" else []
     if len(headings) >= 2 and not re.search(r"new episode", title, re.I):
@@ -118,12 +124,12 @@ def research_rows(source, link, fragment, title, day):
                     break
                 if block.name in {"p", "ol", "ul", "blockquote"}:
                     lines.append(text(block))
-            yield name, linked_heading(link, original[:200]), plain(" ".join(lines)), day, None
+            yield name, notice(heading, original), plain(" ".join(lines)), day, None
         return
     yield title, link, text(fragment), day, None
 
 
-def rss_rows(source, body):
+def rss_rows(source, body, evidence=None):
     # Feedparser must receive bytes, never a URL supplied by a publisher.
     feed = feedparser.parse(body)
     if not feed.version or not feed.entries or feed.bozo:
@@ -139,7 +145,13 @@ def rss_rows(source, body):
         day = date(*stamp[:3]).isoformat() if stamp else None
         link = item.get("link", "")
         if source in INDEPENDENT:
-            yield from research_rows(source, link, fragment, title, day)
+            yield from research_rows(source, link, fragment, title, day, evidence)
+            continue
+        tags = {plain(t.get("term", "")).casefold().replace(" & ", " and ") for t in item.get("tags", [])}
+        if (source == "medievalists" and "podcast" in tags
+                and tags & {"byzantium and friends", "the history of byzantium", "history of byzantium"}):
+            # A normal but syndicated entry counts as a readable feed, even when all are repeats.
+            yield title, link, None, day, None
             continue
         lead = re.sub(r"\s*The post .{1,550} appeared first on .{1,120}$", "", text(fragment))
         published, event = (None, day) if source == "cas-sofia" else (day, None)
@@ -294,7 +306,7 @@ def parse_listing(body, *, source, label, url, evidence):
     elif source == "cas-sofia" and b"BEGIN:VCALENDAR" in body[:120]:
         rows = calendar_rows(body)
     elif label.endswith(" RSS") or source == "cas-sofia" and b"<rss" in body[:2000]:
-        rows = rss_rows(source, body)
+        rows = rss_rows(source, body, evidence)
     else:
         rows = programme_rows(source, label, markup(body), url)
     found, seen = [], set()
@@ -307,12 +319,17 @@ def parse_listing(body, *, source, label, url, evidence):
             continue
         link = canonical(target)
         valid = True
+        if lead is None or (not urlsplit(link).fragment and
+                            re.search(r"\b(?:newsletter|weekly bulletin|monthly round[ -]?up|news digest)\b", title, re.I)):
+            continue
         key = listing_key(source, link, title[:400])
         if key in seen or not relevant(source, title, lead):
             continue
         seen.add(key)
         if evidence is not None and lead and lead != title:
             evidence[link] = lead[:6500]
+            if original := evidence.get("_originals", {}).get(link):
+                evidence.setdefault(original, lead[:6500])
         category = category_for(title)
         if (source in {"byzrev", "byzs", "bmgs"} or label == "Newsletters"
                 or source in {"liturgica-byzantino-slavica", "among-the-ruins"} and category == "announcement"):

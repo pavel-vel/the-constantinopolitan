@@ -19,8 +19,10 @@ from zoneinfo import ZoneInfo
 from bs4 import BeautifulSoup
 
 from . import news_dates
+from .adapters import PODCASTS, podcast_rss
 from .archive import DATA, plain, read_json, write_json
 from .expanded import INDEPENDENT
+from .references import allowed_page, chapter_titles, matching_book
 from .transport import CollectionError, Fetcher, HOSTS, NoRedirect
 
 ENDPOINT = "https://api.openai.com/v1/responses"
@@ -37,8 +39,10 @@ useful fact. For ready, return exactly one sentence-case headline and one summar
 Use a specific subject or action. No alternate headlines, magazine titles, greetings, labels,
 markdown, URLs or emoji. Use natural British English. Keep original names, diacritics and credits.
 For other languages translate the substance into concise English in both fields. Keep supporting
-quotes in the original language. Distinguish reviews from book releases. For a newsletter or
-contents page highlight one or two relevant topics. Never imply access to the full articles.
+quotes in the original language. A newsletter is a lead. Never promote or summarise a roundup.
+Cover the individual work or event. For books, use a chapter topic, a research question or a
+specific example. A bibliography alone is insufficient. Distinguish reviews from book releases.
+Never imply access to the full articles. Never treat a roundup date as a release date.
 Prefer Eastern Roman in general history and Byzantine for established fields, art and proper names.
 Write one or two short sentences, generally 25–50 words. Add a detail the headline leaves out.
 Make the story stand alone. Identify the institution, place, speaker or researcher where useful.
@@ -48,8 +52,10 @@ scheduled unless the source confirms what happened. Distinguish a modern edition
 For a social post, credit the account and describe what its caption documents. A brief,
 specific catalogue description of an artwork or monument can support a concise attributed
 story even if original_title is clipped. Do not claim to have seen the image or add facts.
-When a source only gives a title with no further evidence, hold. For a podcast credit
-the host or guest and explain the question using the show notes only. Never imply you listened.
+When a source only gives a title with no further evidence, hold. For a podcast name the host and
+guest, then explain the specific question, book or period from the notes. A short note can support
+a preview if it establishes who is speaking and adds context beyond the episode title. Never imply
+you listened. Attribute book context to the book, never claim it was discussed in the episode.
 For excerpt copy 5–12 consecutive words EXACTLY from evidence, in its original language, to
 support a detail. Do not copy from original_title, translate, paraphrase or combine passages.
 Maximum headline 160 characters and summary 400 characters.""" + news_dates.PROMPT
@@ -75,10 +81,10 @@ def clean_text(text):
 
 
 def article_text(body, *, episode=False):
-    if body.startswith(b"%PDF"):
+    if not body.strip() or body.startswith(b"%PDF"):
         return ""
     page = BeautifulSoup(body, "html.parser")
-    if page.title and re.search(r"one moment|access denied|just a moment|captcha", page.title.get_text(), re.I):
+    if page.title and re.search(r"one moment|access denied|just a moment|captcha|verification required|verify you", page.title.get_text(), re.I):
         return ""
     descriptions = [meta.get("content", "") for meta in page.select(
         'meta[property="og:description"],meta[name="description"]')]
@@ -92,16 +98,60 @@ def article_text(body, *, episode=False):
     contents = page.select("a[data-doi] .ahead-of-print-title")
     if contents:
         return clean_text("Contents: " + " / ".join(a.get_text(" ", strip=True) for a in contents))
-    article = (page.select_one(".inner-page__content, .news-single .article, .tribe-events-single-event-description, .single-item")
+    article = (page.select_one("#job-description, .section-description, .book-description, .abstract-content")
+               or page.select_one(".inner-page__content, .news-single .article, .tribe-events-single-event-description, .single-item")
                or page.select_one("article") or page.select_one('main, [role="main"]'))
     if article and len(article.get_text(strip=True)) >= 90:
         return clean_text(article.get_text(" ", strip=True))
     return metadata
 
 
+def linked_text(fetcher, url, title):
+    """Read one vetted destination, with a precise bibliography fallback for books."""
+    try:
+        body = article_text(fetcher.get(url))
+        if len(body) >= 90:
+            return body
+    except (CollectionError, HTTPException, OSError):
+        pass
+    try:
+        return chapter_titles(fetcher, url, title)
+    except (CollectionError, HTTPException, OSError, ValueError, KeyError, TypeError, AttributeError):
+        return ""
+
+
+def episode_evidence(item, evidence, fetcher):
+    source, url = item["source"], item["url"]
+    show, feed, prefix, host = PODCASTS[source]
+    if not url.startswith(prefix):
+        return ""
+    notes = evidence.get(url)
+    if not notes:
+        # A queued episode may outlive the day on which its feed was collected.
+        try:
+            list(podcast_rss(fetcher.get(feed), source, evidence=evidence))
+            notes = evidence.get(url)
+        except (CollectionError, HTTPException, OSError, ValueError):
+            return ""
+    if not notes or len(notes.split()) < 10 or notes.casefold() == item["title"].casefold():
+        return ""
+    minutes = re.search(r"\b\d+ min\.", item.get("description", ""))
+    context = f"{show}. Host: {host}. {minutes[0] if minutes else ''} Show notes: {notes}"
+    for notice, original in evidence.get("_originals", {}).items():
+        lead = evidence.get(notice, "")
+        if (allowed_page(urlsplit(original)) and matching_book(lead, lead, item, host)
+                and re.split(r"[:.]", lead)[0].strip().casefold() in notes.casefold()):
+            if more := linked_text(fetcher, original, lead):
+                context += " Book catalogue (context only): " + more
+            break
+    return clean_text(context)
+
+
 def source_text(item, evidence, fetcher):
     url = item["url"]
     target = urlsplit(url)
+    if item["source"] in PODCASTS and item.get("category") == "podcast":
+        return episode_evidence(item, evidence, fetcher)
     if (item["source"] == "north-of-byzantium" and target.netloc == "www.northofbyzantium.org"
             and re.fullmatch(r"/wp-content/uploads/\d{4}/\d{2}/[^/]+\.pdf", target.path, re.I)):
         try:
@@ -116,6 +166,15 @@ def source_text(item, evidence, fetcher):
             logging.warning("Newsletter text unavailable. Keeping the PDF link for review.")
         return ""
     supplied = evidence.get(url, "")
+    if item["source"] in INDEPENDENT and allowed_page(target):
+        original = linked_text(fetcher, url, item["title"])
+        lead = supplied or item.get("description", "")
+        if original:
+            return clean_text(lead + " " + original)
+        # Do not let the length of a bibliographic title count as a synopsis.
+        if lead.startswith(item["title"]) and len(lead[len(item["title"]):].split()) < 12:
+            return ""
+        return clean_text(lead)
     if item["source"] == "cas-sofia" or item["source"] in INDEPENDENT:
         # Stick to the public feed, including for short notices and queued drafts.
         # A newsletter page can contain unrelated dates or a subscriber prompt.
@@ -176,7 +235,7 @@ def request_draft(key, request_body):
         return json.loads(response.read(128_000))
 
 
-def extract_copy(response, request_body):
+def extract_copy(response, request_body, *, on_hold=None):
     if response.get("status") != "completed":
         logging.info("OpenAI did not complete the draft.")
         return None
@@ -188,6 +247,8 @@ def extract_copy(response, request_body):
     result = json.loads(content[0]["text"])
     if result.get("status") != "ready":
         logging.info("The model withheld the draft after reviewing the evidence.")
+        if on_hold and result.get("status") == "hold":
+            on_hold()
         return None
     facts = json.loads(request_body["input"])
     quote = plain(result["excerpt"])
@@ -251,12 +312,15 @@ class Editor:
         self.deadline = time.monotonic() + (300 if self.limit > MAX_CALLS else 150)
         self.reason = ""
 
+    def held(self):
+        self.reason = "The editor couldn’t establish a reliable summary from the available context."
+
     def draft(self, item):
         self.reason = "Drafting is paused until the next collection."
         if self.remaining <= 0 or time.monotonic() >= self.deadline:
             return None
         try:
-            self.reason = "The source provided too little text to verify a summary."
+            self.reason = "The source lacks enough detail for a summary."
             body = source_text(item, self.evidence, self.fetcher)
             if len(body) < 90 or time.monotonic() >= self.deadline:
                 logging.info("No usable source text in time. No API request made.")
@@ -275,8 +339,8 @@ class Editor:
                 count = usage.get(field)
                 if isinstance(count, int):
                     logging.info("OpenAI %s = %d", field, count)
-            self.reason = "The draft did not pass the source checks."
-            return extract_copy(response, data)
+            self.reason = "The draft could not be verified against the source."
+            return extract_copy(response, data, on_hold=self.held)
         except HTTPError as error:
             self.reason = f"The drafting service returned HTTP {error.code}."
             error.close()

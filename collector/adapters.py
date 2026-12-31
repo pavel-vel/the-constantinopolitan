@@ -163,12 +163,13 @@ def podcast_rss(body, source="byzantium-and-friends", *, today=None, evidence=No
         if today and not date(2026, 12, 1) <= day <= today:
             continue
         parts = [item.get("summary", ""), *(p.get("value", "") for p in item.get("content", []))]
-        notes = text(BeautifulSoup(max(parts, key=len), "html.parser"))
+        notes = max((text(BeautifulSoup(value, "html.parser")) for value in parts), key=len)
         notes = re.sub(r"\s*Hosted on Acast\.\s*See acast\.com/privacy for more information\.\s*$", "", notes)
         if evidence is not None and notes:
             evidence[canonical(link)] = notes[:6500]
         guest = re.match(r"A conversation with ([^(.]{1,90}?)\s*(?:\(|\babout\b|\bon\b)", notes)
-        description = f"{host} in conversation with {plain(guest[1])}." if guest else f"Hosted by {host}."
+        speaker = plain(guest[1]).split(", ")[0].rstrip(",") if guest else ""
+        description = f"{host} in conversation with {speaker}." if speaker else f"Hosted by {host}."
         minutes = podcast_minutes(item.get("itunes_duration", ""))
         if minutes:
             description += f" {minutes} min."
@@ -460,10 +461,13 @@ def facebook_rss(subscription, source, page, evidence=None, stats=None):
             continue
         title = text(BeautifulSoup(item.get("title", ""), "html.parser"))
         # Only the author's caption belongs in the evidence and headline.
-        summary = BeautifulSoup(item.get("summary", ""), "html.parser")
-        for credit in summary.select('span:has(a[href^="https://fetchrss.com/feedLink"])'):
-            credit.decompose()
-        caption = text(summary)
+        captions = []
+        for raw in [item.get("summary", ""), *(p.get("value", "") for p in item.get("content", []))]:
+            summary = BeautifulSoup(raw, "html.parser")
+            for credit in summary.select('span:has(a[href^="https://fetchrss.com/feedLink"]), script, aside, footer'):
+                credit.decompose()
+            captions.append(text(summary))
+        caption = max(captions, key=len)
         if re.fullmatch(r"(?:Photos?|Videos?) from .+['’]s post", title, re.I) or not title:
             title = re.split(r"\s+#\w", caption, maxsplit=1)[0].strip()
         if not title:

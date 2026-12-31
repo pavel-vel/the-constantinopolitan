@@ -154,6 +154,7 @@ jobs:
       - name: Stage discoveries privately or apply individual Slack decisions
         if: steps.clock.outputs.mode != 'check'
         env:
+          NEWS_EVIDENCE_FILE: ${{ runner.temp }}/news-evidence.json
           MODE: ${{ steps.clock.outputs.mode }}
           SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
           SLACK_CHANNEL_ID: ${{ vars.SLACK_CHANNEL_ID }}

@@ -7,6 +7,8 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from protego import Protego
 
+from .references import PAGES, allowed_page
+
 
 USER_AGENT = "ByzNews"
 RESEARCH_HOSTS = {
@@ -95,7 +97,10 @@ class Fetcher:
                           and target.path == ("/robots.txt" if robots else "/advancedsearch.php"))
         issue_metadata = (target.netloc == "api.crossref.org"
                           and target.path == ("/robots.txt" if robots else "/journals/1868-9027/works"))
-        if target.scheme != "https" or (target.netloc.lower() not in HOSTS and not archive_search and not issue_metadata):
+        chapters = (target.netloc == "api.crossref.org" and target.path == "/works"
+                    and re.fullmatch(r"filter=isbn:97[89]\d{10},type:book-chapter&rows=10&select=title,container-title,DOI", target.query))
+        original = (target.netloc in PAGES and (allowed_page(target) or robots and target.path == "/robots.txt"))
+        if target.scheme != "https" or not (target.netloc.lower() in HOSTS or archive_search or issue_metadata or chapters or original):
             raise CollectionError(f"Destination is outside the configured origins: {url}")
 
         origin = f"{target.scheme}://{target.netloc}"

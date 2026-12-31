@@ -130,9 +130,11 @@ class NewsEditorTests(unittest.TestCase):
             return tuple(route for route in real_routes(today, evidence) if route[0] == "byzantine-time-traveller" and route[1] == "Facebook RSS")
 
         real_routes = collect.routes
-        xml = f"""<rss version="2.0"><channel><link>https://www.facebook.com/ByzantineTimeTraveller</link><item>
+        xml = f"""<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+            <channel><link>https://www.facebook.com/ByzantineTimeTraveller</link><item>
             <title>New exhibition</title><link>https://m.facebook.com/ByzantineTimeTraveller/posts/1234</link>
-            <description><![CDATA[<p>{TEXT}</p>]]></description>
+            <description>New exhibition</description>
+            <content:encoded><![CDATA[<p>{TEXT}</p><footer>Unrelated promotion</footer>]]></content:encoded>
             <pubDate>Wed, 23 Dec 2026 10:00:00 GMT</pubDate></item></channel></rss>""".encode()
         with tempfile.TemporaryDirectory() as directory:
             data = Path(directory)
@@ -317,7 +319,7 @@ class ApprovalTests(unittest.TestCase):
         manual = {"story": {"headline": "Edited by hand"}}
         write_json(self.edits, manual)
         self.vote(sent["blocks"])
-        self.assertEqual(read_json(self.edits), manual)
+        self.assertEqual(read_json(self.edits), {"story": {**COPY, "headline": "Edited by hand"}})
 
     def test_no_backfill_or_bill_for_prior_review_and_older_items(self):
         write_json(self.queue, {
@@ -328,13 +330,15 @@ class ApprovalTests(unittest.TestCase):
         self.api.assert_not_called()
         self.assertEqual(read_json(self.queue)["old"]["message"], "1.0")
 
-    def test_timeout_keeps_original_approval_working(self):
+    def test_timeout_does_not_let_an_unedited_link_through(self):
         self.api.side_effect = TimeoutError
         sent = self.send()
         self.assertNotIn("blocks", sent)
-        self.assertIn("No draft", sent["text"])
+        self.assertIn("Needs editing", sent["text"])
+        self.assertIn("Edit story", sent["text"])
         self.vote([])
-        self.assertEqual(read_json(self.archive)["items"], [STORY])
+        self.assertEqual(read_json(self.archive)["items"], [])
+        self.assertEqual(read_json(self.queue)["story"]["state"], "pending")
         self.assertFalse(self.edits.exists())
 
     def test_manual_episode_uses_public_notes_and_separate_approval(self):

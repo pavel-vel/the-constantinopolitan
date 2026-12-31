@@ -52,7 +52,9 @@ class ScheduledPodcastTests(unittest.TestCase):
         body = source_text(item, self.evidence, fetcher)
         fetcher.get.assert_not_called()
         facts = json.loads(payload(item, "The History of Byzantium", body)["input"])
-        self.assertEqual(facts["evidence"], NOTES)
+        self.assertIn("Host: Robin Pierson", facts["evidence"])
+        self.assertIn(NOTES, facts["evidence"])
+        self.assertNotIn("acast.com", facts["evidence"])
         self.assertEqual(facts["original_title"], entry.title)
         self.assertEqual(facts["category"], "podcast")
 
