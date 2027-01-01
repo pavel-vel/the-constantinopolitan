@@ -22,8 +22,8 @@ from . import health
 from .adapters import PODCASTS
 from .archive import DATA, Entry, canonical, dated_title, merge, plain, read_json, url_key, write_json
 from .expanded import CHANNELS, listing_key
-from .references import allowed_page, article_day, matching_book, episode_title
-from .news_editor import BACKLOG_CALLS, MAX_CALLS, configured_editor
+from .references import allowed_page, article_day, episode_title, journal_issue, matching_book
+from .news_editor import BACKLOG_CALLS, MAX_CALLS, configured_editor, social_platform
 from .news_dates import calendar_text, parse_calendar, CHOICES
 from .slack import slack_link
 from .slack_channels import SlackError, check_access, classify, destination
@@ -483,6 +483,54 @@ def notice_key(item):
     return None
 
 
+def unsent_lead(record):
+    protected = ("thread", "message", "submitted", "draft_checked", "reference")
+    return record["state"] == "pending" and not any(record.get(field) for field in protected)
+
+
+def check_unsent(queue, rows, originals, previous):
+    """Revisit older leads even when the listing no longer emits them.
+
+    Compare against previously reviewed and published material first, then
+    prefer direct announcements to digests. Leave Slack receipts intact.
+    """
+    waiting = {key: record for key, record in queue.items() if unsent_lead(record)}
+    destinations = {url_key(item["url"]) for item in rows}
+    destinations.update(url_key(record["item"]["url"]) for record in queue.values())
+    issues = {issue for key, record in queue.items() if key not in waiting and record["state"] != "duplicate"
+              and (issue := journal_issue(record["item"]))}
+    issues.update(issue for item in rows if item["id"] not in queue and (issue := journal_issue(item)))
+
+    def from_digest(key):
+        record = waiting[key]
+        return bool(record.get("via") or record["item"]["url"] in originals
+                    or record["item"].get("source") in {"byzantio-explained", "among-the-ruins"})
+
+    for key in sorted(waiting, key=from_digest):
+        record = waiting[key]
+        item = record["item"]
+        issue = journal_issue(item)
+        duplicate = issue in issues
+        original = originals.get(item["url"])
+        if not duplicate and original and not record.get("via") and allowed_page(urlsplit(original)):
+            day = article_day(original)
+            if (url_key(original) in destinations or
+                    (day and item.get("published") and day[:7] < item["published"][:7])):
+                duplicate = True
+            else:
+                # Preserve the discovery ID without inheriting the digest date.
+                destinations.add(url_key(original))
+                record["via"] = item["url"]
+                record["item"] = {**item, "url": original, "published": day}
+        if duplicate:
+            if key in previous:
+                record["state"] = "duplicate"
+            else:
+                del queue[key]
+        elif issue:
+            issues.add(issue)
+
+
 def review(slack, *, stage_only=False):
     """Stage newly found items and allow only editor-approved items into News."""
     queue = load_queue()
@@ -492,7 +540,7 @@ def review(slack, *, stage_only=False):
     existing = {item["id"] for item in old}
     manual_urls = {url_key(canonical(item["url"])) for item in read_json(DATA / "manual.json")}
     published = {}
-    new_count = 0
+    previous = set(queue)
     notices = {key for row in queue.values() if (key := notice_key(row["item"]))}
     expanded = {source for source, _ in CHANNELS}
     rows = read_json(ARCHIVE)["items"]
@@ -503,7 +551,6 @@ def review(slack, *, stage_only=False):
     known = [r["item"] for r in queue.values()]
     episodes = [item for item in rows + known if item.get("source") in PODCASTS and item.get("category") == "podcast"]
     titles = {tuple(episode_title(item["title"])) for item in episodes}
-    destinations = {url_key(item["url"]) for item in rows + known}
     for item in rows:
         key = item["id"]
         if key in existing or url_key(item["url"]) in manual_urls:
@@ -522,27 +569,15 @@ def review(slack, *, stage_only=False):
                     continue
                 if notice:
                     notices.add(notice)
-                record = {"item": item, "state": "pending"}
-                original = originals.get(item["url"])
-                if original and allowed_page(urlsplit(original)):
-                    day = article_day(original)
-                    if (url_key(original) in destinations or
-                            (day and item.get("published") and day[:7] < item["published"][:7])):
-                        continue
-                    destinations.add(url_key(original))
-                    record["via"] = item["url"]
-                    # Preserve the private discovery key. The date of the
-                    # roundup is not the publication date of the source.
-                    record["item"] = {**item, "url": original, "published": day}
-                queue[key] = record
-                new_count += 1
-            elif record["state"] == "pending" and not record.get("thread") and not record.get("via"):
+                queue[key] = {"item": item, "state": "pending"}
+            elif unsent_lead(record) and not record.get("via"):
                 record["item"] = {**item, "first_seen": record["item"]["first_seen"]}
 
     if stage_only:
         # Discovery never consumes approvals. The public checkout is disposable.
+        check_unsent(queue, old + rows, originals, previous)
         write_json(QUEUE, queue)
-        print(f"Slack review staged {new_count} new links.")
+        print(f"Slack review staged {len(queue.keys() - previous)} new links.")
         return
 
     # A reply may have reached Slack even though the last collector lost
@@ -630,7 +665,7 @@ def review(slack, *, stage_only=False):
         write_json(copy_path, copy)
     write_json(ARCHIVE, {"items": sorted(published.values(), key=lambda item: item["id"])})
     write_json(QUEUE, queue)
-    print(f"Slack review staged {new_count} new links.")
+    print(f"Slack review staged {len(queue.keys() - previous)} new links.")
 
 
 def review_batch(unsent, limit):
@@ -725,15 +760,15 @@ def notify(slack, *, receipt, decisions_only=False):
 
     def attribution(item, edited=False):
         host = urlsplit(item["url"]).hostname or ""
-        platform = {
+        platform = social_platform(item["url"]) or {
             "byzantiumandfriends.podbean.com": "Podbean",
             "shows.acast.com": "Acast",
-            "facebook.com": "Facebook",
-            "instagram.com": "Instagram",
-            "bsky.app": "Bluesky",
         }.get(host.removeprefix("www.").removeprefix("m."), "Web")
         if edited:
-            item = {**item, "title": editor.sources[item["source"]]["name"]}
+            name = editor.sources[item["source"]]["name"]
+            if platform == "Instagram" and (username := editor.evidence.get("_instagram", {}).get(item["url"])):
+                name = "@" + username
+            item = {**item, "title": name}
         published = f" · Published {item['published']}" if item.get("published") else ""
         return f"*{platform}* · {slack_link(item)}{published} · Added {item['first_seen']}"
 

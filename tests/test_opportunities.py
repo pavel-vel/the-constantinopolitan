@@ -99,6 +99,58 @@ class ChannelTests(unittest.TestCase):
         self.assertEqual(records[lead["id"]]["item"], dict(lead, url=primary, published=None))
         self.slack.request.assert_not_called()
 
+    def test_repeat_issue_is_caught_even_when_only_in_yesterdays_queue(self):
+        prior = dict(item("a", "This week we look at the new issue of the Journal of Late Antiquity (fall 2026, volume..."),
+                     source="spbs", category="publication", published="2026-12-15")
+        title = "New Issue of the Journal of Late Antiquity"
+        lead = dict(item("b", title), source="byzantio-explained", category="publication",
+                    description=title + " Volume 19, Number 2", published="2026-12-31")
+        original = {"item": prior, "state": "pending", "thread": "12.0", "message": "12.1"}
+        write_json(self.queue, {prior["id"]: original, lead["id"]: {"item": lead, "state": "pending"}})
+        other = dict(item("c", title), description=title + " Volume 19, Number 1")
+        review_article = item("d", "A review of the new issue of the Journal of Late Antiquity (fall 2026)")
+        unrelated = item("e", title)
+        write_json(self.archive, {"items": [other, review_article, unrelated]})
+        review.review(self.slack, stage_only=True)
+        records = read_json(self.queue)
+        self.assertEqual(records[prior["id"]], original)
+        self.assertEqual(records[lead["id"]]["state"], "duplicate")
+        for keep in (other, review_article, unrelated):
+            self.assertEqual(records[keep["id"]]["state"], "pending")
+        self.slack.request.assert_not_called()
+
+    def test_same_batch_prefers_firsthand_issue_and_rechecks_older_digest_destinations(self):
+        primary = item("a", "Latest issue of the Journal of Late Antiquity, Vol. 19, No. 2")
+        repeat = dict(item("b", "New issue of Journal of Late Antiquity (autumn 2026)"), source="byzantio-explained")
+        book = dict(item("c", "Alchemy in Byzantium"), source="byzantio-explained", published="2026-12-31")
+        self.seed(book)
+        destination = "https://www.degruyterbrill.com/document/doi/10.1515/9783111589619/html"
+        evidence = self.archive.parent / "evidence.json"
+        write_json(evidence, {"_originals": {book["url"]: destination}})
+        write_json(self.archive, {"items": [repeat, primary]})
+        with patch.dict(os.environ, NEWS_EVIDENCE_FILE=str(evidence)):
+            review.review(self.slack, stage_only=True)
+            review.review(self.slack, stage_only=True)
+        records = read_json(self.queue)
+        self.assertEqual(set(records), {book["id"], primary["id"]})
+        self.assertEqual(records[book["id"]]["item"], dict(book, url=destination, published=None))
+        self.assertEqual(records[book["id"]]["via"], book["url"])
+        self.slack.request.assert_not_called()
+
+    def test_suppressed_backlog_cannot_hide_the_original_while_it_waits_for_delivery(self):
+        primary = item("a", "New issue of the Journal of Late Antiquity (fall 2026)")
+        repeat = dict(item("b", "New issue of the Journal of Late Antiquity 19.2"), source="byzantio-explained")
+        self.seed(repeat, primary)
+        write_json(self.archive, {"items": [repeat, primary]})
+        for _ in range(2):
+            review.review(self.slack, stage_only=True)
+            records = read_json(self.queue)
+            self.assertEqual(records[repeat["id"]]["state"], "duplicate")
+            self.assertEqual(records[primary["id"]]["state"], "pending")
+        review.notify(self.slack, receipt=False)
+        self.assertEqual(len(self.sent[NEWS]), 2)
+        self.assertIn(primary["url"], self.sent[NEWS][1]["text"])
+
     def test_prefer_podcast_over_matching_book_notice_but_keep_a_separate_review(self):
         notice = dict(item("a", "Phantom Byzantium: Europe, Empire"), source="byzantio-explained",
                       description="Phantom Byzantium: Europe, Empire by Anthony Kaldellis")

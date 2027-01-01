@@ -7,7 +7,7 @@ from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 from protego import Protego
 
-from .references import PAGES, allowed_page
+from .references import JLA_METADATA, PAGES, allowed_page
 
 
 USER_AGENT = "ByzNews"
@@ -95,8 +95,8 @@ class Fetcher:
         # the general list of story hosts the editorial assistant can visit.
         archive_search = (target.netloc == "archive.org"
                           and target.path == ("/robots.txt" if robots else "/advancedsearch.php"))
-        issue_metadata = (target.netloc == "api.crossref.org"
-                          and target.path == ("/robots.txt" if robots else "/journals/1868-9027/works"))
+        issue_metadata = (url == JLA_METADATA or (target.netloc == "api.crossref.org"
+                          and target.path == ("/robots.txt" if robots else "/journals/1868-9027/works")))
         chapters = (target.netloc == "api.crossref.org" and target.path == "/works"
                     and re.fullmatch(r"filter=isbn:97[89]\d{10},type:book-chapter&rows=10&select=title,container-title,DOI", target.query))
         original = (target.netloc in PAGES and (allowed_page(target) or robots and target.path == "/robots.txt"))

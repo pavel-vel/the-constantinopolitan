@@ -161,6 +161,25 @@ class IndependentResearch(unittest.TestCase):
         self.assertNotIn("Athens", evidence[catalogue])
         self.assertNotIn("chapters", evidence[catalogue])
 
+    def test_muse_challenge_uses_only_the_matching_journal_issue(self):
+        title = "New Issue of the Journal of Late Antiquity"
+        item = dict(source="byzantio-explained", category="publication", title=title,
+                    url="https://muse.jhu.edu/issue/58010", description=title + " Volume 19, Number 2")
+        row = {"volume": "19", "issue": "2", "DOI": "10.1353/jla.2026.a1006646",
+               "container-title": ["Journal of Late Antiquity"],
+               "title": ["Secrets and Secrecy in Byzantine Literature"]}
+        wrong = [{**row, "issue": "1"}, {**row, "volume": "18"}, {**row, "DOI": "10.1234/other"},
+                 {**row, "container-title": ["Another Journal"]}]
+        for rows in (wrong, wrong + [row, row]):
+            fetcher = Mock()
+            fetcher.get.side_effect = [b"<title>Verification required!</title>",
+                                       json.dumps({"message": {"items": rows}}).encode()]
+            body = editor.source_text(item, {}, fetcher)
+            self.assertIn("journals/1942-1273/works", fetcher.get.call_args.args[0])
+            self.assertEqual(body.count(row["title"][0]), int(row in rows))
+            if rows == wrong:
+                self.assertEqual(body, "")
+
     def test_chapter_metadata_must_match_parent_title_and_doi(self):
         url = "https://www.degruyterbrill.com/document/doi/10.1515/9783111589619/html"
         title = "Alchemy in Byzantium . De Gruyter, 2026"

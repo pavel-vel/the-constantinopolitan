@@ -60,6 +60,9 @@ def parse_posts(body, username, source, evidence=None):
         caption = (post.get("caption") or "").strip()
         if caption and evidence is not None:
             evidence[canonical(url)] = plain(caption)[:6500]
+            # The two painting accounts share a directory entry. Keep the
+            # verified handle with the temporary caption for attribution.
+            evidence.setdefault("_instagram", {})[canonical(url)] = username
         title = plain(caption.splitlines()[0]) if caption else f"Instagram post by @{username}"
         description = plain(caption) or f"Original Instagram post by @{username}."
         yield Entry(source, title[:159].rstrip() + "…" if len(title) > 160 else title,

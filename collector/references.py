@@ -60,6 +60,55 @@ def episode_title(title):
     return words(re.sub(r"^(?:episode\s*)?\d+[.):-]?\s+", "", title, flags=re.I))
 
 
+JLA = "journal of late antiquity"
+JLA_METADATA = ("https://api.crossref.org/journals/1942-1273/works?rows=60&sort=published"
+                "&order=desc&select=title,volume,issue,published,DOI,container-title")
+
+
+def journal_issue(item):
+    """Require an issue announcement and a specific edition, never just a journal name."""
+    title = item["title"].casefold()
+    if item.get("category") not in {"publication", "announcement"} or re.search(
+            r"\b(review|interview|call for|cfp|article|lecture|papers|deadline|submission)\b", title):
+        return None
+    match = re.search(r"\b(?:new|latest|current) issue of (?:the )?(.+?)"
+                      r"(?=\s*(?:$|[(,–—:]|\bvol(?:ume)?\b|\d+\.\d+\b))", title)
+    if not match:
+        return None
+    name = " ".join(words(match[1]))
+    details = title[match.end():] + " " + item.get("description", "").casefold()
+    numbers = set(re.findall(r"\bvol(?:ume)?\.? +(\d{1,3}),? +(?:number|no\.?|issue) +(\d{1,3})\b", details))
+    if not numbers:
+        numbers = set(re.findall(r"^\s*[(,–—:]?\s*(\d{1,3})\.(\d{1,3})\b", details))
+    # JLA began with 1.1 in spring 2008 and publishes a fall number each year.
+    # Use only explicit issue labels. A post's own date tells us nothing here.
+    if name == JLA:
+        for season, year in re.findall(r"\b(spring|fall|autumn) (20\d\d)\b", details):
+            if int(year) >= 2008:
+                numbers.add((str(int(year) - 2007), "1" if season == "spring" else "2"))
+    if name and len(numbers) == 1:
+        return name, *numbers.pop()
+
+
+def issue_contents(fetcher, item):
+    """When MUSE is unavailable, use titles from the matching publisher deposit."""
+    issue = journal_issue(item)
+    if not issue or issue[0] != JLA:
+        return ""
+    rows = json.loads(fetcher.get(JLA_METADATA))["message"]["items"]
+    titles = []
+    for row in rows:
+        if (row.get("volume") != issue[1] or row.get("issue") != issue[2]
+                or not row.get("DOI", "").startswith("10.1353/jla.")
+                or JLA not in [name.casefold() for name in row.get("container-title", [])]):
+            continue
+        title = (row.get("title") or [""])[0].strip()
+        if len(words(title)) >= 4 and title not in titles:
+            titles.append(title)
+    titles.sort(key=lambda t: not t.casefold().startswith("introduction"))
+    return "Article titles in this issue (Crossref): " + " / ".join(titles) if titles else ""
+
+
 def matching_book(title, lead, episode, host):
     """Only match a short catalogue notice with a host discussing their own book."""
     if len(lead) > 320 or re.search(r"\b(?:review|lecture|interview|launch|conference|workshop)\b", lead, re.I):

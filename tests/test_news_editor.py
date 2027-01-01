@@ -125,6 +125,38 @@ class NewsEditorTests(unittest.TestCase):
         self.assertTrue(cache[picture.url].endswith(TEXT))
         self.assertGreater(len(cache[picture.url]), 400)
 
+    @patch.object(news, "request_draft", return_value=response(hold_reason="none"))
+    def test_caption_after_long_preamble_and_verified_instagram_handle_reach_editor(self, api):
+        username = "contemporarybyzantinepainting"
+        caption = "An anniversary I wanted to mark. " * 16 + TEXT
+        post = {"permalink": "https://www.instagram.com/p/ABC/", "timestamp": "2026-12-31T12:00:00Z",
+                "caption": caption}
+        data = {"business_discovery": {"username": username, "media": {"data": [post]}}}
+        evidence = {}
+        picture, = parse_posts(json.dumps(data).encode(), username, "byzantine-painting", evidence)
+        directory = {picture.source: {"name": "@byzantinepainting"}}
+        self.assertEqual(news.Editor("key", evidence, directory).draft(vars(picture)), COPY)
+        api.assert_called_once()
+        facts = json.loads(api.call_args.args[1]["input"])
+        self.assertEqual(facts["source"], "@" + username + " (artist Fikos)")
+        self.assertEqual(facts["source_type"], "Instagram caption")
+        self.assertEqual(facts["evidence"], caption)
+        self.assertNotIn("original_title", facts)
+
+    @patch.object(news, "request_draft")
+    def test_social_hold_explains_what_was_read_without_echoing_model_text(self, api):
+        item = {**STORY, "url": "https://www.facebook.com/example/posts/123", "title": TEXT[:40]}
+        editor = news.Editor("key", {item["url"]: TEXT}, SOURCES)
+        for reason in ("needs_visual", "<!channel>"):
+            api.return_value = response(status="hold", hold_reason=reason)
+            self.assertIsNone(editor.draft(item))
+            self.assertIn(f"{len(TEXT)} characters", editor.reason)
+            self.assertNotIn("channel", editor.reason)
+            if reason == "needs_visual":
+                self.assertIn("image or video", editor.reason)
+            self.assertNotIn("original_title", json.loads(api.call_args.args[1]["input"]))
+        self.assertEqual(api.call_count, 2)
+
     def test_collection_passes_facebook_body_to_editor_only_through_temp_file(self):
         def facebook_only(today, evidence):
             return tuple(route for route in real_routes(today, evidence) if route[0] == "byzantine-time-traveller" and route[1] == "Facebook RSS")
