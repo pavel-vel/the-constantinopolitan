@@ -279,7 +279,12 @@ def extract_copy(response, request_body, *, on_hold=None):
     if len(quote) < 12 or not news_dates.evidence_match(quote, facts["evidence"]):
         logging.info("The supporting excerpt did not match the evidence.")
         return None
-    title, summary = plain(result["headline"]), plain(result["summary"])
+    # Apply house style only to generated prose, never to the source excerpt.
+    def prose(text):
+        return re.sub(r"\bcontemporary byzantine painting\b", "Contemporary Byzantine Painting",
+                      plain(text), flags=re.I)
+
+    title, summary = prose(result["headline"]), prose(result["summary"])
     if not (0 < len(title) <= 160 and 0 < len(summary) <= 400) or title.casefold() == summary.casefold():
         return None
     if not 15 <= len(summary.split()) <= 60:

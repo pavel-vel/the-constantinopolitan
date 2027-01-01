@@ -31,6 +31,16 @@ def response(**changes):
 
 
 class NewsEditorTests(unittest.TestCase):
+    def test_contemporary_byzantine_painting_is_a_proper_name(self):
+        title = "Fikos on contemporary Byzantine painting"
+        summary = ("Fikos looks back at contemporary Byzantine painting and the artists "
+                   "who made it a movement. His account is @contemporarybyzantinepainting.")
+        facts = news.payload({**STORY, "title": title}, "Fikos", title + ". " + summary)
+        draft = news.extract_copy(response(headline=title, summary=summary, excerpt=title), facts)
+        self.assertEqual(draft["headline"], "Fikos on Contemporary Byzantine Painting")
+        self.assertIn("Contemporary Byzantine Painting", draft["summary"])
+        self.assertIn("@contemporarybyzantinepainting", draft["summary"])
+
     def test_explicit_opt_in(self):
         for env in ({}, {"OPENAI_API_KEY": "test"}, {"OPENAI_NEWS_ENABLED": "true"},
                     {"OPENAI_NEWS_ENABLED": "false", "OPENAI_API_KEY": "test"}):
